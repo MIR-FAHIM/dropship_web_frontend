@@ -197,7 +197,7 @@ export default function MarketerOverview() {
         </Kpi>
       </div>
 
-      {/* Profit formula as coloured steps (markup + delivery margin) */}
+      {/* Profit formula as coloured steps (admin profit × rate) */}
       {f && (
         <div className={card}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -207,10 +207,6 @@ export default function MarketerOverview() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Step cls="bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-200" label={t("Markup", "মার্কআপ")} value={`৳${num(f.product_markup)}`} />
-            <Op>+</Op>
-            <Step cls="bg-violet-50 text-violet-800 dark:bg-violet-950 dark:text-violet-200" label={t("Delivery margin", "ডেলিভারি মার্জিন")} value={`৳${num(f.delivery_margin)}`} />
-            <Op>=</Op>
             <Step cls="bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200" label={t("Admin profit", "অ্যাডমিন প্রফিট")} value={`৳${num(f.platform_profit)}`} />
             <Op>×</Op>
             <Step cls="bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-200" label={t("Your rate", "আপনার রেট")} value={`${num(f.rate)}%`} />
@@ -219,8 +215,8 @@ export default function MarketerOverview() {
           </div>
           <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
             {t(
-              `Example: supplier ৳${f.supplier_price} → admin price ৳${f.admin_price}; delivery ৳${f.delivery_charge} − courier ৳${f.courier_fee}. Counted when the order is delivered and the courier has paid.`,
-              `উদাহরণ: সাপ্লায়ার ৳${num(f.supplier_price)} → অ্যাডমিন প্রাইস ৳${num(f.admin_price)}; ডেলিভারি ৳${num(f.delivery_charge)} − কুরিয়ার ৳${num(f.courier_fee)}। অর্ডার ডেলিভার হয়ে কুরিয়ার পেমেন্ট দিলে যোগ হয়।`
+              `Example: supplier ৳${f.supplier_price} → admin price ৳${f.admin_price}. Counted when the order is delivered and the courier has paid.`,
+              `উদাহরণ: সাপ্লায়ার ৳${num(f.supplier_price)} → অ্যাডমিন প্রাইস ৳${num(f.admin_price)}। অর্ডার ডেলিভার হয়ে কুরিয়ার পেমেন্ট দিলে যোগ হয়।`
             )}
           </p>
         </div>

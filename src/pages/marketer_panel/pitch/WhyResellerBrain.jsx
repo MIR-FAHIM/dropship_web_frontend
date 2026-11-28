@@ -15,6 +15,7 @@ const ROWS = [
   { topic: ["Payment", "পেমেন্ট"], other: ["Delayed payment", "দেরিতে পেমেন্ট"], rb: ["Same-day auto payment as soon as the courier invoice is generated", "কুরিয়ার ইনভয়েস তৈরি হলেই একই দিনে অটো পেমেন্ট"] },
   { topic: ["Product source", "পণ্যের উৎস"], other: ["Ordinary suppliers", "সাধারণ সাপ্লায়ার"], rb: ["Direct importers and certified production factories", "সরাসরি ইমপোর্টার ও সার্টিফায়েড প্রোডাকশন ফ্যাক্টরি"] },
   { topic: ["Order processing", "অর্ডার প্রসেস"], other: ["Manual processing", "হাতে (ম্যানুয়াল) প্রসেস"], rb: ["Auto sync with API and webhook", "API ও Webhook দিয়ে অটো সিঙ্ক"] },
+  { topic: ["Store integration", "স্টোর ইন্টিগ্রেশন"], other: ["Limited automation", "সীমিত অটোমেশন সুবিধা"], rb: ["Integrates with WooCommerce, Shopify and custom websites", "WooCommerce, Shopify ও কাস্টম ওয়েবসাইট ইন্টিগ্রেশন"] },
   { topic: ["Order tracking", "অর্ডার ট্র্যাকিং"], other: ["Limited tracking", "সীমিত ট্র্যাকিং"], rb: ["Real-time tracking", "রিয়েল-টাইম ট্র্যাকিং"] },
   { topic: ["Delivery tracking", "ডেলিভারি ট্র্যাকিং"], other: ["Basic courier tracking", "সাধারণ কুরিয়ার ট্র্যাকিং"], rb: ["Dedicated tracking — you and the delivery person can call each other", "ডেডিকেটেড ট্র্যাকিং — আপনি ও ডেলিভারি ম্যান সরাসরি কল করতে পারবেন"] },
   { topic: ["Delivery charge", "ডেলিভারি চার্জ"], other: ["High delivery charges", "বেশি ডেলিভারি চার্জ"], rb: ["৳70 / ৳130 including packing", "প্যাকিংসহ ৳৭০ / ৳১৩০"] },
@@ -22,6 +23,8 @@ const ROWS = [
   { topic: ["Return policy", "রিটার্ন নীতি"], other: ["Unclear return policy", "অস্পষ্ট রিটার্ন নীতি"], rb: ["Return responsibility clearly defined", "রিটার্নের দায় পরিষ্কারভাবে নির্দিষ্ট"] },
   { topic: ["Return charge", "রিটার্ন চার্জ"], other: ["Extra charge on returns", "রিটার্নে অতিরিক্ত চার্জ"], rb: ["If the return is Reseller Brain's fault, Reseller Brain pays the charge", "Reseller Brain-এর ভুলে রিটার্ন হলে চার্জ Reseller Brain বহন করবে"] },
 ];
+
+const bnDigits = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
 
 export default function WhyResellerBrain({ defaultOpen = false, big = false }) {
   const { t } = usePartnerPrefs();
@@ -37,7 +40,7 @@ export default function WhyResellerBrain({ defaultOpen = false, big = false }) {
             ⭐ {t("Why work with Reseller Brain", "কেন Reseller Brain-এর সাথে কাজ করবেন")}
           </span>
           <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-            {t("Other platforms vs Reseller Brain — 11 points", "অন্য প্ল্যাটফর্ম বনাম Reseller Brain — ১১টি পয়েন্ট")}
+            {t(`Other platforms vs Reseller Brain — ${ROWS.length} points`, `অন্য প্ল্যাটফর্ম বনাম Reseller Brain — ${bnDigits(ROWS.length)}টি পয়েন্ট`)}
           </span>
         </span>
         <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-teal-600 transition-transform duration-300 dark:text-teal-400 ${open ? "rotate-180" : ""}`} />
