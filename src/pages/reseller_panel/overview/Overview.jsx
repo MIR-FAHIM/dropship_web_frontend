@@ -7,6 +7,7 @@ import { useGetResellerNoticesQuery } from "../../../redux/features/notice";
 import { formatNoticeDate, formatNoticeLabel, getNoticeList, noticePriorityClass } from "../../../utils/notice.utils";
 import { useGetProductClicksLeaderboardQuery } from "../../../redux/features/report";
 import { getLeaderboardDateRange } from "../../../utils/productLeaderboard.utils";
+import ResellerJourney from "./ResellerJourney";
 import {
   FaBoxOpen, FaTrophy, FaRocket, FaBook, FaVideo,
   FaStore, FaChartBar, FaWallet, FaMoneyBillWave, FaHeadset,
@@ -26,69 +27,6 @@ const menuItems = [
   { name: "Support Center", icon: <FaHeadset className="text-gray-600" />, route: "/app/users" },
   { name: "General Questions", icon: <FaHeadset className="text-gray-600" />, route: "/app/faq" },
 ];
-
-const tierSteps = [
-  {
-    name: "Bronze",
-    status: "Completed",
-    helper: "First sales milestone",
-    state: "done",
-  },
-  {
-    name: "Silver",
-    status: "Completed",
-    helper: "Consistent order flow",
-    state: "done",
-  },
-  {
-    name: "Gold",
-    status: "In Progress",
-    helper: "Grow monthly profit",
-    state: "current",
-  },
-  {
-    name: "Platinum",
-    status: "Locked",
-    helper: "Premium seller rewards",
-    state: "locked",
-  },
-];
-
-const ResellerTierJourney = () => {
-  const completedCount = tierSteps.filter((tier) => tier.state === "done").length;
-  const currentTier = tierSteps.find((tier) => tier.state === "current") || tierSteps[0];
-  const progress = Math.round(((completedCount + 0.45) / tierSteps.length) * 100);
-
-  return (
-    <section className="mt-5 rounded-2xl border border-[#BDEAD8] bg-white p-4 shadow-sm sm:p-5" aria-labelledby="reseller-tier-heading">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1">
-          <p id="reseller-tier-heading" className="text-xs font-bold uppercase tracking-wide text-[#28755f]">Reseller Tier Journey</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-black text-gray-900">Current tier: {currentTier.name}</h3>
-            <span className="rounded-full bg-[#CDEFE1] px-2.5 py-1 text-xs font-bold text-[#085041]">{progress}%</span>
-          </div>
-          <p className="mt-1 text-xs text-gray-600">Complete milestones to unlock better benefits.</p>
-        </div>
-        <div className="w-full sm:w-52">
-          <div className="h-2 overflow-hidden rounded-full bg-[#E1F5EE]" role="progressbar" aria-label="Reseller tier progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-[#158E72]" style={{ width: `${progress}%` }} />
-          </div>
-          <p className="mt-1 text-right text-[11px] font-semibold text-gray-500">Next: Platinum</p>
-        </div>
-      </div>
-      <ol className="mt-3 flex flex-wrap gap-2" aria-label="Reseller tiers">
-        {tierSteps.map((tier) => (
-          <li key={tier.name} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-            tier.state === "current" ? "bg-[#158E72] text-white" : tier.state === "done" ? "bg-[#DDF4EA] text-[#085041]" : "bg-gray-100 text-gray-500"
-          }`}>
-            {tier.name}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-};
 
 const EcommerceFeatureCard = () => (
   <Link
@@ -326,7 +264,8 @@ const Overview = () => {
   );
 
   return (
-    <div className="font-plex p-5 flex flex-col lg:flex-row gap-5">
+    <div className="font-plex p-5">
+    <div className="flex flex-col lg:flex-row gap-5">
       {/* Left Section - Dashboard Menu */}
       <div className="flex-1">
         {/* Confidence-Building Container */}
@@ -365,7 +304,6 @@ const Overview = () => {
           ))}
         </div>
 
-        <ResellerTierJourney />
         <EcommerceFeatureCard />
       </div>
 
@@ -398,6 +336,10 @@ const Overview = () => {
         {/* Product Leaderboard */}
         <DashboardLeaderboardWidget />
       </div>
+    </div>
+
+    {/* Full width under the dashboard, so it doesn't stretch the menu / sidebar row */}
+    <ResellerJourney />
     </div>
   );
 };
