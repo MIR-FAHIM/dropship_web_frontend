@@ -191,6 +191,12 @@ const productApi = baseApi.injectEndpoints({
       invalidatesTags: ["Product"],
     }),
 
+    // Admin: star shown to sellers (5/4/3/2, 1 = low budget, 0 = automatic)
+    setProductStarRating: builder.mutation({
+      query: ({ id, rating }) => ({ url: `/products/${id}/star-rating`, method: "PATCH", body: { rating } }),
+      invalidatesTags: ["Product"],
+    }),
+
     getPriceUpdateLogs: builder.query({
       query: (params = {}) => ({
         url: API_ENDPOINTS.products.priceUpdateLogs.path,
@@ -222,6 +228,7 @@ export const {
   useDeleteWishProductMutation,
   useApproveProductMutation,
   useGetPriceUpdateLogsQuery,
+  useSetProductStarRatingMutation,
 } = productApi;
 
 export default productApi;

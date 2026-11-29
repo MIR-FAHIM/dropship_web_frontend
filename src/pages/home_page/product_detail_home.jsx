@@ -7,6 +7,7 @@ import PropTypes from "prop-types";
 import { Link, useParams } from "react-router-dom";
 import { useGetProductDetailsQuery } from "../../redux/features/product";
 import { HomeProductImage } from "./HomeProductCard";
+import ProductStarBadge from "../../components/shared/ProductStarBadge";
 import { formatProductNumber, productImageUrl } from "./homeProductUtils";
 
 const marketingTools = [
@@ -85,6 +86,7 @@ function GuestProductPreview({ product }) {
             )}
           </div>
           <h1 className="mt-3 break-words text-2xl font-black leading-tight text-slate-900 sm:text-3xl">{product.name}</h1>
+          <div className="mt-2"><ProductStarBadge product={product} size="lg" /></div>
           {sku && <p className="mt-2 break-words text-sm text-slate-500">পণ্য কোড {sku}</p>}
 
           <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4">

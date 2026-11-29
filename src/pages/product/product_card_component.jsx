@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ShoppingCart, Eye, Download, Star, Tag, Zap } from "lucide-react";
+import { ShoppingCart, Eye, Download, Tag, Zap } from "lucide-react";
+import ProductStarBadge from "../../components/shared/ProductStarBadge";
 import { useNavigate } from "react-router-dom";
 import { imgBaseUrl } from "../../../config";
 import { useAddWishListMutation, useDeleteWishProductMutation, useGetFavProductsQuery } from "../../redux/features/product";
@@ -94,22 +95,6 @@ const ProductCard = ({
 		}
 		return null;
 	}, [product?.discount_percent, product?.discount, product?.discount_type, hasSale, price, salePrice]);
-
-	const ratingValue = useMemo(() => {
-		const r = Number(product?.rating ?? product?.avg_rating ?? product?.average_rating ?? product?.avg_review ?? product?.reviews_avg_rating);
-		if (Number.isFinite(r) && r >= 0) return Math.min(5, r);
-		return 0;
-	}, [product?.rating, product?.avg_rating, product?.average_rating, product?.avg_review, product?.reviews_avg_rating]);
-
-	const reviewsCount = useMemo(() => {
-		const n = Number(product?.reviews_count ?? product?.review_count ?? product?.total_reviews ?? (Array.isArray(product?.reviews) ? product.reviews.length : null));
-		if (Number.isFinite(n) && n >= 0) return n;
-		return 0;
-	}, [product?.reviews_count, product?.review_count, product?.total_reviews, product?.reviews]);
-
-	const hasReviews = useMemo(() => {
-		return reviewsCount > 0 && ratingValue > 0;
-	}, [reviewsCount, ratingValue]);
 
 	const outOfStock = useMemo(() => {
 		if (typeof product?.current_stock === "number")
@@ -444,14 +429,9 @@ const ProductCard = ({
 					)}
 				</div>
 
-				{hasReviews && (
-					<div className="flex items-center gap-1">
-					{[1,2,3,4,5].map((s) => (
-						<Star key={s} className={`w-3 h-3 ${s <= Math.round(ratingValue) ? "text-amber-400 fill-current" : "text-gray-200 fill-current"}`} />
-					))}
-					<span className="text-[10px] text-gray-400 ml-0.5">({reviewsCount})</span>
-					</div>
-				)}
+				<div className="flex items-center">
+					<ProductStarBadge product={product} />
+				</div>
 
 				{/* Bottom action bar */}
 				<div className="flex flex-col gap-2 mt-auto pt-2 border-t border-gray-50">

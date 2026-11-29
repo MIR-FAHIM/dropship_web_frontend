@@ -21,6 +21,7 @@ import ResellerPriceModal from "../components/quick_order_reseller_price";
 import WhatsAppFloatingButton from "../../../components/shared/WhatsAppFloatingButton";
 import { htmlToPlainText } from "../../../utils/text.utils";
 import PostToFacebookModal from "./PostToFacebookModal";
+import ProductStarBadge from "../../../components/shared/ProductStarBadge";
 
 const getStoreProfile = (response) => {
   const data = response?.data;
@@ -705,6 +706,9 @@ const ProductDetails = () => {
             <div>
               <p className="product-kicker">{t("product_details.reseller_workspace")}</p>
               <h1 className="product-name">{product?.name}</h1>
+              <div style={{ marginTop: "6px" }}>
+                <ProductStarBadge product={product} size="lg" showGuideLink />
+              </div>
               
              
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginTop: "8px" }}>

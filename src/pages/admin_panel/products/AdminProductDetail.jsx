@@ -16,6 +16,7 @@ import AttributesTab from "./product_detail/AttributesTab";
 import SocialContentTab from "./product_detail/SocialContentTab";
 import ProductQaTab from "./product_detail/ProductQaTab";
 import WinningTab from "./product_detail/WinningTab";
+import StarRatingControl from "./product_detail/StarRatingControl";
 import { getAdminBasePrice } from "../../../utils/pricing.utils";
 
 const tabs = [
@@ -145,6 +146,8 @@ const AdminProductDetail = () => {
           </div>
         </div>
       </div>
+
+      <StarRatingControl product={product} />
 
       {/* Tabs */}
       <div className="bg-white rounded-xl border border-gray-200">
