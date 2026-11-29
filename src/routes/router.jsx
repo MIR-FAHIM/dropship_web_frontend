@@ -11,6 +11,7 @@ import FacebookPages from "../pages/reseller_panel/facebook_pages/FacebookPages"
 import MyTeam from "../pages/reseller_panel/my_team/MyTeam";
 import HomePage from "../pages/home_page/home_page";
 import PrivacyPolicyPage from "../pages/privacy_policy/privacy_policy";
+import DataDeletionPage from "../pages/privacy_policy/DataDeletion";
 import TermsAndConditions from "../pages/terms/TermsAndConditions";
 import SupplierTermsAndConditions from "../pages/terms/SupplierTermsAndConditions";
 import ProductsListHomePage from "../pages/home_page/product_list_home";
@@ -153,6 +154,11 @@ export const router = createBrowserRouter([
   {
     path: "/privacy-policy",
     element: <PrivacyPolicyPage />,
+  },
+  {
+    // Public: Meta app "Data deletion instructions URL" and the deletion status link.
+    path: "/data-deletion",
+    element: <DataDeletionPage />,
   },
   {
     path: "/terms-and-conditions",

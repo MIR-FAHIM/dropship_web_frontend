@@ -197,18 +197,34 @@ const PrivacyPolicyPage = () => {
             </ul>
           </div>
 
-          {/* Section 12 */}
+          {/* Section 12: needed for Meta App Review (Facebook page connect) */}
           <div className="p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-3">12. Changes to This Policy</h2>
+            <h2 className="text-lg font-bold text-gray-800 mb-3">12. Facebook Page Connection</h2>
+            <p className="text-sm text-gray-600 mb-3">
+              Resellers can connect their own Facebook pages to post products from Reseller Brain. When you do, we keep your
+              Facebook user ID and name, the pages you chose (page ID, name and picture), the access tokens needed to post when
+              you ask us to, and the posts made through Reseller Brain with their likes, comments and shares count.
+            </p>
+            <p className="text-sm text-gray-600">
+              We use this only to publish and schedule your posts and show their results to you. We do not read your messages or
+              friends, and we never sell or share this data. You can disconnect a page at any time, and you can ask us to delete
+              your Facebook data by following the steps on our{" "}
+              <a href="/data-deletion" className="text-blue-600 hover:underline">Facebook Data Deletion</a> page.
+            </p>
+          </div>
+
+          {/* Section 13 */}
+          <div className="p-6">
+            <h2 className="text-lg font-bold text-gray-800 mb-3">13. Changes to This Policy</h2>
             <p className="text-sm text-gray-600">
               Reseller Brain reserves the right to update this Privacy Policy at any time.
               Users are encouraged to review this page periodically.
             </p>
           </div>
 
-          {/* Section 13 */}
+          {/* Section 14 */}
           <div className="p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-3">13. Contact Information</h2>
+            <h2 className="text-lg font-bold text-gray-800 mb-3">14. Contact Information</h2>
             <div className="text-sm text-gray-600 space-y-1">
               <p>&#128231; Email: <a href="mailto:Support@resellerbrain.com" className="text-blue-600 hover:underline">Support@resellerbrain.com</a></p>
               <p>&#128222; Phone: <a href="tel:+8801941606310" className="text-blue-600 hover:underline">+8801941606310</a></p>
