@@ -12,6 +12,7 @@ import ProductsListHomePage from "./product_list_home";
 import HomeProductLeaderboard from "./HomeProductLeaderboard";
 import FooterHome from "./FooterHome";
 import GrowthToolkit from "../../components/shared/GrowthToolkit";
+import ResellerJourney from "../reseller_panel/overview/ResellerJourney";
 
 const globalStyles = `
   @keyframes float {
@@ -285,6 +286,13 @@ const HomePage = () => {
                                 এখনই শুরু করুন <ArrowRight className="w-4 h-4" />
                             </Link>
                         </div>
+                    </div>
+                </section>
+
+                {/* RESELLER JOURNEY: what a reseller unlocks, order by order */}
+                <section id="reseller-journey" className="pb-20 bg-white">
+                    <div className="max-w-6xl mx-auto px-4 sm:px-6">
+                        <ResellerJourney publicView />
                     </div>
                 </section>
 

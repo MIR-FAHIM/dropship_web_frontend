@@ -51,8 +51,8 @@ export const JOURNEY_STATIONS = [
   { id: "vip-panel", at: 1000, short: "VIP প্যানেল", title: "VIP প্যানেল ও ডেডিকেটেড সাপোর্ট", icon: Headset, color: "#e879f9",
     meaning: "বড় সেলারের জন্য বড় সুবিধা: আলাদা প্যানেল আর নিজস্ব সাপোর্ট টিম।",
     benefits: ["VIP অর্ডার ম্যানেজমেন্টের জন্য আলাদা প্যানেল", "আপনার জন্য ডেডিকেটেড সাপোর্ট টিম"] },
-  { id: "nepal", at: 2000, short: "নেপাল ট্যুর", title: "নেপাল আন্তর্জাতিক ট্যুর", icon: MountainSnow, color: "#a78bfa",
-    meaning: "২,০০০টি সফল ডেলিভারিতে হিমালয় আপনার অপেক্ষায়!",
+  { id: "nepal", at: 3000, short: "নেপাল ট্যুর", title: "নেপাল আন্তর্জাতিক ট্যুর", icon: MountainSnow, color: "#a78bfa",
+    meaning: "৩,০০০টি সফল ডেলিভারিতে হিমালয় আপনার অপেক্ষায়!",
     benefits: ["ResellerBrain-এর পক্ষ থেকে নেপাল আন্তর্জাতিক ট্যুর প্যাকেজ", "ট্যুরের তারিখ ও বিস্তারিত আমাদের টিম জানাবে"] },
   { id: "written", at: 5000, short: "লিখিত পার্টনার", title: "লিখিত পার্টনারশিপ", icon: FileSignature, color: "#facc15",
     meaning: "জার্নির শেষ স্টেশন। আপনি এখন ResellerBrain-এর অংশীদার।",
@@ -118,7 +118,8 @@ function StationNode({ station, index, state, selected, here, onSelect }) {
   const next = state === "next";
   const rest = state === "rest";
 
-  const stateText = rest ? "রেস্ট ও লার্ন, সবসময় খোলা" : state === "done" ? "আনলক হয়েছে" : next ? "পরের স্টেশন" : "লক করা";
+  const preview = state === "preview";
+  const stateText = rest ? "রেস্ট ও লার্ন, সবসময় খোলা" : preview ? "বিস্তারিত দেখুন" : state === "done" ? "আনলক হয়েছে" : next ? "পরের স্টেশন" : "লক করা";
   let look = "border-white/90 text-white shadow-[0_0_22px_rgba(52,211,153,0.5)]";
   if (locked) look = "border-slate-600 bg-slate-800 text-slate-500";
   if (next) look = "border-amber-300 bg-slate-900 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.55)]";
@@ -144,7 +145,7 @@ function StationNode({ station, index, state, selected, here, onSelect }) {
         className={`relative grid h-14 w-14 place-items-center rounded-full border-4 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 sm:h-16 sm:w-16 ${
           selected ? "scale-110" : "hover:scale-105"
         } ${look}`}
-        style={state === "done" ? { background: station.color } : rest ? { background: "#042f2e" } : undefined}
+        style={state === "done" || preview ? { background: station.color } : rest ? { background: "#042f2e" } : undefined}
       >
         <Icon className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.4} aria-hidden="true" />
         {state === "done" && (
@@ -166,16 +167,17 @@ function StationNode({ station, index, state, selected, here, onSelect }) {
 StationNode.propTypes = {
   station: PropTypes.object.isRequired,
   index: PropTypes.number.isRequired,
-  state: PropTypes.oneOf(["done", "next", "locked", "rest"]).isRequired,
+  state: PropTypes.oneOf(["done", "next", "locked", "rest", "preview"]).isRequired,
   selected: PropTypes.bool,
   here: PropTypes.bool,
   onSelect: PropTypes.func.isRequired,
 };
 
-function StationDetails({ station, index, state, delivered }) {
+function StationDetails({ station, index, state, delivered, publicView = false }) {
   const Icon = station.icon;
   const rest = state === "rest";
-  const done = state === "done";
+  const preview = publicView; // landing page: no login, no progress
+  const done = state === "done" || preview;
 
   // Progress towards this station, from the milestone before it.
   const prev = [...JOURNEY_STATIONS.slice(0, index)].reverse().find((s) => !s.rest) || JOURNEY_STATIONS[0];
@@ -194,7 +196,7 @@ function StationDetails({ station, index, state, delivered }) {
         </p>
         <h4 className="mt-0.5 flex flex-wrap items-center gap-2 text-lg font-black">
           {station.title}
-          {rest ? (
+          {preview ? null : rest ? (
             <span className="rounded-full bg-teal-400/20 px-2 py-0.5 text-[11px] font-bold text-teal-200 ring-1 ring-teal-300/40">সবসময় খোলা</span>
           ) : done ? (
             <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/40">✓ আনলক হয়েছে</span>
@@ -210,20 +212,30 @@ function StationDetails({ station, index, state, delivered }) {
           <>
             <p className="mt-3 text-xs font-black uppercase tracking-widest text-teal-300">এখন যা করবেন</p>
             <ul className="mt-1.5 grid gap-2">
-              {station.tasks.map((task) => (
-                <li key={task.to}>
-                  <Link to={task.to}
-                    className="group flex items-center gap-3 rounded-xl bg-white/[0.06] px-3 py-2.5 ring-1 ring-white/10 transition hover:bg-white/[0.12] hover:ring-teal-300/50">
+              {station.tasks.map((task) => {
+                const body = (
+                  <>
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teal-400/20 text-teal-200">
-                      <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                      {preview ? <Check className="h-4 w-4" /> : <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />}
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm font-bold text-white">{task.label}</span>
                       {task.hint && <span className="block text-xs text-slate-400">{task.hint}</span>}
                     </span>
-                  </Link>
-                </li>
-              ))}
+                  </>
+                );
+                const box = "group flex items-center gap-3 rounded-xl bg-white/[0.06] px-3 py-2.5 ring-1 ring-white/10";
+                return (
+                  <li key={task.to}>
+                    {/* Landing page: the panel pages need a login, so the tasks are shown as text. */}
+                    {preview ? (
+                      <div className={box}>{body}</div>
+                    ) : (
+                      <Link to={task.to} className={`${box} transition hover:bg-white/[0.12] hover:ring-teal-300/50`}>{body}</Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </>
         ) : (
@@ -258,12 +270,18 @@ function StationDetails({ station, index, state, delivered }) {
 StationDetails.propTypes = {
   station: PropTypes.object.isRequired,
   index: PropTypes.number.isRequired,
-  state: PropTypes.oneOf(["done", "next", "locked", "rest"]).isRequired,
+  state: PropTypes.oneOf(["done", "next", "locked", "rest", "preview"]).isRequired,
   delivered: PropTypes.number.isRequired,
+  publicView: PropTypes.bool,
 };
 
-export default function ResellerJourney() {
-  const { data, isLoading, isError } = useGetMySellerTeamQuery();
+/**
+ * publicView (landing page, no login): every station shown open with its benefits, no personal
+ * progress, no API call, and a register button.
+ */
+export default function ResellerJourney({ publicView = false }) {
+  const { data, isLoading: loadingTeam, isError } = useGetMySellerTeamQuery(undefined, { skip: publicView });
+  const isLoading = publicView ? false : loadingTeam;
   const delivered = Number(data?.data?.delivered_orders ?? 0);
   const scrollRef = useRef(null);
 
@@ -291,27 +309,29 @@ export default function ResellerJourney() {
 
   const stateOf = (i) => {
     if (JOURNEY_STATIONS[i].rest) return "rest";
+    if (publicView) return "preview";
     return i <= position ? "done" : i === nextIndex ? "next" : "locked";
   };
+  const roadPct = publicView ? 100 : progressPct;
 
-  // Default card: the rest stop the rider is at, otherwise the next station.
+  // Default card: the rest stop the rider is at, otherwise the next station (landing page: the first order).
   const [selected, setSelected] = useState(null);
-  const active = selected ?? (JOURNEY_STATIONS[position].rest ? position : nextIndex ?? position);
+  const active = selected ?? (publicView ? 1 : JOURNEY_STATIONS[position].rest ? position : nextIndex ?? position);
 
   // New milestone since the last visit → celebrate once.
   const [celebrate, setCelebrate] = useState(null);
   useEffect(() => {
-    if (isLoading || isError) return;
+    if (publicView || isLoading || isError) return;
     const seen = readSeen();
     if (seen !== null && milestonesDone > seen) setCelebrate(current);
     writeSeen(milestonesDone);
-  }, [isLoading, isError, milestonesDone, current]);
+  }, [publicView, isLoading, isError, milestonesDone, current]);
 
-  // Start with the rider in view.
+  // Start with the rider in view (landing page: from the start of the road).
   useEffect(() => {
     const el = scrollRef.current;
-    if (el && !isLoading) el.scrollLeft = Math.max(0, rider.x - el.clientWidth / 2);
-  }, [isLoading, rider.x]);
+    if (el && !isLoading) el.scrollLeft = publicView ? 0 : Math.max(0, rider.x - el.clientWidth / 2);
+  }, [publicView, isLoading, rider.x]);
 
   const scrollBy = (dir) => scrollRef.current?.scrollBy({ left: dir * 340, behavior: "smooth" });
   const left = nextIndex === null ? 0 : JOURNEY_STATIONS[nextIndex].at - delivered;
@@ -325,7 +345,21 @@ export default function ResellerJourney() {
       <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"
         style={{ backgroundImage: "radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 32% 8%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 58% 22%, #fde68a 50%, transparent 51%), radial-gradient(1px 1px at 78% 12%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 90% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 46% 40%, #fff 50%, transparent 51%)" }} />
 
+      {/* header (landing page) */}
+      {publicView && (
+        <div className="relative max-w-2xl">
+          <p id="reseller-journey-heading" className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.2em] text-amber-300">
+            <Award className="h-4 w-4" aria-hidden="true" /> রিসেলার জার্নি
+          </p>
+          <h3 className="mt-1 text-2xl font-black sm:text-3xl">প্রথম অর্ডার থেকে নেপাল ট্যুর আর পার্টনারশিপ</h3>
+          <p className="mt-2 text-sm text-slate-300">
+            ResellerBrain-এ প্রতিটি সফল ডেলিভারি আপনাকে পরের স্টেশনের দিকে এগিয়ে নেয়। প্রতিটি স্টেশনে আছে নতুন সুবিধা। যেকোনো স্টেশনে ট্যাপ করে দেখুন কী পাবেন।
+          </p>
+        </div>
+      )}
+
       {/* header: level + XP bar */}
+      {!publicView && (
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p id="reseller-journey-heading" className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.2em] text-amber-300">
@@ -352,6 +386,7 @@ export default function ResellerJourney() {
           </div>
         </div>
       </div>
+      )}
 
       {celebrate && (
         <div className="relative mt-4 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-3 text-slate-950 shadow-lg" role="status">
@@ -392,7 +427,7 @@ export default function ResellerJourney() {
               <path d={ROAD_PATH} fill="none" stroke="#0f172a" strokeWidth="38" strokeLinecap="round" />
               <path d={ROAD_PATH} fill="none" stroke="#334155" strokeWidth="30" strokeLinecap="round" />
               <path d={ROAD_PATH} fill="none" stroke="url(#rbRoadDone)" strokeWidth="30" strokeLinecap="round"
-                pathLength="100" strokeDasharray={`${progressPct} 100`} opacity="0.85" />
+                pathLength="100" strokeDasharray={`${roadPct} 100`} opacity="0.85" />
               <path d={ROAD_PATH} fill="none" stroke="#ffffff" strokeOpacity="0.75" strokeWidth="2.5" strokeDasharray="12 12" />
               {/* finish flag */}
               <text x={point(JOURNEY_STATIONS.length - 1).x + 34} y={point(JOURNEY_STATIONS.length - 1).y + 8} fontSize="26">🏁</text>
@@ -404,7 +439,7 @@ export default function ResellerJourney() {
             ))}
 
             {/* the rider */}
-            {!isLoading && nextIndex !== null && (
+            {!publicView && !isLoading && nextIndex !== null && (
               <div className="pointer-events-none absolute z-10" style={{ left: rider.x, top: rider.y, transform: "translate(-50%, -78%)" }}>
                 <div className="flex flex-col items-center motion-safe:animate-bounce">
                   <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-black text-slate-950 shadow">আপনি</span>
@@ -416,14 +451,28 @@ export default function ResellerJourney() {
         </div>
       </div>
 
-      <StationDetails station={JOURNEY_STATIONS[active]} index={active} state={stateOf(active)} delivered={delivered} />
+      <StationDetails station={JOURNEY_STATIONS[active]} index={active} state={stateOf(active)} delivered={delivered} publicView={publicView} />
 
       {isError && (
         <p className="relative mt-3 text-xs text-rose-300">ডেলিভারির সংখ্যা আনা যায়নি, কিছুক্ষণ পর আবার দেখুন।</p>
       )}
-      <p className="relative mt-3 text-[11px] text-slate-400">
-        শুধু সম্পূর্ণ ডেলিভারি হওয়া অর্ডার গণনা হয়। ☕ রেস্ট ও লার্ন স্টপগুলো সবসময় খোলা। পার্টনারশিপ, VIP প্যানেল ও ট্যুরের মতো পুরস্কার আনলক হলে আমাদের টিম আপনার সাথে যোগাযোগ করবে।
-      </p>
+      {publicView ? (
+        <div className="relative mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-slate-400">শুধু সম্পূর্ণ ডেলিভারি হওয়া অর্ডার গণনা হয়। ☕ রেস্ট ও লার্ন স্টপে শিখবেন কীভাবে আরও বেশি বিক্রি করবেন।</p>
+          <Link to="/register"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-slate-950 shadow-lg transition hover:bg-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">
+            ফ্রি রেজিস্ট্রেশন করে যাত্রা শুরু করুন <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : (
+        <p className="relative mt-3 text-[11px] text-slate-400">
+          শুধু সম্পূর্ণ ডেলিভারি হওয়া অর্ডার গণনা হয়। ☕ রেস্ট ও লার্ন স্টপগুলো সবসময় খোলা। পার্টনারশিপ, VIP প্যানেল ও ট্যুরের মতো পুরস্কার আনলক হলে আমাদের টিম আপনার সাথে যোগাযোগ করবে।
+        </p>
+      )}
     </section>
   );
 }
+
+ResellerJourney.propTypes = {
+  publicView: PropTypes.bool,
+};
