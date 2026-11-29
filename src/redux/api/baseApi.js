@@ -16,6 +16,9 @@ const noAuthEndpoints = [
   "checkSellerCode",
 ];
 
+// redux-persist key of the auth slice (src/redux/storage.js, key "auth").
+const PERSISTED_AUTH_KEY = "persist:auth";
+
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: `${baseUrl}/api`,
   prepareHeaders: (headers, { endpoint }) => {
@@ -50,8 +53,7 @@ const baseQueryWithAuth = async (args, api, extraOptions) => {
 
   if (isUnauthorized || isForbiddenAdmin) {
     if (window.location.pathname.startsWith("/admin-panel")) {
-      removeFromLocalstorage("token");
-      removeFromLocalstorage("userId");
+      ["token", "userId", "user", PERSISTED_AUTH_KEY].forEach(removeFromLocalstorage);
       window.location.href = "/admin-login";
       return result;
     }
@@ -59,8 +61,12 @@ const baseQueryWithAuth = async (args, api, extraOptions) => {
     // Dropshipper / vendor / marketer panels: a token that the API rejects (expired after
     // 30 days, revoked by a password reset or by an admin, account banned) used to leave
     // pages stuck on "Error loading ...". Sign out and send them to login with a message.
-    const sentToken = !noAuthEndpoints.includes(api.endpoint) && getFromLocalstorage("token");
-    if (sentToken) {
+    // Also when no token was sent at all while inside a panel (token removed in another tab).
+    // Public pages that call the API without a login are left alone.
+    const path = window.location.pathname;
+    const inPanel = ["/app", "/vendor-panel", "/marketer-panel"].some((p) => path === p || path.startsWith(`${p}/`));
+    const authEndpoint = !noAuthEndpoints.includes(api.endpoint);
+    if (authEndpoint && (getFromLocalstorage("token") || inPanel)) {
       signOutToLogin(errorData?.message);
     }
     return result;
@@ -89,7 +95,8 @@ const signOutToLogin = (serverMessage) => {
     from: banned || path === loginPath ? null : path + window.location.search,
   });
 
-  ["token", "userId", "user"].forEach(removeFromLocalstorage);
+  // persist:auth too, or the saved Redux state brings the old token back after the reload.
+  ["token", "userId", "user", PERSISTED_AUTH_KEY].forEach(removeFromLocalstorage);
   // Full page load: also clears every cached API response of the old login.
   window.location.replace(loginPath);
 };

@@ -24,8 +24,9 @@ const PrivateRoute = ({ children }) => {
     );
   }
 
-  // If neither has a token, redirect to login
-  if (!reduxToken && !localToken) {
+  // API requests only send the localStorage token, so that is what counts. A token left only in
+  // the saved Redux state (persist:auth) used to open the panel with every request failing.
+  if (!localToken) {
     toast.error("অনুগ্রহ করে লগইন করুন", { id: "auth-login-required", duration: 2000 });
     dispatch(logout());
     return <Navigate to="/login" state={{ from: location }} replace={true} />;
