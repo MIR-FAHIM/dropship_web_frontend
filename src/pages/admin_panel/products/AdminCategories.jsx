@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { FolderTree, Plus, Search, Trash2, Pencil, Loader2, XCircle, X, ImagePlus, GitBranch } from "lucide-react";
+import { FolderTree, Plus, Search, Trash2, Pencil, Loader2, XCircle, X, ImagePlus, GitBranch, ListTree, Table2 } from "lucide-react";
+import CategoryTreeView from "./CategoryTreeView";
 import {
   useListCategoriesQuery,
   useGetCategoryChildrenQuery,
@@ -11,7 +12,21 @@ import { imgBaseUrl } from "../../../../config";
 import { toast } from "sonner";
 import MediaPickerModal from "../../../components/shared/MediaPickerModal";
 
+const VIEW_KEY = "rb_admin_category_view";
+const readView = () => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "table" ? "table" : "tree";
+  } catch {
+    return "tree";
+  }
+};
+
 const AdminCategories = () => {
+  const [view, setViewState] = useState(readView);
+  const setView = (v) => {
+    setViewState(v);
+    try { localStorage.setItem(VIEW_KEY, v); } catch { /* private mode */ }
+  };
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -69,14 +84,24 @@ const AdminCategories = () => {
     setShowChildrenModal(true);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("এই ক্যাটাগরি মুছে ফেলতে চান?")) return;
+  const handleDelete = async (id, alreadyConfirmed = false) => {
+    if (!alreadyConfirmed && !window.confirm("এই ক্যাটাগরি মুছে ফেলতে চান?")) return;
     try {
       await deleteCategory(id).unwrap();
       toast.success("ক্যাটাগরি মুছে ফেলা হয়েছে!");
     } catch (err) {
       toast.error(err?.data?.message || "মুছে ফেলা ব্যর্থ!");
     }
+  };
+
+  // From the tree: say why up front instead of letting the server refuse.
+  const handleTreeDelete = (node) => {
+    if (node.children?.length) {
+      toast.error(`"${node.name}" এর ${node.children.length}টি সাবক্যাটাগরি আছে। আগে সেগুলো মুছুন বা সরান।`);
+      return;
+    }
+    if (node.products_count > 0 && !window.confirm(`"${node.name}" এ ${node.products_count}টি প্রোডাক্ট আছে। তবুও মুছবেন?`)) return;
+    handleDelete(node.id, node.products_count > 0);
   };
 
   const handleEdit = (cat) => {
@@ -113,7 +138,26 @@ const AdminCategories = () => {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <h1 className="text-xl font-bold text-gray-800">ক্যাটাগরি</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-bold text-gray-800">ক্যাটাগরি</h1>
+          <div role="tablist" aria-label="ভিউ" className="flex rounded-lg border border-gray-200 bg-gray-100 p-0.5">
+            {[["tree", "ট্রি ভিউ", ListTree], ["table", "টেবিল", Table2]].map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={view === key}
+                onClick={() => setView(key)}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  view === key ? "bg-white text-red-600 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="relative flex-1 sm:flex-none">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -135,7 +179,15 @@ const AdminCategories = () => {
         </div>
       </div>
 
-      {/* Table */}
+      {view === "tree" ? (
+        <CategoryTreeView
+          searchTerm={searchTerm}
+          onAdd={handleAddSubcategory}
+          onEdit={handleEdit}
+          onDelete={handleTreeDelete}
+        />
+      ) : (
+      /* Table */
       <div className="bg-white rounded-xl border border-gray-200 p-6">
         {isLoading ? (
           <div className="flex justify-center py-16">
@@ -253,6 +305,7 @@ const AdminCategories = () => {
           </div>
         )}
       </div>
+      )}
 
       {/* Children Modal */}
       {showChildrenModal && childrenCat && (

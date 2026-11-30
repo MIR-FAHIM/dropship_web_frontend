@@ -19,8 +19,14 @@ const categoryApi = baseApi.injectEndpoints({
       }),
       providesTags: ["Category"],
     }),
+    // Full tree; each node has children, products_count, children_count,
+    // descendants_count and total_products_count. Admin passes { include_orphans: 1 }.
     listCategoriesWithChildren: builder.query({
-      query: () => API_ENDPOINTS.categories.listWithChildren.path,
+      query: (params) => ({
+        url: API_ENDPOINTS.categories.listWithChildren.path,
+        params: params || undefined,
+      }),
+      providesTags: ["Category"],
     }),
 
     getCategoryDetails: builder.query({
