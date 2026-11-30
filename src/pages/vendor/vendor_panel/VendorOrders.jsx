@@ -21,9 +21,12 @@ import { useVendorOrdersQuery, useGetOrderStatusSummaryQuery, useUpdateOrderStat
 import AssignCarryBeeModal from "../../admin_panel/orders/carrybee_assign";
 import CourierIssueBadge from "../../../components/shared/CourierIssueBadge";
 import ReadyForCarryBeeButton from "./ReadyForCarryBeeButton";
+import LiveTrack, { consignmentOf } from "../../../components/shared/LiveTrack";
 import { toast } from "react-toastify";
 import { getFromLocalstorage } from "../../../utils/localstorage.utils";
 import { imgBaseUrl } from "../../../../config";
+
+const VENDOR_TRACK_PATH = "/vendor-panel/track-order";
 
 // Small product thumbnail (same URL pattern as the admin orders list).
 const getItemImageUrl = (item) => {
@@ -391,6 +394,7 @@ const VendorOrders = () => {
                   <tr className="bg-gray-50 border-b border-gray-200">
                     <th className="text-right px-3 py-3 text-xs font-semibold text-gray-500 whitespace-nowrap">#</th>
                     <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">অর্ডার</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">Live Track</th>
                     <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">কাস্টমার</th>
                     <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">পণ্য</th>
                     <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">নোট</th>
@@ -425,6 +429,11 @@ const VendorOrders = () => {
                             {order.order_number}
                           </Link>
                           <p className="text-gray-400 text-xs mt-0.5">{formatDate(order.created_at)}</p>
+                        </td>
+
+                        {/* Live Track: same as the reseller order list */}
+                        <td className="px-4 py-3 align-top">
+                          <LiveTrack consignmentId={consignmentOf(order)} trackBase={VENDOR_TRACK_PATH} />
                         </td>
 
                         {/* Customer */}
@@ -559,11 +568,10 @@ const VendorOrders = () => {
                         {/* Delivery */}
                         <td className="px-4 py-3 whitespace-nowrap">
                           {delivery ? (
-                            <div className="space-y-0.5">
-                              <div className="flex items-center gap-1 text-xs text-blue-600 font-medium">
-                                <Truck className="w-3 h-3" />
-                                <span>{delivery.consignment_id}</span>
-                              </div>
+                            // The consignment ID and Live Track are in their own column now.
+                            <div className="flex items-center gap-1 text-xs text-emerald-700 font-medium">
+                              <Truck className="w-3 h-3" />
+                              <span>কুরিয়ারে পাঠানো হয়েছে</span>
                             </div>
                           ) : order.carry_bee_draft ? (
                             <ReadyForCarryBeeButton order={order} onDone={refetch} compact />

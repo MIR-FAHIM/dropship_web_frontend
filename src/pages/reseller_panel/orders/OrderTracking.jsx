@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowRight, Check, CheckCheck, Copy, Hourglass, Loader2, MapPin, PackageSearch, RefreshCw, Search, Truck, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useLazyGetCarryBeeTrackingQuery } from "../../../redux/features/delivery_company/carrybeeStoreApi";
@@ -8,6 +8,9 @@ import "./OrderTracking.css";
 
 const OrderTracking = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  // Opened from the vendor panel too (/vendor-panel/track-order): "My Orders" goes back to that panel.
+  const { pathname } = useLocation();
+  const ordersPath = pathname.startsWith("/vendor-panel") ? "/vendor-panel/orders" : "/app/order";
   const queryId = normalizeConsignmentId(searchParams.get("consignment_id"));
   const [input, setInput] = useState(queryId);
   const [validation, setValidation] = useState("");
@@ -158,7 +161,7 @@ const OrderTracking = () => {
             <PackageSearch size={40} strokeWidth={1.5} aria-hidden="true" />
             <h2>Find your shipment</h2>
             <p>Your delivery details and shipment journey will appear here.</p>
-            <Link className="tracking-orders-link" to="/app/order">My Orders<ArrowRight size={15} aria-hidden="true" /></Link>
+            <Link className="tracking-orders-link" to={ordersPath}>My Orders<ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
         )}
         {isCurrentRequest && <p className="tracking-footer">Delivery updates are provided by CarryBee.</p>}

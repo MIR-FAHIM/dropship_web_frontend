@@ -34,6 +34,7 @@ import VendorProductDetail from "../pages/vendor/vendor_panel/VendorProductDetai
 import VendorBankAccount from "../pages/vendor/vendor_panel/bank_account/VendorBankAccount";
 import VendorOrders from "../pages/vendor/vendor_panel/VendorOrders";
 import VendorProductOrderHistory from "../pages/vendor/vendor_panel/VendorProductOrderHistory";
+import OrderTracking from "../pages/reseller_panel/orders/OrderTracking";
 import VendorHistoryRoute from "./VendorHistoryRoute";
 import AdminRoute from "./AdminRoute";
 import VendorOrderDetails from "../pages/vendor/vendor_panel/VendorOrderDetails";
@@ -204,6 +205,7 @@ export const router = createBrowserRouter([
       { path: "orders", element: <VendorOrders /> },
       { path: "orders/product-history", element: <VendorHistoryRoute><VendorProductOrderHistory /></VendorHistoryRoute> },
       { path: "orders/:id", element: <VendorOrderDetails /> },
+      { path: "track-order", element: <OrderTracking /> },
       { path: "accounting", element: <VendorAccounting /> },
       { path: "bank-account", element: <VendorBankAccount /> },
       { path: "brands", element: <VendorBrands /> },

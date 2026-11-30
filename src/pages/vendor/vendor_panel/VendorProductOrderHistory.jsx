@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { AlertCircle, ChevronDown, ChevronRight, Filter, Loader2, Package, RefreshCw, RotateCcw } from "lucide-react";
 import Pagination from "../../../components/shared/Pagination";
+import LiveTrack from "../../../components/shared/LiveTrack";
 import { useGetVendorIdQuery } from "../../../redux/features/vendor_api";
 import { useGetOrderStatusSummaryQuery } from "../../../redux/features/order";
 import { refreshVendorOrderHistory, useGetVendorProductOrderHistoryQuery, useGetVendorProductOrderHistoryOrdersQuery } from "../../../redux/features/orderHistory";
@@ -67,6 +68,12 @@ function GroupOrders({ group, filters, sessionKey, initialOrders }) {
             <span className="text-xs text-gray-600">Subtotal: <strong className="tabular-nums text-gray-900">{money(order.subtotal)}</strong></span>
           </div>
         </header>
+        {/* Live Track: same as the order list; only when the order has a consignment. */}
+        {order.consignment_id && (
+          <div className="mb-3 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2.5">
+            <LiveTrack consignmentId={order.consignment_id} compact trackBase="/vendor-panel/track-order" />
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-xs">
             <caption className="sr-only">Matching order item snapshots</caption>
