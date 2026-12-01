@@ -5,6 +5,7 @@ import { CheckCircle2, Eye, EyeOff, ImagePlus, Loader2 } from "lucide-react";
 import { useApplyAsPartnerMutation } from "../../redux/features/partnerProfile";
 import { PartnerPrefsProvider, usePartnerPrefs } from "./partnerPrefs";
 import { CAMPAIGN_TYPES, LEVEL_LABEL, NICHES, levelFor } from "./partnerOptions";
+import { UPLOAD_LIMIT_BYTES, shrinkImage } from "../../utils/shrinkImage.utils";
 
 /**
  * Partner Portal F8 — public Partner Registration (the demo's sign-up form).
@@ -47,6 +48,7 @@ function formErrorText(err, t) {
 function ImagePick({ id, title, file, onFile, error, round }) {
   const { t } = usePartnerPrefs();
   const [preview, setPreview] = useState("");
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!file) { setPreview(""); return undefined; }
     const u = URL.createObjectURL(file);
@@ -59,11 +61,22 @@ function ImagePick({ id, title, file, onFile, error, round }) {
       <label htmlFor={id} className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-slate-200 p-2.5 hover:border-teal-400 hover:bg-teal-50/40">
         {preview ? <img src={preview} alt="" className={`h-12 w-12 object-cover ${round ? "rounded-full" : "rounded-lg"}`} />
           : <span className={`grid h-12 w-12 place-items-center bg-slate-100 text-slate-400 ${round ? "rounded-full" : "rounded-lg"}`}><ImagePlus size={20} aria-hidden="true" /></span>}
-        <span className="min-w-0 truncate text-[11px] text-slate-600">{file ? file.name : t("JPG, PNG, WEBP · 5 MB", "JPG, PNG, WEBP · ৫ MB")}</span>
+        <span className="min-w-0 truncate text-[11px] text-slate-600">
+          {busy ? t("Making the photo smaller…", "ছবি ছোট করা হচ্ছে…") : file ? file.name : t("JPG, PNG, WEBP · any size", "JPG, PNG, WEBP · যেকোনো সাইজ")}
+        </span>
         <input id={id} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
-          onChange={(e) => {
-            const f = e.target.files?.[0] || null;
-            if (f && f.size > 5 * 1024 * 1024) { e.target.value = ""; onFile(null, t("Image must be 5 MB or smaller.", "ছবি ৫ MB এর মধ্যে হতে হবে।")); return; }
+          onChange={async (e) => {
+            const picked = e.target.files?.[0] || null;
+            if (!picked) { onFile(null, ""); return; }
+            // Phone photos are often bigger than the server's 2 MB limit: shrink them first.
+            setBusy(true);
+            const f = await shrinkImage(picked);
+            setBusy(false);
+            if (f.size > UPLOAD_LIMIT_BYTES) {
+              e.target.value = "";
+              onFile(null, t("This image is too large. Please choose a smaller JPG or PNG.", "ছবিটি অনেক বড়। ছোট একটি JPG বা PNG দিন।"));
+              return;
+            }
             onFile(f, "");
           }} />
       </label>
@@ -182,11 +195,11 @@ function RegisterForm() {
         </div>
         <div>
           <label htmlFor="pr-fb" className={label}>{t("Facebook Page Link *", "ফেসবুক পেজ লিংক *")}</label>
-          <input id="pr-fb" type="url" value={form.facebook_page} onChange={set("facebook_page")} required placeholder="https://facebook.com/page" className={input} /><Err k="facebook_page" />
+          <input id="pr-fb" type="text" inputMode="url" autoCapitalize="none" value={form.facebook_page} onChange={set("facebook_page")} required placeholder="facebook.com/yourpage" className={input} /><Err k="facebook_page" />
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="pr-port" className={label}>{t("Portfolio Website", "পোর্টফোলিও ওয়েবসাইট")}</label>
-          <input id="pr-port" type="url" value={form.portfolio_url} onChange={set("portfolio_url")} placeholder="https://portfolio.com" className={input} /><Err k="portfolio_url" />
+          <input id="pr-port" type="text" inputMode="url" autoCapitalize="none" value={form.portfolio_url} onChange={set("portfolio_url")} placeholder={t("yourwebsite.com (optional)", "yourwebsite.com (ঐচ্ছিক)")} className={input} /><Err k="portfolio_url" />
         </div>
       </div>
 

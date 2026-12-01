@@ -8,6 +8,7 @@ import { saveToLocalstorage, getFromLocalstorage } from "../../utils/localstorag
 import { field, panel, primary } from "./partnerWorkspaceData";
 import { useNumber, usePartnerPrefs } from "./partnerPrefs";
 import { CAMPAIGN_TYPES, LEVEL_LABEL, NICHES, levelFor } from "./partnerOptions";
+import { UPLOAD_LIMIT_BYTES, shrinkImage } from "../../utils/shrinkImage.utils";
 
 /**
  * Partner Portal F8 — Profile & settings: photo, agency logo, name, links, ad experience,
@@ -41,9 +42,16 @@ function PhotoField({ id, title, saved, file, onFile, removed, onRemove, round }
         <label htmlFor={id} className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
           {shown ? t("Change", "বদলান") : t("Upload", "আপলোড")}
           <input id={id} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
-            onChange={(e) => {
-              const f = e.target.files?.[0] || null;
-              if (f && f.size > 5 * 1024 * 1024) { toast.error(t("Image must be 5 MB or smaller.", "ছবি ৫ MB এর মধ্যে হতে হবে।")); e.target.value = ""; return; }
+            onChange={async (e) => {
+              const picked = e.target.files?.[0] || null;
+              if (!picked) return;
+              // Phone photos are often bigger than the server's 2 MB limit: shrink them first.
+              const f = await shrinkImage(picked);
+              if (f.size > UPLOAD_LIMIT_BYTES) {
+                toast.error(t("This image is too large. Please choose a smaller JPG or PNG.", "ছবিটি অনেক বড়। ছোট একটি JPG বা PNG দিন।"));
+                e.target.value = "";
+                return;
+              }
               onFile(f);
             }} />
         </label>
@@ -132,8 +140,8 @@ export default function PartnerProfileSettings() {
         <div><label htmlFor="ps-name" className={label}>{t("Full name *", "পূর্ণ নাম *")}</label><input id="ps-name" value={form.name} onChange={set("name")} className={field} /><Err k="name" /></div>
         <div><label htmlFor="ps-agency" className={label}>{t("Agency / business name", "এজেন্সি / ব্যবসার নাম")}</label><input id="ps-agency" value={form.business_name} onChange={set("business_name")} className={field} /></div>
         <div><label htmlFor="ps-wa" className={label}>{t("WhatsApp number *", "হোয়াটসঅ্যাপ নম্বর *")}</label><input id="ps-wa" type="tel" value={form.whatsapp} onChange={set("whatsapp")} placeholder="017XXXXXXXX" className={field} /><Err k="whatsapp" /></div>
-        <div><label htmlFor="ps-fb" className={label}>{t("Facebook page link *", "ফেসবুক পেজ লিংক *")}</label><input id="ps-fb" type="url" value={form.facebook_page} onChange={set("facebook_page")} placeholder="https://facebook.com/page" className={field} /><Err k="facebook_page" /></div>
-        <div className="sm:col-span-2"><label htmlFor="ps-port" className={label}>{t("Portfolio website", "পোর্টফোলিও ওয়েবসাইট")}</label><input id="ps-port" type="url" value={form.portfolio_url} onChange={set("portfolio_url")} placeholder="https://" className={field} /><Err k="portfolio_url" /></div>
+        <div><label htmlFor="ps-fb" className={label}>{t("Facebook page link *", "ফেসবুক পেজ লিংক *")}</label><input id="ps-fb" type="text" inputMode="url" autoCapitalize="none" value={form.facebook_page} onChange={set("facebook_page")} placeholder="facebook.com/yourpage" className={field} /><Err k="facebook_page" /></div>
+        <div className="sm:col-span-2"><label htmlFor="ps-port" className={label}>{t("Portfolio website", "পোর্টফোলিও ওয়েবসাইট")}</label><input id="ps-port" type="text" inputMode="url" autoCapitalize="none" value={form.portfolio_url} onChange={set("portfolio_url")} placeholder="yourwebsite.com" className={field} /><Err k="portfolio_url" /></div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-teal-100 bg-teal-50/50 p-3.5 dark:border-teal-900/60 dark:bg-teal-950/30 sm:grid-cols-2">
