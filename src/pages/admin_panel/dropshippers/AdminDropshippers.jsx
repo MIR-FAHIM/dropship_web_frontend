@@ -41,6 +41,7 @@ import { toast } from "react-toastify";
 import { FaWhatsapp } from "react-icons/fa";
 import EditDropshipperModal from "./EditDropshipperModal";
 import DropshipperLink from "../../../components/shared/DropshipperLink";
+import VerifiedBadge from "../../../components/shared/VerifiedBadge";
 
 const formatTaka = (value) =>
   `৳${Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -761,7 +762,7 @@ const AdminDropshippers = () => {
                           </div>
                           <div>
                             <p className="font-semibold text-gray-900 leading-tight">
-                              <DropshipperLink id={user.id}>{user.name || "অজ্ঞাত নাম"}</DropshipperLink>
+                              <DropshipperLink id={user.id}>{user.name || "অজ্ঞাত নাম"}</DropshipperLink>{" "}<VerifiedBadge verified={user.is_verified} compact className="ml-0.5 align-[-2px]" />
                             </p>
                             {user.business_name && (
                               <p className="text-xs text-blue-600 font-medium mt-0.5">

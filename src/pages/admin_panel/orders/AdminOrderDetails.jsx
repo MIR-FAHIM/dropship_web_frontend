@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
+import VerifiedBadge from "../../../components/shared/VerifiedBadge";
 import {
   ArrowLeft,
   Loader2,
@@ -989,7 +990,7 @@ const AdminOrderDetails = () => {
                 </h2>
               </div>
               <div className="px-5 py-4 text-sm text-gray-600">
-                <p className="font-medium text-gray-800">{order.user.name}</p>
+                <p className="font-medium text-gray-800 flex items-center gap-1.5">{order.user.name}<VerifiedBadge verified={order.user.is_verified} /></p>
                 {order.user.phone && <p className="text-xs text-gray-500 mt-0.5">{order.user.phone}</p>}
                 {order.user.email && <p className="text-xs text-gray-500">{order.user.email}</p>}
               </div>

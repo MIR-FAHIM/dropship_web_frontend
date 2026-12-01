@@ -96,6 +96,16 @@ const userApi = baseApi.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
+    // Admin switches on a dropshipper: { id, is_verified?, advance_exempt? }
+    setDropshipperFlags: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/users/${id}/dropshipper-flags`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["User", "OrderAdvance", "OrderDetails"],
+    }),
+
     // Logged-in user changes their own password: { current_password, password, password_confirmation }
     changeOwnPassword: builder.mutation({
       query: (body) => ({
@@ -142,6 +152,7 @@ export const {
   useUserUnbanMutation,
   useChangeOwnPasswordMutation,
   useSetEmployeeStatusMutation,
+  useSetDropshipperFlagsMutation,
   useAdminResetPasswordMutation,
   useGetPasswordLogsQuery,
 } = userApi;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useGetUserDetailsQuery } from '../../../redux/features/user';
+import VerifiedBadge from '../../../components/shared/VerifiedBadge';
 import { getFromLocalstorage } from "../../../utils/localstorage.utils";
 
 const styles = `
@@ -315,7 +316,7 @@ const ProfilePage = () => {
 
             {/* Identity */}
             <div className="prof-identity">
-              <h2 className="prof-name">{user.name || '—'}</h2>
+              <h2 className="prof-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{user.name || '—'}<VerifiedBadge verified={user.is_verified} /></h2>
               <p className="prof-email">{user.email || 'No email provided'}</p>
               {roleLabel && (
                 <span className="prof-role-chip">

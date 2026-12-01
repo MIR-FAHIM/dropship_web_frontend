@@ -27,6 +27,8 @@ import LoginAsDropshipperButton from "./LoginAsDropshipperButton";
 import DropshipperSupportTicketsTab from "./DropshipperSupportTicketsTab";
 import ProductClicksBadge from "../../../components/shared/ProductClicksBadge";
 import ConvertToLeadButton from "./ConvertToLeadButton";
+import DropshipperAdminSwitches from "./DropshipperAdminSwitches";
+import VerifiedBadge from "../../../components/shared/VerifiedBadge";
 
 const PAGE_SIZE = 20;
 
@@ -112,7 +114,10 @@ const AdminDropshipperDetails = () => {
         </Link>
         <div>
           <p className="text-xs font-medium text-gray-500">ড্রপশিপার অ্যাকাউন্ট</p>
-          <h1 className="text-xl font-bold text-gray-900">{user?.name || `Dropshipper #${id}`}</h1>
+          <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900">
+            {user?.name || `Dropshipper #${id}`}
+            <VerifiedBadge verified={user?.is_verified} />
+          </h1>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {user && <ProductClicksBadge count={user.product_clicks_count} lastClickAt={user.last_product_click_at} size="md" />}
@@ -140,6 +145,8 @@ const AdminDropshipperDetails = () => {
           </p>
         </div>
       </section>
+
+      <DropshipperAdminSwitches user={user} />
 
       <div className="border-b border-gray-200">
         <nav className="flex gap-1 overflow-x-auto whitespace-nowrap" aria-label="ড্রপশিপার বিস্তারিত ট্যাব">
