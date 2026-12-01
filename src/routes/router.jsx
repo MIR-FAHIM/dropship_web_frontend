@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router-dom";
 import App from "../App";
 import Login from "../pages/auth/Login";
 import PartnerRegister from "../pages/marketer_panel/PartnerRegister";
+import PartnerLanding from "../pages/marketer_panel/PartnerLanding";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import RegisterPage from "../pages/auth/register";
 import PrivateRoute from "./PrivateRoute";
@@ -335,6 +336,11 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     element: <Login />,
+  },
+  {
+    // Marketer (Partner) landing: what partners get + Login / Register (like /vendor for suppliers)
+    path: "/partner",
+    element: <PartnerLanding />,
   },
   {
     // Partner Portal F8: public partner (marketer) sign-up

@@ -111,7 +111,7 @@ const HomePage = () => {
                                 </span>
                             </div>
 
-                            <div className="hidden md:flex items-center gap-7 text-sm font-medium text-gray-600">
+                            <div className="hidden 2xl:flex items-center gap-5 whitespace-nowrap text-sm font-medium text-gray-600">
                                 <a href="#how-it-works" className="hover:text-blue-600 transition-colors">কিভাবে কাজ করে</a>
                                 <a href="#features"     className="hover:text-blue-600 transition-colors">সুবিধাসমূহ</a>
                                 <a href="#testimonials" className="hover:text-blue-600 transition-colors">সফলতার গল্প</a>
@@ -123,25 +123,27 @@ const HomePage = () => {
                                     <button onClick={() => handleChangeLanguage("en")} className="px-2.5 py-1 rounded-md hover:bg-white hover:shadow-sm transition-all">EN</button>
                                     <button onClick={() => handleChangeLanguage("bd")} className="px-2.5 py-1 rounded-md hover:bg-white hover:shadow-sm transition-all">বাং</button>
                                 </div>
-                                <button onClick={() => navigate("/vendor")} className="hidden lg:inline-flex text-sm font-semibold bg-orange-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors shadow-sm">Supplier Panel</button>
+                                <button onClick={() => navigate("/partner")} className="hidden lg:inline-flex whitespace-nowrap text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg transition-colors shadow-sm">Marketer Panel</button>
+                                <button onClick={() => navigate("/vendor")} className="hidden lg:inline-flex whitespace-nowrap text-sm font-semibold bg-orange-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors shadow-sm">Supplier Panel</button>
                                 <button
                                     onClick={handleDashboard}
-                                    className="hidden lg:inline-flex text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors shadow-sm"
+                                    className="hidden lg:inline-flex whitespace-nowrap text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors shadow-sm"
                                 >Dropshipper Login</button>
-                                <Link to="/register" className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors shadow-sm">
+                                <Link to="/register" className="hidden sm:inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors shadow-sm">
                                     <Zap className="w-3.5 h-3.5" /> ফ্রি শুরু করুন
                                 </Link>
-                                <button className="md:hidden p-2 text-gray-700" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+                                <button className="2xl:hidden p-2 text-gray-700" aria-label="Menu" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
                                     {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                                 </button>
                             </div>
                         </div>
                     </div>
                     {mobileMenuOpen && (
-                        <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-3 animate-slide-up">
+                        <div className="2xl:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-3 animate-slide-up">
                             <a href="#how-it-works" className="block text-gray-700 py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>কিভাবে কাজ করে</a>
                             <a href="#features"     className="block text-gray-700 py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>সুবিধাসমূহ</a>
                             <a href="#testimonials" className="block text-gray-700 py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>সফলতার গল্প</a>
+                            <Link to="/about-us" className="block text-gray-700 py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>আমাদের সম্পর্কে</Link>
                             <div className="flex gap-2 pt-1">
                                 <button onClick={() => { handleChangeLanguage("en"); setMobileMenuOpen(false); }} className="flex-1 bg-gray-100 py-2 rounded-lg text-sm font-semibold">EN</button>
                                 <button onClick={() => { handleChangeLanguage("bd"); setMobileMenuOpen(false); }} className="flex-1 bg-gray-100 py-2 rounded-lg text-sm font-semibold">বাংলা</button>
@@ -153,7 +155,11 @@ const HomePage = () => {
                     )}
                 </nav>
 
-                <div className="lg:hidden grid grid-cols-2 gap-2 px-4 py-3 border-b border-gray-100 bg-white">
+                <div className="lg:hidden grid grid-cols-3 gap-2 px-4 py-3 border-b border-gray-100 bg-white">
+                    <button
+                        onClick={() => navigate("/partner")}
+                        className="rounded-lg bg-teal-600 px-2 py-3 text-sm font-semibold text-white hover:bg-teal-700 transition-colors"
+                    >Marketer Panel</button>
                     <button
                         onClick={() => navigate("/vendor")}
                         className="rounded-lg bg-orange-600 px-2 py-3 text-sm font-semibold text-white hover:bg-orange-700 transition-colors"
