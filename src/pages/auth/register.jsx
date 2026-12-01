@@ -66,6 +66,7 @@ const RegisterPage = () => {
   const [duplicateAccountAlert, setDuplicateAccountAlert] = useState(null);
   const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [registeredUser, setRegisteredUser] = useState(null);
+  const [autoApproved, setAutoApproved] = useState(false);
 
   // RTK Query: Register mutation
   const [register, { isLoading }] = useDropshipperRegisterMutation();
@@ -266,6 +267,7 @@ const RegisterPage = () => {
             id: res?.data?.user?.id,
           }
         );
+        setAutoApproved(Boolean(res?.data?.approved));
         setSuccessModalOpen(true);
         toast.success(res?.message || "রেজিস্ট্রেশনের আবেদন সফলভাবে জমা হয়েছে!");
         return;
@@ -914,7 +916,21 @@ const RegisterPage = () => {
                 </p>
               </div>
 
-              {/* Message Box */}
+              {/* Message Box: approved automatically (Admin → Settings → Auto approval) or under review */}
+              {autoApproved ? (
+              <div className="rounded-2xl bg-emerald-50/90 border border-emerald-200/80 p-4 mb-5">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                  <div className="text-xs text-emerald-900 space-y-1.5 leading-relaxed">
+                    <p className="font-semibold text-sm text-emerald-950">Your account is active.</p>
+                    <p>You can log in now with your email or phone and password.</p>
+                    <p className="text-emerald-800/90 text-[11px] pt-1 border-t border-emerald-200/60">
+                      (আপনার অ্যাকাউন্ট সক্রিয় হয়েছে। এখনই আপনার ইমেইল বা ফোন ও পাসওয়ার্ড দিয়ে লগইন করুন।)
+                    </p>
+                  </div>
+                </div>
+              </div>
+              ) : (
               <div className="rounded-2xl bg-amber-50/90 border border-amber-200/80 p-4 mb-5">
                 <div className="flex items-start gap-3">
                   <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
@@ -931,6 +947,7 @@ const RegisterPage = () => {
                   </div>
                 </div>
               </div>
+              )}
 
               {/* User Summary Card */}
               {registeredUser && (

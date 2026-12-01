@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Save } from "lucide-react";
+import AutoApprovalSettings from "./AutoApprovalSettings";
 
 const AdminSettings = () => {
   const [formData, setFormData] = useState({
@@ -24,6 +25,9 @@ const AdminSettings = () => {
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-gray-800">সেটিংস</h1>
+
+      {/* Saves on its own: each switch saves when clicked. */}
+      <AutoApprovalSettings />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* General */}

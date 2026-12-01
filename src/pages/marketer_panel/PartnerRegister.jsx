@@ -15,6 +15,34 @@ const input = "w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5
 const label = "mb-1 block text-xs font-bold text-slate-700";
 const EMPTY = { name: "", business_name: "", email: "", password: "", whatsapp: "", facebook_page: "", portfolio_url: "", ad_spend_usd: "", campaigns_run: "", niche: "gadgets_electronics", campaign_type: "purchase_website" };
 
+// Server field → input id (to jump to it) and its label in the error list.
+const FIELD_ID = {
+  name: "pr-name", business_name: "pr-agency", email: "pr-email", password: "pr-pw", whatsapp: "pr-wa",
+  facebook_page: "pr-fb", portfolio_url: "pr-port", ad_spend_usd: "pr-spend", campaigns_run: "pr-camps",
+  niche: "pr-niche", campaign_type: "pr-type", avatar: "pr-avatar", agency_logo: "pr-logo", campaign_screenshot: "pr-shot",
+};
+const FIELD_LABEL = {
+  name: ["Full name", "নাম"], business_name: ["Agency / business name", "এজেন্সির নাম"], email: ["Email", "ইমেইল"],
+  password: ["Password", "পাসওয়ার্ড"], whatsapp: ["WhatsApp", "হোয়াটসঅ্যাপ"], facebook_page: ["Facebook page", "ফেসবুক পেজ"],
+  portfolio_url: ["Portfolio", "পোর্টফোলিও"], ad_spend_usd: ["Ad spend", "অ্যাড খরচ"], campaigns_run: ["Campaigns run", "ক্যাম্পেইন সংখ্যা"],
+  niche: ["Primary niche", "প্রধান নিশ"], campaign_type: ["Campaign type", "ক্যাম্পেইনের ধরন"],
+  avatar: ["Marketer photo", "মার্কেটারের ছবি"], agency_logo: ["Agency logo", "এজেন্সির লোগো"], campaign_screenshot: ["Campaign screenshot", "ক্যাম্পেইনের স্ক্রিনশট"],
+};
+
+/** A clear sentence for failures that are not about one field. */
+function formErrorText(err, t) {
+  // A non-JSON reply (e.g. the web server's own "413 Request Entity Too Large" page) arrives as
+  // PARSING_ERROR with the real HTTP code in originalStatus.
+  const status = err?.status === "PARSING_ERROR" && err?.originalStatus === 413 ? 413 : err?.status;
+  if (status === 429) return t("Too many attempts. Please wait a minute and try again.", "অনেকবার চেষ্টা হয়েছে। এক মিনিট পর আবার চেষ্টা করুন।");
+  if (status === 413) return t("Your images are too large for the server. Use smaller JPG or PNG files (up to 5 MB each).", "ছবিগুলো অনেক বড়। ছোট JPG বা PNG (প্রতিটি ৫ MB পর্যন্ত) দিন।");
+  if (status === "FETCH_ERROR" || status === "TIMEOUT_ERROR") return t("Could not reach Reseller Brain. Check your internet connection and try again.", "সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+  if (status === "PARSING_ERROR" || (typeof status === "number" && status >= 500 && !err?.data?.message)) {
+    return t(`The server had a problem (error ${err?.originalStatus || status}). Please try again in a few minutes.`, `সার্ভারে সমস্যা হয়েছে (ত্রুটি ${err?.originalStatus || status})। কিছুক্ষণ পর আবার চেষ্টা করুন।`);
+  }
+  return err?.data?.message || t("Could not send your application.", "আবেদন পাঠানো যায়নি।");
+}
+
 /** Photo / logo / screenshot picker with preview. */
 function ImagePick({ id, title, file, onFile, error, round }) {
   const { t } = usePartnerPrefs();
@@ -65,10 +93,17 @@ function RegisterForm() {
       const res = await apply(fd).unwrap();
       setDone(res?.data);
     } catch (err) {
-      const errs = err?.data?.errors || {};
-      setErrors(Object.fromEntries(Object.entries(errs).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])));
-      if (err?.status === 429) setErrors({ form: t("Too many attempts. Please wait a minute and try again.", "অনেকবার চেষ্টা হয়েছে। এক মিনিট পর আবার চেষ্টা করুন।") });
-      else if (!Object.keys(errs).length) setErrors({ form: err?.data?.message || t("Could not send your application.", "আবেদন পাঠানো যায়নি।") });
+      // Field errors from the server: shown under each field and listed by the button.
+      const errs = err?.data?.errors && typeof err.data.errors === "object" ? err.data.errors : {};
+      const fieldErrors = Object.fromEntries(
+        Object.entries(errs).filter(([k]) => FIELD_ID[k]).map(([k, v]) => [k, Array.isArray(v) ? v[0] : String(v)])
+      );
+      if (Object.keys(fieldErrors).length) {
+        setErrors(fieldErrors);
+        document.getElementById(FIELD_ID[Object.keys(fieldErrors)[0]])?.focus();
+        return;
+      }
+      setErrors({ form: formErrorText(err, t), reference: err?.data?.reference || null });
     }
   };
   const Err = ({ k }) => (errors[k] ? <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors[k]}</p> : null);
@@ -77,11 +112,23 @@ function RegisterForm() {
     return (
       <div className="mx-auto max-w-lg rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]">
         <CheckCircle2 className="mx-auto h-14 w-14 text-teal-500" />
-        <h1 className="mt-3 text-xl font-extrabold text-slate-900">{t("Application received!", "আবেদন জমা হয়েছে!")}</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          {t("Our team will review it and email you at", "আমাদের টিম যাচাই করে আপনাকে ইমেইল করবে")} <b>{done.email}</b>.
-          {" "}{t("After approval, sign in with your email and password.", "অনুমোদনের পর ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।")}
-        </p>
+        {done.approved ? (
+          // Admin → Settings → Auto approval is on for marketers.
+          <>
+            <h1 className="mt-3 text-xl font-extrabold text-slate-900">{t("Your partner account is ready!", "আপনার পার্টনার অ্যাকাউন্ট প্রস্তুত!")}</h1>
+            <p className="mt-2 text-sm text-slate-600">
+              {t("Sign in now with", "এখনই লগইন করুন")} <b>{done.email}</b> {t("and your password.", "ও আপনার পাসওয়ার্ড দিয়ে।")}
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="mt-3 text-xl font-extrabold text-slate-900">{t("Application received!", "আবেদন জমা হয়েছে!")}</h1>
+            <p className="mt-2 text-sm text-slate-600">
+              {t("Our team will review it and email you at", "আমাদের টিম যাচাই করে আপনাকে ইমেইল করবে")} <b>{done.email}</b>.
+              {" "}{t("After approval, sign in with your email and password.", "অনুমোদনের পর ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।")}
+            </p>
+          </>
+        )}
         {done.level && (
           <p className="mt-3 inline-block rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">
             {t("Expected level:", "সম্ভাব্য লেভেল:")} {t(LEVEL_LABEL[done.level][0], LEVEL_LABEL[done.level][1])}
@@ -157,10 +204,12 @@ function RegisterForm() {
           <div>
             <label htmlFor="pr-niche" className={label}>{t("Primary Niche *", "প্রধান নিশ *")}</label>
             <select id="pr-niche" value={form.niche} onChange={set("niche")} className={input}>{NICHES.map(([v, en, bn]) => <option key={v} value={v}>{t(en, bn)}</option>)}</select>
+            <Err k="niche" />
           </div>
           <div>
             <label htmlFor="pr-type" className={label}>{t("Campaign Type *", "ক্যাম্পেইনের ধরন *")}</label>
             <select id="pr-type" value={form.campaign_type} onChange={set("campaign_type")} className={input}>{CAMPAIGN_TYPES.map(([v, en, bn]) => <option key={v} value={v}>{t(en, bn)}</option>)}</select>
+            <Err k="campaign_type" />
           </div>
         </div>
         <p className="mt-2 text-[11px] text-slate-600">
@@ -171,7 +220,29 @@ function RegisterForm() {
 
       <ImagePick id="pr-shot" title={t("Running Campaign Screenshot", "চলমান ক্যাম্পেইনের স্ক্রিনশট")} file={files.campaign_screenshot} onFile={setFile("campaign_screenshot")} error={errors.campaign_screenshot} />
 
-      {errors.form && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{errors.form}</p>}
+      {/* Every problem, next to the button, so nothing is missed further up the form. */}
+      {Object.keys(errors).some((k) => FIELD_ID[k] && errors[k]) && (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <p className="font-bold">{t("Please fix these and send again:", "এগুলো ঠিক করে আবার পাঠান:")}</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+            {Object.entries(errors).filter(([k, v]) => FIELD_ID[k] && v).map(([k, v]) => (
+              <li key={k}>
+                <button type="button" className="text-left underline-offset-2 hover:underline" onClick={() => document.getElementById(FIELD_ID[k])?.focus()}>
+                  <span className="font-semibold">{t(...FIELD_LABEL[k])}:</span> {v}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {errors.form && (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+          <p>{errors.form}</p>
+          {errors.reference && !errors.form.includes(errors.reference) && (
+            <p className="mt-1 text-xs font-normal">{t("Reference code", "রেফারেন্স কোড")}: <span className="select-all font-mono font-bold">{errors.reference}</span></p>
+          )}
+        </div>
+      )}
       <button type="submit" disabled={isLoading} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-md shadow-teal-600/20 hover:bg-teal-700 disabled:opacity-60">
         {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}{t("Create Partner Account →", "পার্টনার অ্যাকাউন্ট খুলুন →")}
       </button>
