@@ -100,6 +100,7 @@ import ProductAssistantPage from "../pages/reseller_panel/product_assistant/prod
 import AdminSupportTickets from "../pages/admin_panel/support/AdminSupportTickets";
 import ErrorLog from "../pages/admin_panel/error_logs/ErrorLog";
 import LoginSuccessReport from "../pages/admin_panel/error_logs/LoginSuccessReport";
+import CheckoutAttemptsReport from "../pages/admin_panel/report/CheckoutAttemptsReport";
 import AdminNotices from "../pages/admin_panel/notices/AdminNotices";
 import AdminAppVersions from "../pages/admin_panel/app_versions/AdminAppVersions";
 import PublicStoreProductPage from "../pages/public_store/ProductPage";
@@ -280,6 +281,7 @@ export const router = createBrowserRouter([
       { path: "app-versions", element: <AdminAppVersions /> },
       { path: "error-logs", element: <ErrorLog /> },
       { path: "reports/login-success", element: <LoginSuccessReport /> },
+      { path: "reports/checkout-attempts", element: <CheckoutAttemptsReport /> },
       { path: "delivery/companies", element: <AdminDeliveryCompanies /> },
       { path: "delivery/companies/:id", element: <AdminDeliveryCompanyDetails /> },
       { path: "delivery/webhook-tester", element: <CarrybeeWebhookTester /> },

@@ -148,6 +148,12 @@ const orderApi = baseApi.injectEndpoints({
       invalidatesTags: ["OrderAdvance", "OrderDetails"],
     }),
 
+    // Admin takes the order's reliability deposit from the dropshipper's wallet: { id, amount?, note? }
+    adminAdvanceFromWallet: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/orders/${id}/advance-from-wallet`, method: "POST", body }),
+      invalidatesTags: ["OrderAdvance", "OrderDetails", "ResellerTransactions"],
+    }),
+
     approveAdvance: builder.mutation({
       query: ({ id, ...body }) => ({
         url: buildEndpointPath(API_ENDPOINTS.orders.approveAdvance.path, { id }),
@@ -224,6 +230,7 @@ export const {
   useCheckAdvanceRequirementQuery,
   usePayAdvanceMutation,
   useApproveAdvanceMutation,
+  useAdminAdvanceFromWalletMutation,
   useRejectAdvanceMutation,
   useUpdateOrderAdminNoteMutation,
   useGetDropshipperPayoutReviewQuery,

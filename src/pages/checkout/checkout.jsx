@@ -358,6 +358,8 @@ const QuickOrderConfirmationView = ({
 				customer_collection_amount: quickOrderData.collectionAmount,
 				collection_amount: quickOrderData.collectionAmount,
 				note: quickOrderData.note || "",
+				// Links this order to its quick order "Continue to Checkout" click (Checkout Attempts report)
+				checkout_attempt_uid: quickOrderData.checkoutAttemptUid || null,
 				product_id: quickOrderData.product?.id,
 				qty: quickOrderData.quantity || 1,
 				attribute_id: quickOrderData.selectedAttributeId || null,

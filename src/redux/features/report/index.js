@@ -12,6 +12,16 @@ const reportApi = baseApi.injectEndpoints({
       }),
     }),
 
+    // Quick order "Continue to Checkout" click (fire-and-forget from the modal)
+    recordCheckoutAttempt: builder.mutation({
+      query: (body) => ({ url: "/checkout-attempts", method: "POST", body }),
+    }),
+
+    // Admin report: tried vs reached checkout vs ordered. Params: date_from, date_to, status, search, page
+    getCheckoutAttempts: builder.query({
+      query: (params) => ({ url: "/reports/checkout-attempts", params: params || undefined }),
+    }),
+
     getCashflowDashboard: builder.query({
       query: (params) => ({
         url: API_ENDPOINTS.dashboard.cashflowDashboard.path,
@@ -63,6 +73,8 @@ const reportApi = baseApi.injectEndpoints({
 export const {
   useGetAdminDashboardReportQuery,
   useGetCashflowDashboardQuery,
+  useRecordCheckoutAttemptMutation,
+  useGetCheckoutAttemptsQuery,
   useGetProductClicksMonthwiseReportQuery,
   useGetProductClicksDaywiseReportQuery,
   useGetProductClicksLast7DaysReportQuery,

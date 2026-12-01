@@ -28,6 +28,7 @@ import {
   useGetOrderStatusSummaryQuery,
   useApproveAdvanceMutation,
   useRejectAdvanceMutation,
+  useAdminAdvanceFromWalletMutation,
 } from "../../../redux/features/order";
 import AssignCarryBeeModal, { CarryBeeInfoCard } from "./carrybee_assign";
 import { getCarrybeeSettlement, isNonPayableCarrybeeOrder } from "../../../utils/carrybeeSettlement";
@@ -85,6 +86,7 @@ const AdminOrderDetails = () => {
   const [carrybeePaymentOpen, setCarrybeePaymentOpen] = useState(false);
   const [approveAdvance, { isLoading: isApprovingAdvance }] = useApproveAdvanceMutation();
   const [rejectAdvance, { isLoading: isRejectingAdvance }] = useRejectAdvanceMutation();
+  const [takeAdvanceFromWallet, { isLoading: isTakingFromWallet }] = useAdminAdvanceFromWalletMutation();
   const [advanceRejectAction, setAdvanceRejectAction] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
 
@@ -120,6 +122,11 @@ const AdminOrderDetails = () => {
   const canApproveAdvance = Number(order?.advance_amount) > 0 && order?.advance_payment_method !== "wallet"
     && ((advancePending && !advanceDecisionBlock) || (advanceRejected && advanceDecisionBlock === null));
   const canReverseAdvance = advanceApproved && Number(order?.advance_amount) > 0 && advanceDecisionBlock === null;
+  // Admin can take the deposit from the dropshipper's wallet while it isn't confirmed yet.
+  const advanceShortfall = order?.advance_shortfall || null;
+  const walletAvailable = advanceShortfall ? Number(advanceShortfall.available_wallet_balance || 0) : null;
+  const canTakeFromWallet = !advanceApproved && Number(order?.advance_amount) > 0 && !advanceDecisionBlock && advanceShortfall !== null;
+  const walletCoversAdvance = canTakeFromWallet && walletAvailable >= Number(order?.advance_amount || 0);
 
   // Determine lock state
   const hasConsignment = Boolean(
@@ -195,6 +202,20 @@ const AdminOrderDetails = () => {
       refetch();
     } catch (err) {
       toast.error(err?.data?.errors?.advance_status?.[0] || err?.data?.message || err?.message || "অগ্রিম অনুমোদন ব্যর্থ হয়েছে");
+    }
+  };
+
+  // Admin: take the deposit from the dropshipper's wallet balance.
+  const handleTakeAdvanceFromWallet = async () => {
+    const amount = Number(order?.advance_amount || 0);
+    const ok = window.confirm(`ড্রপশিপারের ওয়ালেট ব্যালেন্স থেকে ৳${amount} রিলায়েবিলিটি ব্যালেন্স হিসেবে কেটে নেওয়া হবে। অর্ডার শেষ হলে এটি ওয়ালেটে ফেরত যাবে। চালিয়ে যাবেন?`);
+    if (!ok) return;
+    try {
+      await takeAdvanceFromWallet({ id: order.id }).unwrap();
+      toast.success("ওয়ালেট থেকে রিলায়েবিলিটি ব্যালেন্স নেওয়া হয়েছে");
+      refetch();
+    } catch (err) {
+      toast.error(err?.data?.message || "ওয়ালেট থেকে নেওয়া যায়নি");
     }
   };
 
@@ -867,6 +888,35 @@ const AdminOrderDetails = () => {
                 )}
                 {advanceDecisionBlock && (
                   <p className="text-amber-800">{advanceDecisionBlock}</p>
+                )}
+
+                {canTakeFromWallet && (
+                  <div className={`pt-3 border-t border-gray-100 rounded-lg p-3 ${walletCoversAdvance ? "bg-indigo-50/60 border border-indigo-100" : "bg-gray-50 border border-gray-200"}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-gray-600">ড্রপশিপারের ওয়ালেট ব্যালেন্স (উত্তোলনযোগ্য):</span>
+                      <span className={`font-bold text-sm ${walletCoversAdvance ? "text-indigo-700" : "text-rose-700"}`}>{formatCurrency(walletAvailable)}</span>
+                    </div>
+                    {advanceShortfall?.pending_recharge && (
+                      <p className="mt-1.5 text-amber-800">
+                        ৳{advanceShortfall.pending_recharge.amount} রিচার্জ (Trx {advanceShortfall.pending_recharge.trx_id}) যাচাইয়ের অপেক্ষায় আছে — সেটি অনুমোদন করলেই ডিপোজিট নিজে থেকে নেওয়া হবে।
+                      </p>
+                    )}
+                    {!walletCoversAdvance && (
+                      <p className="mt-1.5 text-rose-700">
+                        ওয়ালেটে যথেষ্ট নেই — আরও ৳{Math.max(0, Number(order.advance_amount) - walletAvailable).toFixed(2)} রিচার্জ দরকার।
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleTakeAdvanceFromWallet}
+                      disabled={!walletCoversAdvance || isTakingFromWallet || isApprovingAdvance || isRejectingAdvance}
+                      className="mt-2.5 w-full py-2 px-3 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                      style={{ backgroundColor: "#4f46e5", color: "#ffffff" }}
+                    >
+                      {isTakingFromWallet ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
+                      ওয়ালেট ব্যালেন্স থেকে অগ্রিম নিন ({formatCurrency(order.advance_amount)})
+                    </button>
+                  </div>
                 )}
 
                 {(canApproveAdvance || advancePending || canReverseAdvance) && (

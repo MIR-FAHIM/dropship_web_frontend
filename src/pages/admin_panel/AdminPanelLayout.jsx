@@ -9,6 +9,7 @@ import { logout } from "../../redux/slices/authSlice";
 import { getFromLocalstorage, removeFromLocalstorage } from "../../utils/localstorage.utils";
 import {
   LayoutDashboard,
+  ShoppingCart,
   Package,
   ClipboardList,
   Wallet,
@@ -259,6 +260,11 @@ const adminMenuLinks = [
         path: "/admin-panel/product/clicks",
         label: "Product Clicks Report",
         icon: <Building2 className="w-4 h-4" />,
+      },
+      {
+        path: "/admin-panel/reports/checkout-attempts",
+        label: "Checkout Attempts",
+        icon: <ShoppingCart className="w-4 h-4" />,
       },
       {
         path: "/admin-panel/reports/login-success",

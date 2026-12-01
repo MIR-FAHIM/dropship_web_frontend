@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAdminBasePrice } from "../../../utils/pricing.utils";
 import { appendLocationToAddress } from "../../../utils/address.utils";
@@ -12,6 +12,7 @@ import {
   useCalculateDeliveryChargeQuery,
 } from "../../../redux/features/address";
 import { useCheckAdvanceRequirementQuery } from "../../../redux/features/order";
+import { useRecordCheckoutAttemptMutation } from "../../../redux/features/report";
 import {
   AlertTriangle,
   ArrowRight,
@@ -101,6 +102,21 @@ const ResellerPriceModal = ({
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [editedCollectionAmount, setEditedCollectionAmount] = useState(null);
+
+  // Checkout Attempts report: one attempt per opening of this modal. Every click on
+  // "Continue to Checkout" updates it (blocked + reason, or continued); checkout links the order.
+  const [recordCheckoutAttempt] = useRecordCheckoutAttemptMutation();
+  const attemptUidRef = useRef(null);
+  useEffect(() => {
+    if (open) {
+      attemptUidRef.current =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+              (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16)
+            );
+    }
+  }, [open]);
   const savedCollectionAmount = initialData?.collectionAmount;
 
   useEffect(() => {
@@ -284,29 +300,54 @@ const ResellerPriceModal = ({
   const handleContinueToCheckout = (e) => {
     e?.preventDefault?.();
 
+    // Never let logging slow down or break the checkout.
+    const logAttempt = (outcome, reason = null) => {
+      if (!attemptUidRef.current) return;
+      recordCheckoutAttempt({
+        uid: attemptUidRef.current,
+        outcome,
+        block_reason: reason,
+        source: "quick_order",
+        product_id: resolvedProduct?.id ?? null,
+        product_name: resolvedProduct?.name ?? null,
+        attribute_label: selectedAttributeLabel || null,
+        quantity,
+        collection_amount: Number.isFinite(Number(codAmount)) ? Number(codAmount) : null,
+        delivery_charge: Number.isFinite(Number(deliveryCharge)) ? Number(deliveryCharge) : null,
+        estimated_profit: Number.isFinite(Number(estimatedProfit)) ? Number(estimatedProfit) : null,
+        district_name: selectedDistrict?.name || null,
+        thana_name: selectedThana?.name || null,
+        requires_advance: Boolean(requiresAdvance),
+      }).catch(() => {});
+    };
+    const blockCheckout = (message) => {
+      toast.error(message);
+      logAttempt("blocked", message);
+    };
+
     if (isMissingAttributeSelection) {
-      toast.error("দয়া করে প্রডাক্ট ভ্যারিয়েন্ট নির্বাচন করুন");
+      blockCheckout("দয়া করে প্রডাক্ট ভ্যারিয়েন্ট নির্বাচন করুন");
       return;
     }
     if (!customerName.trim()) {
-      toast.error("কাস্টমারের পুরো নাম লিখুন");
+      blockCheckout("কাস্টমারের পুরো নাম লিখুন");
       return;
     }
     const cleanPhone = customerPhone.trim();
     if (!cleanPhone || !/^01[3-9]\d{8}$/.test(cleanPhone)) {
-      toast.error("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)");
+      blockCheckout("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)");
       return;
     }
     if (!selectedDivisionId) {
-      toast.error("বিভাগ নির্বাচন করুন");
+      blockCheckout("বিভাগ নির্বাচন করুন");
       return;
     }
     if (!selectedDistrictId) {
-      toast.error("জেলা নির্বাচন করুন");
+      blockCheckout("জেলা নির্বাচন করুন");
       return;
     }
     if (!selectedThanaId) {
-      toast.error("থানা / উপজেলা নির্বাচন করুন");
+      blockCheckout("থানা / উপজেলা নির্বাচন করুন");
       return;
     }
     const finalAddress = appendLocationToAddress(
@@ -315,19 +356,19 @@ const ResellerPriceModal = ({
       selectedDistrict?.name || ""
     );
     if (!finalAddress || finalAddress.length < 5) {
-      toast.error("কাস্টমারের বিস্তারিত ডেলিভারি ঠিকানা লিখুন (কমপক্ষে ৫ অক্ষর)");
+      blockCheckout("কাস্টমারের বিস্তারিত ডেলিভারি ঠিকানা লিখুন (কমপক্ষে ৫ অক্ষর)");
       return;
     }
     if (!hasCalculatedDelivery || deliveryCharge <= 0) {
-      toast.error("ডেলিভারি চার্জ গণনা সম্পন্ন হওয়া পর্যন্ত অপেক্ষা করুন");
+      blockCheckout("ডেলিভারি চার্জ গণনা সম্পন্ন হওয়া পর্যন্ত অপেক্ষা করুন");
       return;
     }
     if (codAmount <= 0) {
-      toast.error("কাস্টমার কালেকশন এমাউন্ট (COD) লিখুন");
+      blockCheckout("কাস্টমার কালেকশন এমাউন্ট (COD) লিখুন");
       return;
     }
     if (estimatedProfit < 0) {
-      toast.error("কাস্টমার কালেকশন এমাউন্ট প্রোডাক্ট খরচ ও ডেলিভারি চার্জের চেয়ে বেশি হতে হবে যেন লাভ থাকে");
+      blockCheckout("কাস্টমার কালেকশন এমাউন্ট প্রোডাক্ট খরচ ও ডেলিভারি চার্জের চেয়ে বেশি হতে হবে যেন লাভ থাকে");
       return;
     }
 
@@ -359,9 +400,11 @@ const ResellerPriceModal = ({
       completedOrdersCount,
       availableWalletBalance,
       minOrdersThreshold: eligibility.min_orders_threshold ?? 5,
+      checkoutAttemptUid: attemptUidRef.current,
     };
 
     // Store in sessionStorage fallback
+    logAttempt("continued");
     sessionStorage.setItem("quickOrderData", JSON.stringify(quickOrderData));
     onClose?.();
     navigate("/app/checkout", { state: { quickOrderData } });
