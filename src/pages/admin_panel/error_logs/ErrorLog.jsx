@@ -7,12 +7,14 @@ import {
   useGetProductCreateErrorLogsQuery,
   useGetRegistrationErrorLogsQuery,
 } from "../../../redux/features/errorLog";
+import PaymentErrorLogTab from "./PaymentErrorLogTab";
 
 const TABS = [
   { key: "product_create", label: "Product create" },
   { key: "login", label: "Login" },
   { key: "register", label: "Register" },
   { key: "order", label: "Order" },
+  { key: "payment", label: "Payment (recharge / advance)" },
   { key: "others", label: "Others" },
 ];
 
@@ -266,11 +268,12 @@ const CountBadge = ({ label, value, colorClass = "bg-gray-100 text-gray-700" }) 
 const SeparatedBlock = ({ title, data }) => (
   <div className="border border-gray-200 rounded-xl p-4 bg-white">
     <p className="text-sm font-semibold text-gray-800 mb-3">{title}</p>
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+    <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
       <CountBadge label="Product Create" value={data?.product_create ?? 0} colorClass="bg-blue-50 text-blue-700" />
       <CountBadge label="Login" value={data?.login ?? 0} colorClass="bg-purple-50 text-purple-700" />
       <CountBadge label="Registration" value={data?.registration ?? 0} colorClass="bg-emerald-50 text-emerald-700" />
       <CountBadge label="Order" value={data?.order ?? 0} colorClass="bg-amber-50 text-amber-700" />
+      <CountBadge label="Payment" value={data?.payment ?? 0} colorClass="bg-rose-50 text-rose-700" />
     </div>
   </div>
 );
@@ -365,6 +368,8 @@ const ErrorLog = () => {
         <RegistrationTab />
       ) : activeTab === "order" ? (
         <OrderTab />
+      ) : activeTab === "payment" ? (
+        <PaymentErrorLogTab />
       ) : (
         <div className="bg-white rounded-xl border border-gray-200 p-10 text-center">
           <p className="text-sm font-medium text-gray-700">{TABS.find((t) => t.key === activeTab)?.label}</p>

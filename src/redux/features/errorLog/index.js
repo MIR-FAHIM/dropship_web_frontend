@@ -45,6 +45,14 @@ const errorLogApi = baseApi.injectEndpoints({
       }),
     }),
 
+    // Failed wallet recharges / order advance payments. Params: context, search, from, to, page, per_page.
+    getPaymentErrorLogs: builder.query({
+      query: (params = {}) => ({
+        url: "/error-logs/payment",
+        params,
+      }),
+    }),
+
     getOverallErrorLogsReport: builder.query({
       query: () => ({
         url: API_ENDPOINTS.errorLogs.overallReport.path,
@@ -60,6 +68,7 @@ export const {
   useGetLoginSuccessReportQuery,
   useGetRegistrationErrorLogsQuery,
   useGetOrderErrorLogsQuery,
+  useGetPaymentErrorLogsQuery,
   useGetOverallErrorLogsReportQuery,
 } = errorLogApi;
 
