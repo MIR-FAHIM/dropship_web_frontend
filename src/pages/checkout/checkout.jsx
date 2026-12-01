@@ -713,6 +713,17 @@ const QuickOrderConfirmationView = ({
 										<strong className="text-slate-900 font-black text-sm">{money(requiredMinimumBalance)}</strong>
 									</div>
 								</div>
+								{requiresAdvance && requiredMinimumBalance > 0 && (
+									<div className={`text-[11px] leading-relaxed font-semibold p-2.5 rounded-xl border ${shortfall > 0 ? "bg-white border-amber-300 text-amber-950" : "bg-emerald-50 border-emerald-200 text-emerald-800"}`}>
+										{shortfall > 0 ? (
+											<>
+												আপনার ওয়ালেটে {money(Math.min(availableWalletBalance, requiredMinimumBalance))} আছে — এটি গণ্য হবে। শুধু বাকি <strong className="text-rose-700">{money(shortfall)}</strong> রিচার্জ করলেই হবে, পুরো {money(requiredMinimumBalance)} নয়। অর্ডার প্লেস করার পর Order Details পেজ থেকে রিচার্জ করুন।
+											</>
+										) : (
+											<>✓ আপনার ওয়ালেটে যথেষ্ট ব্যালেন্স আছে। ওয়ালেট থেকে {money(requiredMinimumBalance)} রিলায়েবিলিটি ব্যালেন্স হিসেবে রাখা হবে — কোনো রিচার্জ লাগবে না।</>
+										)}
+									</div>
+								)}
 
 								{requiresAdvance && (
 									<div className="space-y-2 pt-1">
@@ -1686,6 +1697,13 @@ const StandardCartCheckoutView = ({
 									<p className="text-xs text-amber-900 leading-relaxed font-medium">
 										নতুন ড্রপশিপার হিসেবে প্রথম ৫টি অর্ডারের ডেলিভারি ফি অগ্রিম প্রদান আবশ্যক। আপনার সম্পন্ন অর্ডার: <strong>{completedOrdersCount}/{minOrdersThreshold}</strong>
 									</p>
+									{advanceAmount > 0 && (
+										<p className="text-[11px] font-semibold text-amber-950 bg-white p-2.5 rounded-xl border border-amber-300 leading-relaxed">
+											{Math.max(0, Math.round((advanceAmount - availableWalletBalance) * 100) / 100) > 0
+												? <>আপনার ওয়ালেটে {money(Math.min(availableWalletBalance, advanceAmount))} আছে — এটি গণ্য হবে। শুধু বাকি <strong className="text-rose-700">{money(Math.max(0, Math.round((advanceAmount - availableWalletBalance) * 100) / 100))}</strong> রিচার্জ করলেই হবে, পুরো {money(advanceAmount)} নয়।</>
+												: <>✓ আপনার ওয়ালেটে যথেষ্ট ব্যালেন্স আছে — Order Details থেকে ওয়ালেট দিয়েই নিশ্চিত করতে পারবেন, কোনো রিচার্জ লাগবে না।</>}
+										</p>
+									)}
 
 									<div className="bg-white p-3 rounded-xl border border-amber-300 text-xs">
 										<span className="font-bold text-slate-900 block mb-0.5">পরে পরিশোধ করুন (Pay Later)</span>

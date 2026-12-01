@@ -94,6 +94,7 @@ const Payments = () => {
   const [rechargeMethod, setRechargeMethod] = useState("bkash");
   const [rechargeTrxId, setRechargeTrxId] = useState("");
   const [rechargePhone, setRechargePhone] = useState("");
+  const [rechargeError, setRechargeError] = useState("");
 
   const { data, error, isLoading, isFetching, refetch } =
     useGetResellerTransactionsQuery(
@@ -112,12 +113,13 @@ const Payments = () => {
 
   const handleRechargeSubmit = async (e) => {
     e.preventDefault();
+    setRechargeError("");
     if (!rechargeAmount || Number(rechargeAmount) < 50) {
-      toast.error("ন্যূনতম রিচার্জ পরিমাণ ৳৫০");
+      setRechargeError("ন্যূনতম রিচার্জ পরিমাণ ৳৫০");
       return;
     }
     if (!rechargeTrxId.trim()) {
-      toast.error("অনুগ্রহ করে Trx ID দিন");
+      setRechargeError("অনুগ্রহ করে Trx ID দিন");
       return;
     }
     try {
@@ -134,7 +136,17 @@ const Payments = () => {
       setRechargePhone("");
       refetch();
     } catch (err) {
-      toast.error(err?.data?.message || err?.message || "রিচার্জ রিকোয়েস্ট পাঠাতে সমস্যা হয়েছে");
+      // Server says why (e.g. "This transaction ID has already been submitted."); field errors come in `errors`.
+      const fieldErrors = err?.data?.errors && typeof err.data.errors === "object"
+        ? Object.values(err.data.errors).flat().filter(Boolean)
+        : [];
+      const message =
+        (err?.data?.message && err.data.message !== "Validation failed" ? err.data.message : fieldErrors[0]) ||
+        err?.data?.message ||
+        err?.error ||
+        "রিচার্জ রিকোয়েস্ট পাঠাতে সমস্যা হয়েছে";
+      setRechargeError(message);
+      toast.error(message);
     }
   };
 
@@ -183,7 +195,7 @@ const Payments = () => {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={() => setShowRechargeModal(true)}
+            onClick={() => { setRechargeError(""); setShowRechargeModal(true); }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition"
           >
             <PlusCircle className="w-4 h-4" />
@@ -576,6 +588,12 @@ const Payments = () => {
                   />
                 </div>
               </div>
+
+              {rechargeError && (
+                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700">
+                  ⚠️ {rechargeError}
+                </div>
+              )}
 
               {/* Submit Buttons */}
               <div className="flex gap-2 justify-end pt-2">

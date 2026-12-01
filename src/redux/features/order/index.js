@@ -67,6 +67,7 @@ const orderApi = baseApi.injectEndpoints({
 
     getOrderDetails: builder.query({
       query: (id) => buildEndpointPath(API_ENDPOINTS.orders.details.path, { id }),
+      providesTags: ["OrderDetails"],
     }),
 
     updateOrderStatus: builder.mutation({

@@ -9,6 +9,8 @@ import { ThemeProvider } from "@material-tailwind/react";
 import { RouterProvider } from "react-router-dom";
 import { router } from "./routes/router";
 import { Toaster } from "sonner";
+// Many pages call react-toastify's toast(); without this container those messages never show.
+import { ToastContainer } from "react-toastify";
 import "./index.css";
 import "./i18n"; 
 
@@ -18,6 +20,7 @@ createRoot(document.getElementById("root")).render(
       <ThemeProvider>
         <RouterProvider router={router} />
         <Toaster />
+        <ToastContainer position="top-right" autoClose={4000} newestOnTop pauseOnFocusLoss={false} />
       </ThemeProvider>
     </Provider>
   </StrictMode>

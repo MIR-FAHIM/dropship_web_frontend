@@ -293,6 +293,17 @@ const AllWalletTopupReq = () => {
                           সেন্ডার: {item.sender_phone}
                         </p>
                       )}
+                      {item.order_id && (
+                        <p className="text-[11px] mt-1">
+                          <a
+                            href={`/admin-panel/orders/${item.order_id}`}
+                            className="inline-block font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 hover:underline"
+                            title="Approving this recharge also takes the order's reliability balance from the wallet"
+                          >
+                            Deposit for order {item.order?.order_number || `#${item.order_id}`}
+                          </a>
+                        </p>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-xs text-gray-500">
                       {formatDate(item.created_at)}
