@@ -110,6 +110,7 @@ import AdminSourcingRequests from "../pages/admin_panel/marketers/AdminSourcingR
 import AdminWinningProducts from "../pages/admin_panel/marketers/AdminWinningProducts";
 import MarketerPanelLayout from "../pages/marketer_panel/MarketerPanelLayout";
 import MarketerOverview from "../pages/marketer_panel/dashboard/MarketerOverview";
+import MarketerWhatToDo from "../pages/marketer_panel/what_to_do/MarketerWhatToDo";
 import MarketerEarnings from "../pages/marketer_panel/earnings/MarketerEarnings";
 import MarketerSourcing from "../pages/marketer_panel/sourcing/MarketerSourcing";
 import MarketerPitchCalculator from "../pages/marketer_panel/pitch/MarketerPitchCalculator";
@@ -300,6 +301,7 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <MarketerOverview /> },
+      { path: "what-to-do", element: <MarketerWhatToDo /> },
       { path: "clients", element: <MarketerClients /> },
       { path: "invitations", element: <MarketerInvitations /> },
       { path: "earnings", element: <MarketerEarnings /> },

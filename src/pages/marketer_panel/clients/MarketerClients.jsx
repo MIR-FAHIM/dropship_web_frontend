@@ -72,7 +72,8 @@ export default function MarketerClients() {
   const minOrders = /^\d+$/.test(params.get("min_orders") || "") ? params.get("min_orders") : "";
   const selected = params.get("client");
 
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  // ?new=1 (e.g. from the What To Do tab) opens the "create client" form straight away.
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(() => new URLSearchParams(window.location.search).get("new") === "1");
   const [createClient, { isLoading: isCreating, error: createError, reset: resetCreateError }] = useCreateMarketerClientMutation();
 
   const query = useGetMarketerClientsQuery({ page, per_page: 20, search, activity, period, min_orders: minOrders, sort_by: sort, sort_direction: direction }, { refetchOnMountOrArgChange: true });
