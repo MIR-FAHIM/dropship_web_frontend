@@ -107,6 +107,7 @@ const baseApi = createApi({
   tagTypes: [
     "AppVersion",
     "BankAccount",
+    "Nursing",
     "Grid",
     "Request",
     "Payment",

@@ -3,6 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   CalendarClock,
   ExternalLink,
+  HeartHandshake,
+  Send,
   LayoutGrid,
   Loader2,
   MessageCircle,
@@ -32,6 +34,7 @@ import {
   useLogLeadContactMutation,
   useUpdateLeadMutation,
 } from "../../../../redux/features/leads";
+import { useTakeCareLeadMutation } from "../../../../redux/features/nursing";
 import { useUserUnbanMutation } from "../../../../redux/features/user";
 import { OrderDateFilter } from "../../orders/OrderListFilters";
 import LeadNoteModal from "./LeadNoteModal";
@@ -39,6 +42,8 @@ import LeadEditModal from "./LeadEditModal";
 import {
   FOLLOWUP_TAGS,
   LEAD_STATUSES,
+  INACTIVE_REASONS,
+  takeCareWhatsappUrl,
   buildRoleOptions,
   findOption,
   formatDateTime,
@@ -292,6 +297,22 @@ const AdminLeadManager = () => {
   const [deleteLead] = useDeleteLeadMutation();
   const [logContact] = useLogLeadContactMutation();
   const [activateUser] = useUserUnbanMutation();
+  const [takeCareLead] = useTakeCareLeadMutation();
+
+  // Nursing funnel: agreed to work with us again → "Take Care".
+  const takeCare = async (lead) => {
+    const note = window.prompt(`Move ${lead.name || lead.phone} to nursing (Take Care)?\n\nOptional note (e.g. what they said on the call):`, "");
+    if (note === null) return;
+    try {
+      await takeCareLead({ leadId: lead.id, note: note.trim() || undefined }).unwrap();
+      toast.success("Moved to nursing. They were asked to fill in the Take Care form.", {
+        action: { label: "Open nursing", onClick: () => window.location.assign("/admin-panel/nursing") },
+      });
+    } catch (err) {
+      toast.error(err?.data?.message || "Could not move to nursing");
+    }
+  };
+  const canTakeCare = (lead) => lead.role === "dropshipper" && !["converted", "reactivated"].includes(lead.status);
 
   const pagination = data?.data || {};
   const leads = Array.isArray(pagination.data) ? pagination.data : [];
@@ -345,6 +366,18 @@ const AdminLeadManager = () => {
 
   const LeadActions = ({ lead }) => (
     <div className="flex flex-wrap items-center justify-end gap-1">
+      {canTakeCare(lead) && (
+        <>
+          <button type="button" onClick={() => takeCare(lead)} className="inline-flex items-center gap-1 rounded-lg border border-pink-300 bg-pink-50 px-2 py-1 text-[11px] font-semibold text-pink-700 hover:bg-pink-100" title="They agreed: move to the nursing funnel">
+            <HeartHandshake className="h-3.5 w-3.5" /> Take Care
+          </button>
+          {takeCareWhatsappUrl(lead) && (
+            <a href={takeCareWhatsappUrl(lead)} target="_blank" rel="noopener noreferrer" className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50" title="Send the Take Care form link on WhatsApp" aria-label="Send Take Care form link">
+              <Send className="h-4 w-4" />
+            </a>
+          )}
+        </>
+      )}
       {lead.user && Number(lead.user.banned) === 1 && (
         <button type="button" onClick={() => activate(lead)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100" title="Linked dropshipper account isn't active">
           <ShieldCheck className="h-3.5 w-3.5" /> Activate account
@@ -392,6 +425,11 @@ const AdminLeadManager = () => {
         <Link to={`/admin-panel/dropshippers/${lead.user_id}`} className="text-[11px] font-semibold text-indigo-700 hover:underline">
           Dropshipper #{lead.user_id}{Number(lead.user.banned) === 1 ? " · inactive" : ""}
         </Link>
+      )}
+      {lead.inactive_reason && (
+        <span className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${findOption(INACTIVE_REASONS, lead.inactive_reason)?.className || ""}`}>
+          {findOption(INACTIVE_REASONS, lead.inactive_reason)?.label || lead.inactive_reason}
+        </span>
       )}
     </div>
   );
@@ -463,6 +501,7 @@ const AdminLeadManager = () => {
             <option value="">All sources</option>
             <option value="manual">Added manually</option>
             <option value="dropshipper">From dropshippers</option>
+            <option value="auto_inactive">😴 Inactive (auto)</option>
           </select>
           <OrderDateFilter dateFrom={filters.date_from} dateTo={filters.date_to} onChange={(f, t) => updateUrl({ date_from: f, date_to: t })} />
           <div className="flex overflow-hidden rounded-lg border border-gray-300" role="group" aria-label="View">

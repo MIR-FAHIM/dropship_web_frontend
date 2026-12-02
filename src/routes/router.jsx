@@ -50,6 +50,8 @@ import AdminDocumentation from "../pages/admin_panel/documentation/AdminDocument
 import AdminCashflowReport from "../pages/admin_panel/cashflow/AdminCashflowReport";
 import AdminEcommerceLeads from "../pages/admin_panel/leads/AdminEcommerceLeads";
 import AdminLeadManager from "../pages/admin_panel/leads/manage/AdminLeadManager";
+import AdminNursing from "../pages/admin_panel/nursing/AdminNursing";
+import TakeCarePage from "../pages/reseller_panel/take_care/TakeCarePage";
 import AdminProducts from "../pages/admin_panel/products/AdminProducts";
 import AdminOrders from "../pages/admin_panel/orders/AdminOrders";
 import AdminVendors from "../pages/admin_panel/vendors/AdminVendors";
@@ -239,6 +241,7 @@ export const router = createBrowserRouter([
       { path: "cashflow", element: <AdminCashflowReport /> },
       { path: "leads/ecommerce", element: <AdminEcommerceLeads /> },
       { path: "leads/manage", element: <AdminLeadManager /> },
+      { path: "nursing", element: <AdminNursing /> },
       { path: "products", element: <AdminProducts /> },
       { path: "products/create", element: <AdminProductCreate /> },
       { path: "products/:id", element: <AdminProductDetail /> },
@@ -337,6 +340,8 @@ export const router = createBrowserRouter([
       // One-click Facebook page connect (Facebook sends dropshippers back here after login).
       { path: "facebook-pages", element: <FacebookPages /> },
       { path: "my-team", element: <MyTeam /> },
+      // Nursing funnel: the dropshipper's Take Care form and progress
+      { path: "take-care", element: <TakeCarePage /> },
     ]),
   },
   {

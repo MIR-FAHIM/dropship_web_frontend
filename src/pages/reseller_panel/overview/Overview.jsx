@@ -8,6 +8,7 @@ import { formatNoticeDate, formatNoticeLabel, getNoticeList, noticePriorityClass
 import { useGetProductClicksLeaderboardQuery } from "../../../redux/features/report";
 import { getLeaderboardDateRange } from "../../../utils/productLeaderboard.utils";
 import ResellerJourney from "./ResellerJourney";
+import TakeCareCard from "../take_care/TakeCareCard";
 import {
   FaBoxOpen, FaTrophy, FaRocket, FaBook, FaVideo,
   FaStore, FaChartBar, FaWallet, FaMoneyBillWave, FaHeadset,
@@ -316,6 +317,9 @@ const Overview = () => {
           {/* Reseller Metrics Summary */}
 
         </div>
+
+        {/* Nursing funnel: Take Care progress / invite */}
+        <TakeCareCard />
 
         {/* Menu Items */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">

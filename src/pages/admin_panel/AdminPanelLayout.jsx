@@ -10,6 +10,7 @@ import { getFromLocalstorage, removeFromLocalstorage } from "../../utils/localst
 import {
   LayoutDashboard,
   ShoppingCart,
+  HeartHandshake,
   Package,
   ClipboardList,
   Wallet,
@@ -344,6 +345,11 @@ const adminMenuLinks = [
         path: "/admin-panel/leads/manage",
         label: "Lead Manager",
         icon: <Users className="w-4 h-4" />,
+      },
+      {
+        path: "/admin-panel/nursing",
+        label: "Nursing (Take Care)",
+        icon: <HeartHandshake className="w-4 h-4" />,
       },
       {
         path: "/admin-panel/leads/ecommerce",

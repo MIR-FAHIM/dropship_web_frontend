@@ -5,7 +5,24 @@ export const LEAD_STATUSES = [
   { value: "contacted", label: "💬 Contacted", className: "border-amber-200 bg-amber-50 text-amber-800" },
   { value: "converted", label: "✅ Converted", className: "border-emerald-200 bg-emerald-50 text-emerald-700" },
   { value: "cancelled", label: "❌ Cancelled", className: "border-red-200 bg-red-50 text-red-700" },
+  { value: "reactivated", label: "🔁 Reactivated", className: "border-teal-200 bg-teal-50 text-teal-700" },
 ];
+
+// Set by the daily "inactive dropshippers" job (source auto_inactive).
+export const INACTIVE_REASONS = [
+  { value: "never_started", label: "😴 Never started", className: "border-orange-200 bg-orange-50 text-orange-700" },
+  { value: "went_quiet", label: "💤 Went quiet", className: "border-slate-300 bg-slate-100 text-slate-700" },
+];
+
+/** WhatsApp message inviting a dropshipper to fill in the Take Care form in their panel. */
+export const takeCareWhatsappUrl = (lead) => {
+  const n = String(lead?.phone_normalized || lead?.phone || "").replace(/\D/g, "");
+  if (!n) return null;
+  const intl = n.startsWith("880") ? n : n.startsWith("0") ? `88${n}` : n;
+  const link = `${window.location.origin}/app/take-care`;
+  const text = `আসসালামু আলাইকুম${lead?.name ? " " + lead.name : ""}! ResellerBrain টিম থেকে বলছি। আপনার প্রথম সেল করতে আমরা আপনাকে হাতে-কলমে সাহায্য করতে চাই। এই ছোট ফর্মটি পূরণ করুন, তারপর আমাদের টিম আপনার সাথে যোগাযোগ করবে: ${link}`;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+};
 
 export const FOLLOWUP_TAGS = [
   { value: "phone_off", label: "📵 Phone off", className: "border-gray-300 bg-gray-100 text-gray-700" },
