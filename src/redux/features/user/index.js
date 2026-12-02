@@ -96,6 +96,20 @@ const userApi = baseApi.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
+    // Logged-in user's own profile (Profile → Info / Contact tabs)
+    getMyProfile: builder.query({
+      query: () => "/me/profile",
+      providesTags: ["User"],
+    }),
+    updateMyProfileInfo: builder.mutation({
+      query: (body) => ({ url: "/me/profile/info", method: "PUT", body }),
+      invalidatesTags: ["User"],
+    }),
+    updateMyProfileContact: builder.mutation({
+      query: (body) => ({ url: "/me/profile/contact", method: "PUT", body }),
+      invalidatesTags: ["User"],
+    }),
+
     // Admin switches on a dropshipper: { id, is_verified?, advance_exempt? }
     setDropshipperFlags: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -153,6 +167,9 @@ export const {
   useChangeOwnPasswordMutation,
   useSetEmployeeStatusMutation,
   useSetDropshipperFlagsMutation,
+  useGetMyProfileQuery,
+  useUpdateMyProfileInfoMutation,
+  useUpdateMyProfileContactMutation,
   useAdminResetPasswordMutation,
   useGetPasswordLogsQuery,
 } = userApi;
