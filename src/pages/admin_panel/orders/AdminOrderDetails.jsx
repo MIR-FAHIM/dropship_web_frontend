@@ -340,6 +340,43 @@ const AdminOrderDetails = () => {
     });
   };
 
+  // One product, several variants: add another line of the same product (qty 2 → Red + Blue).
+  const handleAddVariantLine = (index) => {
+    setEditForm((prev) => {
+      const items = [...prev.items];
+      const source = items[index];
+      if (Number(source.qty) > 1) {
+        items[index] = { ...source, qty: Number(source.qty) - 1 };
+      }
+      const usedVariants = items
+        .filter((it) => String(it.product_id) === String(source.product_id))
+        .map((it) => String(it.attribute_id || ""));
+      const nextVariant = (source.available_attributes || []).find((a) => !usedVariants.includes(String(a.id)));
+      items.splice(index + 1, 0, {
+        ...source,
+        id: null,
+        localKey: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        split_from_id: source.id || source.split_from_id,
+        qty: 1,
+        attribute_id: nextVariant ? String(nextVariant.id) : "",
+        note: "",
+      });
+      return { ...prev, items };
+    });
+  };
+
+  // Remove a line, only while another line of the same product stays in the order.
+  const handleRemoveVariantLine = (index) => {
+    setEditForm((prev) => {
+      const items = [...prev.items];
+      const removed = items[index];
+      const sameProduct = items.filter((it, i) => i !== index && String(it.product_id) === String(removed.product_id));
+      if (sameProduct.length === 0) return prev;
+      items.splice(index, 1);
+      return { ...prev, items };
+    });
+  };
+
   // Save Full Edit Order
   const handleSaveEditOrder = async (e) => {
     e?.preventDefault();
@@ -376,6 +413,14 @@ const AdminOrderDetails = () => {
       }
     }
 
+    const variantKeys = editForm.items.map((item) => `${item.product_id}:${item.attribute_id || ""}`);
+    const duplicate = variantKeys.find((key, i) => variantKeys.indexOf(key) !== i);
+    if (duplicate) {
+      const dupItem = editForm.items[variantKeys.indexOf(duplicate)];
+      toast.error(`"${dupItem.product_name}" has the same variant on two lines. Pick a different variant for each line, or use one line with a bigger quantity.`);
+      return;
+    }
+
     const shipping = Number(editForm.shipping_fee || 0);
     const discount = Number(editForm.discount || 0);
     if (discount > (calculatedSubtotal + shipping)) {
@@ -408,7 +453,8 @@ const AdminOrderDetails = () => {
         advance_sender_phone: editForm.advance_sender_phone || null,
       }),
       items: editForm.items.map((item) => ({
-        id: item.id,
+        id: item.id || null,
+        ...(item.id ? {} : { split_from_id: item.split_from_id }),
         product_id: item.product_id,
         expected_product_id: item.product_id ?? null,
         qty: Number(item.qty),
@@ -1259,13 +1305,18 @@ const AdminOrderDetails = () => {
 
                     return (
                       <div
-                        key={item.id || idx}
+                        key={item.id || item.localKey || idx}
                         className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-2">
                           <div>
-                            <p className="font-semibold text-gray-900 text-xs">
+                            <p className="font-semibold text-gray-900 text-xs flex items-center gap-1.5 flex-wrap">
                               {item.product_name}
+                              {!item.id && (
+                                <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded px-1.5 py-0.5">
+                                  New variant line
+                                </span>
+                              )}
                             </p>
                             <div className="flex gap-3 text-[11px] text-gray-400 mt-0.5">
                               {item.sku && <span>SKU: {item.sku}</span>}
@@ -1296,7 +1347,16 @@ const AdminOrderDetails = () => {
                               >
                                 <option value="">Default (No Variant)</option>
                                 {item.available_attributes.map((attr) => (
-                                  <option key={attr.id} value={attr.id}>
+                                  <option
+                                    key={attr.id}
+                                    value={attr.id}
+                                    disabled={editForm.items.some(
+                                      (other, j) =>
+                                        j !== idx &&
+                                        String(other.product_id) === String(item.product_id) &&
+                                        String(other.attribute_id || "") === String(attr.id)
+                                    )}
+                                  >
                                     {attr.attribute?.name ? `${attr.attribute.name}: ` : ""}{attr.value?.value || `Variant #${attr.id}`}
                                   </option>
                                 ))}
@@ -1345,6 +1405,39 @@ const AdminOrderDetails = () => {
                             )}
                           </div>
                         </div>
+
+                        {(() => {
+                          const sameProductLines = editForm.items.filter((other) => String(other.product_id) === String(item.product_id)).length;
+                          const variantCount = item.available_attributes?.length || 0;
+                          if (variantCount === 0 && sameProductLines < 2) return null;
+                          return (
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              {variantCount > 0 && sameProductLines < variantCount && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddVariantLine(idx)}
+                                  className="text-[11px] font-semibold text-indigo-700 border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 rounded-lg px-2.5 py-1"
+                                >
+                                  + Add another variant of this product
+                                </button>
+                              )}
+                              {sameProductLines > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveVariantLine(idx)}
+                                  className="text-[11px] font-semibold text-red-600 border border-red-200 hover:bg-red-50 rounded-lg px-2.5 py-1"
+                                >
+                                  Remove this line
+                                </button>
+                              )}
+                              {Number(item.qty) > 1 && variantCount > 0 && sameProductLines < variantCount && (
+                                <span className="text-[10px] text-gray-400">
+                                  Adding a variant moves 1 from this line to the new line.
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     );
                   })}
