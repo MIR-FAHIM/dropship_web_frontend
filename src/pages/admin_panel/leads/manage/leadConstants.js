@@ -14,14 +14,47 @@ export const INACTIVE_REASONS = [
   { value: "went_quiet", label: "💤 Went quiet", className: "border-slate-300 bg-slate-100 text-slate-700" },
 ];
 
-/** WhatsApp message inviting a dropshipper to fill in the Take Care form in their panel. */
+// Always the live site, even when an admin works from a local / test copy of the panel.
+export const TAKE_CARE_LINK = "https://resellerbrain.com/app/take-care";
+
+/**
+ * WhatsApp message inviting a dropshipper to fill in the Take Care form in their panel.
+ * WhatsApp bold is *text* (single asterisks).
+ */
+export const takeCareMessage = (lead) => {
+  const name = String(lead?.name || "").trim();
+  const situation =
+    lead?.inactive_reason === "went_quiet"
+      ? "আপনি ResellerBrain-এ কাজ শুরু করেছিলেন, তবে কিছুদিন ধরে আর কোনো Activity নেই।"
+      : "আপনি কিছুদিন আগে ResellerBrain-এ রেজিস্ট্রেশন করেছিলেন। তবে এরপর আর কোনো Activity করেননি।";
+
+  return [
+    `আসসালামু আলাইকুম${name ? ` ${name} ভাই` : ""}! কেমন আছেন?`,
+    "",
+    situation,
+    "",
+    "আমরা চাই, আপনি ResellerBrain-এর মাধ্যমে সফলভাবে নিজের ব্যবসা শুরু করুন।",
+    "",
+    "আমাদের *Take Care Funnel-এর* মাধ্যমে টিম আপনাকে ধাপে ধাপে গাইড করবে এবং প্রয়োজনীয় সহযোগিতা দেবে, যেন আপনি সফলভাবে প্রথম Order Generate করে নিজের প্রথম Profit অর্জন করতে পারেন, ইনশাআল্লাহ।",
+    "",
+    "আপনার বর্তমান অবস্থা ও প্রয়োজন বুঝতে নিচের ছোট Form-টি পূরণ করুন। আমাদের টিম শীঘ্রই আপনার সাথে যোগাযোগ করবে।",
+    "",
+    `👉 ${TAKE_CARE_LINK}`,
+    "",
+    "*আপনার প্রথম Order ও প্রথম Profit অর্জনের যাত্রায় ResellerBrain টিম আপনার পাশে আছে।* ❤️",
+    "",
+    "*লগইন করতে কোনো সমস্যা হলে Login Page থেকে WhatsApp-এ আমাদের সাথে যোগাযোগ করুন।* আমরা আপনাকে সহযোগিতা করব।",
+    "",
+    "ধন্যবাদ,",
+    "ResellerBrain Team",
+  ].join("\n");
+};
+
 export const takeCareWhatsappUrl = (lead) => {
   const n = String(lead?.phone_normalized || lead?.phone || "").replace(/\D/g, "");
   if (!n) return null;
   const intl = n.startsWith("880") ? n : n.startsWith("0") ? `88${n}` : n;
-  const link = `${window.location.origin}/app/take-care`;
-  const text = `আসসালামু আলাইকুম${lead?.name ? " " + lead.name : ""}! ResellerBrain টিম থেকে বলছি। আপনার প্রথম সেল করতে আমরা আপনাকে হাতে-কলমে সাহায্য করতে চাই। এই ছোট ফর্মটি পূরণ করুন, তারপর আমাদের টিম আপনার সাথে যোগাযোগ করবে: ${link}`;
-  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(takeCareMessage(lead))}`;
 };
 
 export const FOLLOWUP_TAGS = [
