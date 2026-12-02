@@ -103,8 +103,10 @@ const WithdrawPage = () => {
 
   // Set default bank on page load
   useEffect(() => {
-    if (accountsData?.data && accountsData.data.length > 0) {
-      setSelectedBankId(accountsData.data[0].id);
+    // Default to the first active account (removed accounts can't receive withdrawals).
+    const firstActive = (accountsData?.data || []).find((account) => account.is_active !== false && account.is_active !== 0);
+    if (firstActive) {
+      setSelectedBankId(firstActive.id);
     }
   }, [accountsData]);
 
@@ -284,9 +286,9 @@ const WithdrawPage = () => {
                 required
               >
                 <option value="">অ্যাকাউন্ট নির্বাচন করুন</option>
-                {accountsData?.data?.map((account) => (
+                {(accountsData?.data || []).filter((account) => account.is_active !== false && account.is_active !== 0).map((account) => (
                   <option key={account.id} value={account.id}>
-                    {account.bank_name || 'Bank'} ({account.account_no}) {account.account_holder_name ? '- ' + account.account_holder_name : ''}
+                    {account.bank_name || 'Bank'} ({account.account_no}) {account.acc_name ? '- ' + account.acc_name : ''}
                   </option>
                 ))}
               </select>

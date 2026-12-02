@@ -10,11 +10,11 @@ import StoreProfile from "../store_profile/StoreProfile";
 import FacebookPages from "../facebook_pages/FacebookPages";
 
 const TABS = [
-  { key: "info", label: "Info", bn: "তথ্য", Icon: UserRound },
-  { key: "contact", label: "Contact", bn: "যোগাযোগ", Icon: Phone },
-  { key: "withdrawal", label: "Withdrawal Bank/MFS", bn: "উত্তোলন অ্যাকাউন্ট", Icon: Landmark },
-  { key: "store", label: "My Store", bn: "আমার স্টোর", Icon: Store },
-  { key: "facebook", label: "Facebook Pages", bn: "ফেসবুক পেজ", Icon: Facebook },
+  { key: "info", label: "Info", Icon: UserRound },
+  { key: "contact", label: "Contact", Icon: Phone },
+  { key: "withdrawal", label: "Withdrawal Bank/MFS", Icon: Landmark },
+  { key: "store", label: "My Store", Icon: Store },
+  { key: "facebook", label: "Facebook Pages", Icon: Facebook },
 ];
 
 /** Reseller panel → Profile, with tabs (the tab is kept in the URL: /app/profile?tab=contact). */
@@ -91,7 +91,7 @@ const ProfilePage = () => {
       {/* Tabs */}
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-sm">
         <nav className="flex min-w-max gap-1" aria-label="Profile sections">
-          {TABS.map(({ key, label, bn, Icon }) => (
+          {TABS.map(({ key, label, Icon }) => (
             <button
               key={key}
               type="button"
@@ -103,7 +103,6 @@ const ProfilePage = () => {
             >
               <Icon className="h-4 w-4" />
               <span>{label}</span>
-              <span className={`hidden text-xs font-normal sm:inline ${active === key ? "text-emerald-100" : "text-gray-400"}`}>{bn}</span>
             </button>
           ))}
         </nav>

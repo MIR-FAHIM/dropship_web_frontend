@@ -106,6 +106,7 @@ const baseApi = createApi({
   baseQuery: baseQueryWithAuth,
   tagTypes: [
     "AppVersion",
+    "BankAccount",
     "Grid",
     "Request",
     "Payment",

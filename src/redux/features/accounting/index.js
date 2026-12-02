@@ -65,12 +65,23 @@ const accountingApi = baseApi.injectEndpoints({
         method: API_ENDPOINTS.bankAccounts.addUserBankAccount.method,
         body: data,
       }),
+      invalidatesTags: ["BankAccount"],
+    }),
+    // Edit / remove your own bank or MFS account
+    updateUserBankAccount: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/paymentmethods/update-user-bank-account/${id}`, method: "PUT", body }),
+      invalidatesTags: ["BankAccount"],
+    }),
+    deleteUserBankAccount: builder.mutation({
+      query: (id) => ({ url: `/paymentmethods/delete-user-bank-account/${id}`, method: "DELETE" }),
+      invalidatesTags: ["BankAccount"],
     }),
     getUserBankAccount: builder.query({
       query: (userId) => ({
         url: API_ENDPOINTS.bankAccounts.getUserBankAccount.path.replace('{userId}', userId),
         method: API_ENDPOINTS.bankAccounts.getUserBankAccount.method,
       }),
+      providesTags: ["BankAccount"],
     }),
     getPaymentMethods: builder.query({
       query: () => ({
@@ -125,6 +136,8 @@ const accountingApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useUpdateUserBankAccountMutation,
+  useDeleteUserBankAccountMutation,
   useGetAddBalanceDataUserQuery,
   useGetAllTransactionsQuery,
   useGetCreditTransactionsQuery,
