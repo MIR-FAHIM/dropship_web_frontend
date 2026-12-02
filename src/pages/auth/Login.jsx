@@ -9,6 +9,13 @@ import { setToken } from "../../redux/slices/authSlice";
 import { toast } from "sonner";
 import AccountActivationModal from "../../components/shared/AccountActivationModal";
 import { clearAuthNotice, readAuthNotice } from "../../utils/authNotice";
+import {
+  getRememberMe,
+  getRememberedEmail,
+  getRememberedPolicyAgreed,
+  loadSavedLogin,
+  rememberLogin,
+} from "../../utils/savedLogin.utils";
 
 const SUPPORT_NUMBER = "01941606310";
 const LOGIN_SUPPORT_URL = `https://wa.me/88${SUPPORT_NUMBER}?text=${encodeURIComponent("আমি ResellerBrain-এ লগইন করতে পারছি না। দয়া করে সাহায্য করবেন?")}`;
@@ -35,14 +42,28 @@ const Login = () => {
   const location = useLocation();
   const dispatch = useDispatch();
   const [showPassword, setShowPassword] = useState(false);
-  const [agreedToPolicy, setAgreedToPolicy] = useState(false);
-  const [rememberMe, setRememberMe] = useState(() => {
-    return localStorage.getItem("rememberMe") !== "false";
-  });
+  // Remembered from the last login on this browser (the password lives in the browser's password manager).
+  const [agreedToPolicy, setAgreedToPolicy] = useState(() => getRememberedPolicyAgreed());
+  const [rememberMe, setRememberMe] = useState(() => getRememberMe());
   const [formData, setFormData] = useState({
-    email: location.state?.email || localStorage.getItem("rememberedEmail") || "",
+    email: location.state?.email || getRememberedEmail(),
     password: "",
   });
+
+  // Fill email + password from the browser's saved login, if the user saved one.
+  useEffect(() => {
+    let cancelled = false;
+    loadSavedLogin().then((saved) => {
+      if (cancelled || !saved) return;
+      setFormData((prev) => ({
+        email: prev.email || saved.email,
+        password: prev.password || (!prev.email || prev.email === saved.email ? saved.password : ""),
+      }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [loginFunc, { isLoading }] = useLoginMutation();
   const [activationModalOpen, setActivationModalOpen] = useState(false);
   const [activationMessage, setActivationMessage] = useState("");
@@ -90,14 +111,8 @@ const Login = () => {
         return;
       }
 
-      // Persist remember preference and email
-      if (rememberMe) {
-        localStorage.setItem("rememberMe", "true");
-        localStorage.setItem("rememberedEmail", formData.email.trim());
-      } else {
-        localStorage.setItem("rememberMe", "false");
-        localStorage.removeItem("rememberedEmail");
-      }
+      // Remember email + policy tick, and offer the password to the browser's password manager.
+      await rememberLogin({ remember: rememberMe, email: formData.email.trim(), password: formData.password });
 
       const token = res.data?.token;
       const user = res.data?.user;
