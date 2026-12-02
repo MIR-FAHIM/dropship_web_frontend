@@ -251,12 +251,16 @@ const Overview = () => {
     navigate(route);
     handleButtonClick(button);
   };
-  // Mock data for reseller metrics
-  const resellerMetrics = {
-    totalProducts: 120,
-    totalAssets: 350,
-    totalVideos: 45,
-    profitGeneratedToday: 1250,
+  // What a reseller can do with ResellerBrain (welcome box).
+  const resellerCan = [
+    { icon: "💰", text: "যেকোনো পণ্য নিজের দামে বিক্রি করে লাভ করুন।", to: "/app/all-product-category", cta: "পণ্য দেখুন" },
+    { icon: "🖼️", text: "পণ্যের ছবি ও কনটেন্ট ফ্রি ডাউনলোড করুন।", to: "/app/post", cta: "কনটেন্ট দেখুন" },
+    { icon: "📘", text: "আপনার Facebook পেজ ResellerBrain-এর সাথে কানেক্ট করুন — এক ক্লিকে একাধিক পেজে পণ্যের পোস্ট দিন।", to: "/app/facebook-pages", cta: "পেজ কানেক্ট করুন" },
+    { icon: "🔗", text: "আপনার নিজের ই-কমার্স সাইট ResellerBrain-এর সাথে কানেক্ট করুন — স্টক ও অর্ডার অটোমেটিক চলবে।", to: "/app/my-website", cta: "সাইট কানেক্ট করুন" },
+    { icon: "🛍️", text: "ResellerBrain-এর পণ্যসহ সম্পূর্ণ রেডিমেড ই-কমার্স ওয়েবসাইট নিন — নিজের দাম বসিয়ে বিক্রি করুন।", to: "/app/ecommerce-website", cta: "বিস্তারিত দেখুন" },
+  ];
+  const scrollToJourney = () => {
+    document.getElementById("reseller-journey")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const filteredMenu = menuItems.filter(item =>
@@ -270,11 +274,33 @@ const Overview = () => {
       <div className="flex-1">
         {/* Confidence-Building Container */}
         <div className="bg-white p-4 sm:p-6 rounded-lg shadow-lg border border-gray-100 mb-6">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            Welcome, Reseller! 🚀
+          <h2 className="text-2xl font-bold text-gray-800 mb-1">
+            স্বাগতম, রিসেলার! 🚀
           </h2>
-          <p className="text-gray-600 mb-6">
-            {t("Product Collection")} <span className="text-blue-600 font-bold">{resellerMetrics.totalProducts}</span> , {t("We Have Product Images")}  <span className="text-green-600 font-bold">{resellerMetrics.totalAssets}</span>  {t("And")} {t("We have video")} <span className="text-purple-600 font-bold">{resellerMetrics.totalVideos}</span> </p>
+          <p className="text-sm text-gray-500 mb-4">ResellerBrain দিয়ে আপনি যা যা করতে পারবেন:</p>
+          <ol className="space-y-2.5 mb-4">
+            {resellerCan.map((item, i) => (
+              <li key={item.to} className="flex items-start gap-3 rounded-lg bg-gray-50 border border-gray-100 px-3 py-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                  {(i + 1).toLocaleString("bn-BD")}
+                </span>
+                <span className="flex-1 text-sm text-gray-700 leading-relaxed">
+                  <span className="mr-1" aria-hidden="true">{item.icon}</span>
+                  {item.text}{" "}
+                  <Link to={item.to} className="whitespace-nowrap font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
+                    {item.cta} →
+                  </Link>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <button
+            type="button"
+            onClick={scrollToJourney}
+            className="mb-6 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow hover:opacity-95"
+          >
+            🛣️ ResellerBrain-এর সাথে আমার জার্নি দেখুন ↓
+          </button>
 
 
           {/* Search Field */}
@@ -315,6 +341,13 @@ const Overview = () => {
         <div className="bg-green-100 p-4 rounded-lg shadow-md">
           <h3 className="text-xl font-semibold mb-2">💡 {t("Tips Board")}</h3>
           <ul className="text-gray-700 text-sm space-y-3">
+            <li className="leading-relaxed">
+              <span>🔗 আপনার Facebook Page-এর সঙ্গে কাজ আরও সহজ করতে পেজগুলো সরাসরি ResellerBrain-এর সঙ্গে কানেক্ট করে নিন। তাহলে এখান থেকেই এক ক্লিকে পণ্যের ছবি ও বিবরণসহ পোস্ট করতে পারবেন। </span>
+              <Link to="/app/facebook-pages" className="font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
+                Facebook Page কানেক্ট করুন
+              </Link>
+              <span>।</span>
+            </li>
             <li className="leading-relaxed">
               <span>📣 কীভাবে ভালো Facebook Content তৈরি করবেন বুঝতে, </span>
               <Link to="/app/post" className="font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">

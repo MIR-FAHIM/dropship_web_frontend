@@ -8,7 +8,19 @@ import { useDispatch } from "react-redux";
 import { setToken } from "../../redux/slices/authSlice";
 import { useTranslation } from "react-i18next";
 import { FaWallet } from "react-icons/fa";
-import { FaShoppingCart } from "react-icons/fa"; 
+import { FaShoppingCart, FaWhatsapp, FaFacebookF, FaYoutube } from "react-icons/fa";
+
+// ResellerBrain's own channels, shown as icons in the top bar.
+const SOCIAL_LINKS = [
+  {
+    label: "WhatsApp-এ কথা বলুন",
+    href: `https://wa.me/8801941606310?text=${encodeURIComponent("হাই ResellerBrain, আমার একটি প্রশ্ন ছিল।")}`,
+    Icon: FaWhatsapp,
+    className: "bg-[#25D366] hover:bg-[#1ebe5a]",
+  },
+  { label: "Facebook পেজ", href: "https://www.facebook.com/resellerbrain", Icon: FaFacebookF, className: "bg-[#1877F2] hover:bg-[#0f66d8]" },
+  { label: "YouTube চ্যানেল", href: "https://www.youtube.com/@ResellerBrain", Icon: FaYoutube, className: "bg-[#FF0000] hover:bg-[#d90000]" },
+];
 import { useGetCartQuery } from "../../redux/features/cart"; 
 import { useGetUserBalanceQuery } from "../../redux/features/order"; 
 import {
@@ -47,7 +59,7 @@ const formatNotificationTime = (value) => {
 
 const CustomNavbar = ({ onMenuToggle }) => {
   const userId = localStorage.getItem("userId") || 1;
-  const { data: balance, errorBal, isLoadingBal } = useGetUserBalanceQuery(userId); // Fetch balance for user with ID 1
+  const { data: balance, error: errorBal, isLoading: isLoadingBal } = useGetUserBalanceQuery(userId); // Fetch balance for user with ID 1
   const [cartCount, setCartCounts] = useState(0); // Initialize the cart count
   const [showBalance, setShowBalance] = useState(false); // State to track visibility of balance
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -142,6 +154,7 @@ const CustomNavbar = ({ onMenuToggle }) => {
   };
 
   return (
+    <>
     <Navbar className="sticky top-0 z-[499] max-w-full rounded-none h-[60px] lg:h-[80px] bg-opacity-100 bg-white px-0 opacity-100">
       <div className="flex items-center justify-between text-blue-gray-900 h-full px-3 lg:px-4 gap-2">
         {/* Mobile hamburger button */}
@@ -183,6 +196,23 @@ const CustomNavbar = ({ onMenuToggle }) => {
 
         {/* Right side items - always visible */}
         <div className="flex items-center gap-2 sm:gap-3 ml-auto">
+          {/* WhatsApp / Facebook / YouTube */}
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            {SOCIAL_LINKS.map(({ label, href, Icon, className }) => (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={label}
+                aria-label={label}
+                className={`flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full text-white shadow-sm transition hover:scale-105 ${className}`}
+              >
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </a>
+            ))}
+          </div>
+
           {/* Notification bell */}
           <div className="relative">
             <button
@@ -306,6 +336,28 @@ const CustomNavbar = ({ onMenuToggle }) => {
         </div>
       </div>
     </Navbar>
+
+    {/* Smaller screens: the top bar has no room for Balance, so it sits just below it. */}
+    <div className="lg:hidden sticky top-[60px] z-[498] flex items-center justify-between gap-3 border-b border-gray-100 bg-white/95 px-3 py-1.5 backdrop-blur">
+      <button
+        type="button"
+        onClick={toggleBalanceVisibility}
+        className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-green-400 via-teal-500 to-blue-500 px-3 py-1.5 text-xs font-semibold text-white shadow"
+      >
+        <FaWallet className="text-sm" />
+        {showBalance ? "Hide balance" : "Balance"}
+      </button>
+      <span className="text-sm font-bold text-gray-800">
+        {isLoadingBal
+          ? "Loading…"
+          : errorBal
+            ? <span className="text-red-500">Could not load balance</span>
+            : showBalance
+              ? `৳${Number(balance?.data?.balance?.balance ?? 0).toLocaleString("en-US")}`
+              : "৳ ••••"}
+      </span>
+    </div>
+    </>
   );
 };
 

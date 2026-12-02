@@ -338,7 +338,8 @@ export default function ResellerJourney({ publicView = false }) {
 
   return (
     <section
-      className="relative mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-emerald-950 p-4 text-white shadow-xl ring-1 ring-white/10 sm:p-6"
+      id="reseller-journey"
+      className="relative mt-5 scroll-mt-20 overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-emerald-950 p-4 text-white shadow-xl ring-1 ring-white/10 sm:p-6"
       aria-labelledby="reseller-journey-heading"
     >
       {/* night sky */}

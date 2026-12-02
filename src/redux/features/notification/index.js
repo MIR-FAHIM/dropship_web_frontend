@@ -9,9 +9,10 @@ const notificationApi = baseApi.injectEndpoints({
     }),
 
     getUserNotifications: builder.query({
-      query: ({ userId, ...params }) => ({
+      // Reseller panel: only the user's own updates, never the admin alerts (audience=admin).
+      query: ({ userId, audience = "user", ...params }) => ({
         url: buildEndpointPath(API_ENDPOINTS.notifications.byUser.path, { userId }),
-        params,
+        params: { audience, ...params },
       }),
       providesTags: ["Notification"],
     }),
@@ -29,6 +30,7 @@ const notificationApi = baseApi.injectEndpoints({
       query: (userId) => ({
         url: buildEndpointPath(API_ENDPOINTS.notifications.markAllRead.path, { userId }),
         method: API_ENDPOINTS.notifications.markAllRead.method,
+        params: { audience: "user" },
       }),
       invalidatesTags: ["Notification"],
     }),
