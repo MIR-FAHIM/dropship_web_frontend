@@ -101,6 +101,7 @@ import AdminSupportTickets from "../pages/admin_panel/support/AdminSupportTicket
 import ErrorLog from "../pages/admin_panel/error_logs/ErrorLog";
 import LoginSuccessReport from "../pages/admin_panel/error_logs/LoginSuccessReport";
 import CheckoutAttemptsReport from "../pages/admin_panel/report/CheckoutAttemptsReport";
+import Notifications from "../pages/reseller_panel/notifications/Notifications";
 import AdminNotices from "../pages/admin_panel/notices/AdminNotices";
 import AdminAppVersions from "../pages/admin_panel/app_versions/AdminAppVersions";
 import PublicStoreProductPage from "../pages/public_store/ProductPage";
@@ -209,6 +210,7 @@ export const router = createBrowserRouter([
       { path: "orders/product-history", element: <VendorHistoryRoute><VendorProductOrderHistory /></VendorHistoryRoute> },
       { path: "orders/:id", element: <VendorOrderDetails /> },
       { path: "track-order", element: <OrderTracking /> },
+      { path: "notifications", element: <Notifications /> },
       { path: "accounting", element: <VendorAccounting /> },
       { path: "bank-account", element: <VendorBankAccount /> },
       { path: "brands", element: <VendorBrands /> },

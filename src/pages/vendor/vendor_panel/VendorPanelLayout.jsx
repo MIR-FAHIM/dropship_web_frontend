@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { getOrdersSection, HISTORY_PATH } from "../../../utils/vendorOrderHistory.utils";
 import VendorInvoiceSearch from "./VendorInvoiceSearch";
+import NotificationBell from "../../../components/shared/NotificationBell";
 import {
   LayoutDashboard,
   Package,
@@ -230,7 +231,8 @@ const VendorPanelLayout = () => {
             <VendorInvoiceSearch />
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <NotificationBell viewAllPath="/vendor-panel/notifications" buttonClassName="h-9 w-9" />
             <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-bold shadow-xs">
               V
             </div>
