@@ -31,9 +31,12 @@ const TakeCareCard = () => {
   const nextTask = c?.tasks?.find((t) => !t.done);
   const needsForm = !c || !c.form_submitted;
 
+  // Nothing left for them to fill in: send them to the sales guideline to start selling.
+  const toGuideline = !needsForm && !nextTask;
+
   return (
     <Link
-      to="/app/take-care"
+      to={toGuideline ? "/app/sale-guide-line" : "/app/take-care"}
       className="mb-6 flex items-center gap-3 rounded-xl border border-pink-200 bg-gradient-to-r from-pink-50 to-rose-50 p-4 shadow-sm transition hover:shadow"
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pink-600 text-white">
@@ -48,7 +51,11 @@ const TakeCareCard = () => {
             ? "২ মিনিটের ফর্মটি পূরণ করুন, আমাদের টিম আপনাকে হাতে-কলমে সাহায্য করবে।"
             : nextTask
               ? `পরের কাজ: ${TASK_LABEL[nextTask.key] || nextTask.label}`
-              : "আমাদের টিম আপনার সাথে যোগাযোগ করবে।"}
+              : (
+                <>
+                  বিক্রি শুরু করতে <span className="font-semibold underline underline-offset-2">সেলস গাইডলাইন দেখুন</span>
+                </>
+              )}
         </span>
       </span>
       <span className="shrink-0 text-sm font-bold text-pink-700">→</span>

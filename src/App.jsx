@@ -9,7 +9,7 @@ import { HiOutlineClipboardDocumentCheck } from "react-icons/hi2";
 import { IoCalendarOutline, IoCloseOutline } from "react-icons/io5";
 import { LuArchive } from "react-icons/lu";
 import { MdOutlineWarehouse } from "react-icons/md";
-import { Bell, ChevronDown, ChevronRight, Facebook, Globe, Handshake, Heart, HomeIcon, KeyRound, Megaphone, PanelLeftClose, PanelLeftOpen, Phone, ShoppingBag, Store, TrendingUp, Trophy, Truck, Users } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, Facebook, Globe, Handshake, Heart, HeartHandshake, HomeIcon, KeyRound, Megaphone, PanelLeftClose, PanelLeftOpen, Phone, ShoppingBag, Store, TrendingUp, Trophy, Truck, Users } from "lucide-react";
 import { useGetUserDetailsQuery } from "./redux/features/user";
 import { getImpersonation } from "./utils/impersonation";
 import logo from "../src/assets/jayga-logo.png";
@@ -31,6 +31,12 @@ const menuSections = [
         path: "/app/dashboard-new",
         label: "Home",
         icon: <HomeIcon />,
+      },
+      {
+        // Nursing funnel: the dropshipper's Take Care form and progress
+        path: "/app/take-care",
+        label: "Take Care Me",
+        icon: <HeartHandshake />,
       },
       {
         path: "/app/all-product-category",
