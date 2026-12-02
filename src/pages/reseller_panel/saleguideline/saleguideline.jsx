@@ -1,4 +1,17 @@
 import React from "react";
+import { Link } from "react-router-dom";
+
+const linkClass = "font-semibold text-[#158E72] underline decoration-emerald-300 underline-offset-2 hover:text-emerald-800";
+
+const MarketingTip = ({ icon, title, children }) => (
+  <div className="flex gap-3 rounded-lg border border-emerald-100 bg-emerald-50/50 p-3">
+    <span className="text-xl leading-7" aria-hidden="true">{icon}</span>
+    <div>
+      <h3 className="font-semibold text-gray-900">{title}</h3>
+      <p className="mt-0.5">{children}</p>
+    </div>
+  </div>
+);
 
 const RatingGuideline = ({ rating, title, children }) => (
   <section className="border-b border-gray-200 py-4 last:border-b-0">
@@ -63,7 +76,27 @@ const SalesGuidelines = () => (
         </p>
       </GuidelineSection>
 
-      <GuidelineSection number="২" title="অর্ডার সংক্রান্ত নিয়মাবলী">
+      <GuidelineSection number="২" title="কীভাবে মার্কেটিং করবেন">
+        <div className="space-y-3">
+          <MarketingTip icon="🖼️" title="ছবি ও বিবরণ দিয়ে কনটেন্ট তৈরি করুন">
+            আমাদের পণ্যের ছবিগুলো ডাউনলোড করে আপনার পেজে দিন এবং পণ্যের বিবরণ (Description) থেকে তথ্য নিয়ে নিজের মতো করে কনটেন্ট তৈরি করুন।{" "}
+            <Link to="/app/all-product-category" className={linkClass}>পণ্য দেখুন</Link> ·{" "}
+            <Link to="/app/post" className={linkClass}>রেডিমেড কনটেন্ট দেখুন</Link>
+          </MarketingTip>
+          <MarketingTip icon="🤖" title="AI দিয়ে আরও প্রফেশনাল কনটেন্ট">
+            নিজে আরও প্রফেশনাল প্রোডাক্ট কনটেন্ট তৈরি করতে চাইলে আপনার ব্যক্তিগত AI টুলগুলো (যেমন ChatGPT, Gemini) ব্যবহার করুন — ছবি সুন্দর করা, আকর্ষণীয় ক্যাপশন ও ভিডিও তৈরিতে এগুলো অনেক সাহায্য করে।
+          </MarketingTip>
+          <MarketingTip icon="📘" title="এক ক্লিকে ফেসবুকে পোস্ট">
+            সহজে ফেসবুকে কনটেন্ট পাবলিশ করতে চাইলে আপনার ফেসবুক পেজ ResellerBrain-এর সাথে কানেক্ট করে নিন। তাহলে এক ক্লিকেই ছবি ও বিবরণসহ সব কনটেন্ট আপনার পেজে পাবলিশ হয়ে যাবে।{" "}
+            <Link to="/app/facebook-pages" className={linkClass}>ফেসবুক পেজ কানেক্ট করুন</Link>
+          </MarketingTip>
+          <MarketingTip icon="🛡️" title="অগ্রিম ডেলিভারি চার্জ নিতে না পারলে">
+            কাস্টমারের কাছ থেকে ডেলিভারি চার্জ অগ্রিম নিতে না পারলে, বাংলাদেশের যেকোনো ফ্রড চেকারে কাস্টমারের মোবাইল নম্বর দিয়ে তার রেটিং (আগের অর্ডার কতগুলো ডেলিভারি নিয়েছে, কতগুলো ফেরত দিয়েছে) জেনে নিন। রেটিং খারাপ হলে অগ্রিম ছাড়া অর্ডার না নেওয়াই ভালো।
+          </MarketingTip>
+        </div>
+      </GuidelineSection>
+
+      <GuidelineSection number="৩" title="অর্ডার সংক্রান্ত নিয়মাবলী">
         <div>
           <h3 className="font-semibold text-gray-900">অর্ডার গ্রহণ ও নিশ্চিতকরণ</h3>
           <p>ফেসবুক বা অন্য সোশ্যাল মিডিয়া থেকে অর্ডার পেলে অ্যাপে অর্ডার দেওয়ার আগে অবশ্যই কাস্টমারকে ফোন করে কথা বলুন এবং অর্ডার নিশ্চিত করুন। এতে ভুয়া অর্ডার ও রিটার্ন কমাতে সাহায্য হবে।</p>
@@ -79,7 +112,7 @@ const SalesGuidelines = () => (
         <p>এই নিয়মগুলো মেনে বিক্রি করলে রিটার্ন কমতে পারে। রিটার্ন কমলে আপনার আয় বাড়বে এবং আমাদেরও রিটার্নজনিত ক্ষতি কমবে।</p>
       </GuidelineSection>
 
-      <GuidelineSection number="৩" title="অ্যাকাউন্ট-সম্পর্কিত নিরাপত্তা">
+      <GuidelineSection number="৪" title="অ্যাকাউন্ট-সম্পর্কিত নিরাপত্তা">
         <div>
           <h3 className="font-semibold text-gray-900">অ্যাকাউন্টের নিরাপত্তা</h3>
           <p>কোনো অবস্থাতেই অ্যাকাউন্টের পাসওয়ার্ড কারও সঙ্গে শেয়ার করবেন না। অ্যাকাউন্ট খোলার পর নিজের নগদ ও বিকাশ নম্বর যোগ করে রাখুন। এতে অন্য কেউ পাসওয়ার্ড জেনে গেলেও আপনার হয়ে টাকা উত্তোলন করতে পারবে না। কোনো সমস্যা হলে দ্রুত Shopbase-এর সাপোর্ট নম্বরে যোগাযোগ করুন।</p>
@@ -90,7 +123,7 @@ const SalesGuidelines = () => (
         </div>
       </GuidelineSection>
 
-      <GuidelineSection number="৪" title="টিম লিডারদের জন্য">
+      <GuidelineSection number="৫" title="টিম লিডারদের জন্য">
         <p>আপনি টিম লিডার হলে এই গাইডলাইনগুলো আপনার মেম্বারদের সঙ্গে শেয়ার করুন। নিয়ম মেনে প্ল্যাটফর্মে কাজ করলে ভালো প্রফিট করার আশা করা যায়। আপনাদের আগামী দিনের ব্যবসা সফল হোক।</p>
       </GuidelineSection>
     </div>
