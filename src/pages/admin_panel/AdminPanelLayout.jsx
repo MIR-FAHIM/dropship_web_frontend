@@ -49,6 +49,7 @@ import {
   KeyRound,
   Smartphone,
   ReceiptText,
+  PackageSearch,
 } from "lucide-react";
 
 const adminMenuLinks = [
@@ -184,18 +185,18 @@ const adminMenuLinks = [
         icon: <Megaphone className="w-4 h-4" />,
       },
       {
-        // Partner Portal F4: answer marketers' product sourcing requests
-        path: "/admin-panel/sourcing-requests",
-        label: "Sourcing Requests",
-        icon: <Megaphone className="w-4 h-4" />,
-      },
-      {
         // Partner Portal F6: products marketers pitch, with hook / angle / comparison photos
         path: "/admin-panel/winning-products",
         label: "Winning Products",
         icon: <Megaphone className="w-4 h-4" />,
       },
     ],
+  },
+  {
+    // Product sourcing requests from dropshippers and marketers (tabs + tags inside)
+    path: "/admin-panel/sourcing-requests",
+    label: "সোর্সিং রিকোয়েস্ট (Sourcing)",
+    icon: <PackageSearch className="w-5 h-5" />,
   },
   {
     path: "/admin-panel/employees",

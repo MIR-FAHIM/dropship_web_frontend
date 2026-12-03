@@ -6,8 +6,9 @@ import { imgBaseUrl } from "../../../../config";
 import { useGetSourcingRequestsQuery, useUpdateSourcingRequestMutation } from "../../../redux/features/partnerSourcing";
 
 /**
- * Admin → Marketers → Sourcing Requests (Partner Portal F4).
- * Marketers ask for a product + wholesale price for their client's campaign. Open requests are
+ * Admin → Sourcing Requests (Partner Portal F4).
+ * Marketers (for a client's campaign) and dropshippers (for their own shop) ask for a product + wholesale price.
+ * Tabs split them by who sent it; every card carries a Marketer / Dropshipper tag. Open requests are
  * sorted by deadline; "within 2 hours" / overdue rows are red, 6-hour ones amber.
  * Confirm with a price (incl. packaging) and the partner sees it in their panel at once.
  */
@@ -19,6 +20,11 @@ const STATUS = {
   confirmed: ["Confirmed", "bg-emerald-100 text-emerald-800"],
   rejected: ["Not available", "bg-rose-100 text-rose-800"],
   withdrawn: ["Withdrawn", "bg-gray-200 text-gray-700"],
+};
+const REQUESTERS = [["all", "All requests"], ["dropshipper", "Dropshippers"], ["marketer", "Marketers"]];
+const REQUESTER_TAG = {
+  dropshipper: ["Dropshipper", "bg-indigo-100 text-indigo-800 ring-indigo-200"],
+  marketer: ["Marketer", "bg-fuchsia-100 text-fuchsia-800 ring-fuchsia-200"],
 };
 const FILTERS = [["open", "Open"], ["pending", "Pending"], ["checking", "Checking"], ["confirmed", "Confirmed"], ["rejected", "Not available"], ["withdrawn", "Withdrawn"], ["all", "All"]];
 const imageUrl = (p) => (!p ? "" : /^https?:\/\//i.test(p) ? p : `${imgBaseUrl}/${p}`);
@@ -94,6 +100,7 @@ AnswerForm.propTypes = { req: PropTypes.object.isRequired, onDone: PropTypes.fun
 
 /* ---------- page ---------- */
 const AdminSourcingRequests = () => {
+  const [requester, setRequester] = useState("all");
   const [status, setStatus] = useState("open");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -101,12 +108,13 @@ const AdminSourcingRequests = () => {
   const [openId, setOpenId] = useState(null);
   const [now, setNow] = useState(Date.now());
   const { data, isLoading, isFetching, isError } = useGetSourcingRequestsQuery(
-    { status, search: query || undefined, page, per_page: 20 },
+    { requester, status, search: query || undefined, page, per_page: 20 },
     { pollingInterval: 30000 }
   );
   const rows = data?.data?.requests?.data || [];
   const last = data?.data?.requests?.last_page || 1;
   const counts = data?.data?.counts || {};
+  const requesterOpen = data?.data?.requester_open || {};
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 30000); // keep the countdowns fresh
@@ -127,8 +135,19 @@ const AdminSourcingRequests = () => {
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900"><PackageSearch className="h-5 w-5 text-teal-600" /> Partner sourcing requests</h1>
-        <p className="mt-1 text-xs text-gray-600">Marketers ask for a product and a wholesale price (incl. packaging) for their client&apos;s campaign. Answer urgent ones first.</p>
+        <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900"><PackageSearch className="h-5 w-5 text-teal-600" /> Sourcing requests</h1>
+        <p className="mt-1 text-xs text-gray-600">Dropshippers and marketers ask for a product and a wholesale price (incl. packaging). Answer urgent ones first.</p>
+      </div>
+
+      <div role="tablist" aria-label="Who sent the request" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-gray-200">
+        {REQUESTERS.map(([v, l]) => (
+          <button key={v} type="button" role="tab" aria-selected={requester === v}
+            onClick={() => { setRequester(v); setPage(1); setOpenId(null); }}
+            className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-4 py-2 text-sm font-semibold ${requester === v ? "border-teal-600 text-teal-700" : "border-transparent text-gray-600 hover:text-gray-900"}`}>
+            {l}
+            {requesterOpen[v] > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800" title="Open requests">{requesterOpen[v]}</span>}
+          </button>
+        ))}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -149,7 +168,7 @@ const AdminSourcingRequests = () => {
         ))}
         <div className="relative ml-auto w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Product or partner"
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Product or requester"
             className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm" />
         </div>
       </div>
@@ -162,6 +181,7 @@ const AdminSourcingRequests = () => {
             const [sLabel, sCls] = STATUS[r.status] || STATUS.pending;
             const left = r.is_open ? timeLeft(r.deadline_at, now) : "";
             const client = r.client?.dropshipper?.business_name || r.client?.dropshipper?.name;
+            const [tagLabel, tagCls] = REQUESTER_TAG[r.requester_type] || REQUESTER_TAG.marketer;
             return (
               <article key={r.id} className={`rounded-xl border p-4 ${rowTone(r)}`}>
                 <div className="flex flex-col gap-4 sm:flex-row">
@@ -171,6 +191,7 @@ const AdminSourcingRequests = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-bold text-gray-900">{r.product_name}</h2>
+                      <span className={`rounded px-2 py-0.5 text-[11px] font-bold ring-1 ${tagCls}`}>{tagLabel}</span>
                       <span className={`rounded px-2 py-0.5 text-[11px] font-bold ${sCls}`}>{sLabel}</span>
                       {r.is_open && (r.is_overdue || r.confirmation_deadline === "2h") && <span className="rounded bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white">URGENT</span>}
                       {r.is_open && !r.is_overdue && r.confirmation_deadline !== "2h" && r.is_urgent && <span className="rounded bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">SOON</span>}

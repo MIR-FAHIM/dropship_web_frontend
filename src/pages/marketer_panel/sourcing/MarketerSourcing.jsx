@@ -1,10 +1,14 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { ImagePlus, Loader2, PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 import { imgBaseUrl } from "../../../../config";
 import { useGetMarketerOverviewQuery } from "../../../redux/features/marketerCommission";
-import { useGetMyRequirementsQuery, useSubmitRequirementMutation, useWithdrawRequirementMutation } from "../../../redux/features/partnerSourcing";
+import {
+  useGetDropshipperRequirementsQuery, useGetMyRequirementsQuery, useSubmitDropshipperRequirementMutation,
+  useSubmitRequirementMutation, useWithdrawDropshipperRequirementMutation, useWithdrawRequirementMutation,
+} from "../../../redux/features/partnerSourcing";
 import { PageHeading, Pagination, StateMessage } from "../partnerWorkspace";
 import { field, panel, primary } from "../partnerWorkspaceData";
 import { useNumber, usePartnerPrefs } from "../partnerPrefs";
@@ -13,7 +17,14 @@ import { useNumber, usePartnerPrefs } from "../partnerPrefs";
  * Partner Portal F4 — Product Sourcing Request (the demo's "Submit Product Sourcing Request"
  * form + "Submitted Requests" list). The sourcing team answers in the admin panel; this list
  * refreshes every 30 seconds so a confirmed price shows up without reloading.
+ * The dropshipper panel (/app/sourcing-request) uses the same page with audience="dropshipper".
  */
+
+// Same screen, different endpoints. The audience never changes while mounted, so hook order is stable.
+const API = {
+  marketer: { useList: useGetMyRequirementsQuery, useSubmit: useSubmitRequirementMutation, useWithdraw: useWithdrawRequirementMutation },
+  dropshipper: { useList: useGetDropshipperRequirementsQuery, useSubmit: useSubmitDropshipperRequirementMutation, useWithdraw: useWithdrawDropshipperRequirementMutation },
+};
 
 const PLATFORMS = [
   ["facebook_instagram", "Facebook & Instagram", "ফেসবুক ও ইনস্টাগ্রাম"],
@@ -46,14 +57,14 @@ const tomorrow = () => new Date(Date.now() + 86400000).toISOString().slice(0, 10
 const EMPTY = { product_name: "", campaign_platform: "facebook_instagram", daily_budget: "", campaign_status: "active", confirmation_deadline: "24h", deadline_days: "2", deadline_date: "", special_note: "", client_id: "" };
 
 /* ---------- form ---------- */
-function RequestForm({ clients }) {
+function RequestForm({ clients, audience }) {
   const { t, lang } = usePartnerPrefs();
   const [form, setForm] = useState(EMPTY);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [errors, setErrors] = useState({});
   const fileRef = useRef(null);
-  const [submit, { isLoading }] = useSubmitRequirementMutation();
+  const [submit, { isLoading }] = API[audience].useSubmit();
   const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErrors((x) => ({ ...x, [k]: undefined })); };
 
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
@@ -109,7 +120,9 @@ function RequestForm({ clients }) {
     <form onSubmit={onSubmit} className={`${panel} space-y-3.5 p-5 sm:p-6`} aria-labelledby="req-title" noValidate>
       <div>
         <h2 id="req-title" className="text-base font-extrabold text-slate-900 dark:text-white">{t("Submit Product Sourcing Request", "প্রোডাক্ট সোর্সিং রিকোয়েস্ট পাঠান")}</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t("Request sourcing & price confirmation for your client", "আপনার ক্লায়েন্টের জন্য সোর্সিং ও প্রাইস কনফার্মেশন চান")}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{audience === "dropshipper"
+          ? t("Request sourcing & price confirmation for your shop", "আপনার শপের জন্য সোর্সিং ও প্রাইস কনফার্মেশন চান")
+          : t("Request sourcing & price confirmation for your client", "আপনার ক্লায়েন্টের জন্য সোর্সিং ও প্রাইস কনফার্মেশন চান")}</p>
       </div>
 
       <div>
@@ -207,10 +220,10 @@ function RequestForm({ clients }) {
 }
 
 /* ---------- one request card ---------- */
-function RequestCard({ r }) {
+function RequestCard({ r, audience }) {
   const { t, lang } = usePartnerPrefs();
   const num = useNumber();
-  const [withdraw, { isLoading }] = useWithdrawRequirementMutation();
+  const [withdraw, { isLoading }] = API[audience].useWithdraw();
   const [en, bn, cls] = STATUS[r.status] || STATUS.pending;
   const platform = PLATFORMS.find((p) => p[0] === r.campaign_platform);
   const camp = CAMPAIGN.find((c) => c[0] === r.campaign_status);
@@ -260,7 +273,13 @@ function RequestCard({ r }) {
             ) : null}
           </span>
         </div>
-        {r.status === "confirmed" && r.linked_product?.id && (
+        {r.status === "confirmed" && r.linked_product?.id && audience === "dropshipper" && (
+          <Link to={`/app/productdetails/${r.linked_product.id}`}
+            className="mt-2 inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-700 hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60">
+            🛒 {t("Ready to order", "অর্ডারের জন্য প্রস্তুত")}: {r.linked_product.name} · {t("Open product", "পণ্য দেখুন")} →
+          </Link>
+        )}
+        {r.status === "confirmed" && r.linked_product?.id && audience === "marketer" && (
           // Marketers can't open dropshipper pages; they send this link to the client, who orders from it.
           <button type="button"
             onClick={async () => {
@@ -281,14 +300,15 @@ function RequestCard({ r }) {
 }
 
 /* ---------- page ---------- */
-export default function MarketerSourcing() {
+export default function MarketerSourcing({ audience = "marketer" }) {
+  const isDropshipper = audience === "dropshipper";
   const { t } = usePartnerPrefs();
   const num = useNumber();
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
-  const { data: overview } = useGetMarketerOverviewQuery({});
+  const { data: overview } = useGetMarketerOverviewQuery({}, { skip: isDropshipper });
   // Refresh every 30s so admin price quotes show up without a reload.
-  const { data, isFetching, isError, refetch } = useGetMyRequirementsQuery({ status, page, per_page: 10 }, { pollingInterval: 30000, refetchOnFocus: true });
+  const { data, isFetching, isError, refetch } = API[audience].useList({ status, page, per_page: 10 }, { pollingInterval: 30000, refetchOnFocus: true });
   const clients = (overview?.data?.clients || []).filter((c) => c.active);
   const list = data?.data?.requests;
   const rows = list?.data || [];
@@ -297,12 +317,15 @@ export default function MarketerSourcing() {
 
   return (
     <div className="space-y-6">
-      <PageHeading icon={PackageSearch} eyebrow={t("Partner Portal", "পার্টনার পোর্টাল")} title={t("Product Sourcing Request", "প্রোডাক্ট সোর্সিং রিকোয়েস্ট")}
-        description={t("Ask Reseller Brain to source a hot-selling product for your client's campaign and confirm a wholesale price, packaging included.",
+      <PageHeading icon={PackageSearch} eyebrow={isDropshipper ? t("Dropshipper", "ড্রপশিপার") : t("Partner Portal", "পার্টনার পোর্টাল")} title={t("Product Sourcing Request", "প্রোডাক্ট সোর্সিং রিকোয়েস্ট")}
+        description={isDropshipper
+          ? t("Can't find a product you want to sell? Send a photo — Reseller Brain will source it and confirm a wholesale price, packaging included.",
+            "যে পণ্য বিক্রি করতে চান সেটি খুঁজে পাচ্ছেন না? ছবি পাঠান — রিসেলার ব্রেইন পণ্যটি সোর্স করে প্যাকেজিংসহ পাইকারি দাম কনফার্ম করবে।")
+          : t("Ask Reseller Brain to source a hot-selling product for your client's campaign and confirm a wholesale price, packaging included.",
           "ক্লায়েন্টের ক্যাম্পেইনের জন্য রিসেলার ব্রেইনকে পণ্য সোর্স করতে বলুন এবং প্যাকেজিংসহ পাইকারি দাম কনফার্ম নিন।")} />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-5"><RequestForm clients={clients} /></div>
+        <div className="lg:col-span-5"><RequestForm clients={clients} audience={audience} /></div>
 
         <div className="space-y-4 lg:col-span-7">
           <div className={`${panel} flex flex-wrap items-center justify-between gap-3 p-4`}>
@@ -323,7 +346,7 @@ export default function MarketerSourcing() {
           {isFetching && !rows.length ? <div className={panel}><StateMessage loading title={t("Loading requests…", "লোড হচ্ছে…")} /></div>
             : isError ? <div className={panel}><StateMessage title={t("Could not load your requests", "রিকোয়েস্ট লোড করা যায়নি")} retry={refetch} /></div>
             : rows.length === 0 ? <div className={panel}><StateMessage title={t("No requests yet", "এখনো কোনো রিকোয়েস্ট নেই")} detail={t("Send your first product request with the form.", "ফর্ম দিয়ে প্রথম প্রোডাক্ট রিকোয়েস্ট পাঠান।")} /></div>
-            : <div className="space-y-3.5">{rows.map((r) => <RequestCard key={r.id} r={r} />)}</div>}
+            : <div className="space-y-3.5">{rows.map((r) => <RequestCard key={r.id} r={r} audience={audience} />)}</div>}
 
           {list && <Pagination page={page} lastPage={Number(list.last_page || 1)} onPage={setPage} />}
         </div>

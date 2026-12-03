@@ -52,6 +52,7 @@ import AdminEcommerceLeads from "../pages/admin_panel/leads/AdminEcommerceLeads"
 import AdminLeadManager from "../pages/admin_panel/leads/manage/AdminLeadManager";
 import AdminNursing from "../pages/admin_panel/nursing/AdminNursing";
 import TakeCarePage from "../pages/reseller_panel/take_care/TakeCarePage";
+import DropshipperSourcing from "../pages/reseller_panel/sourcing/DropshipperSourcing";
 import AdminProducts from "../pages/admin_panel/products/AdminProducts";
 import AdminOrders from "../pages/admin_panel/orders/AdminOrders";
 import AdminVendors from "../pages/admin_panel/vendors/AdminVendors";
@@ -342,6 +343,8 @@ export const router = createBrowserRouter([
       { path: "my-team", element: <MyTeam /> },
       // Nursing funnel: the dropshipper's Take Care form and progress
       { path: "take-care", element: <TakeCarePage /> },
+      // Ask the sourcing team for a product + wholesale price (same flow as the marketer panel)
+      { path: "sourcing-request", element: <DropshipperSourcing /> },
     ]),
   },
   {

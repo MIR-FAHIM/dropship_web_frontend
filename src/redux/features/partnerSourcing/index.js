@@ -1,6 +1,6 @@
 import baseApi from "../../api/baseApi";
 
-// Partner Portal F4: product sourcing requests (marketer panel + admin sourcing team).
+// Partner Portal F4: product sourcing requests (marketer panel, dropshipper panel + admin sourcing team).
 const partnerSourcingApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     /* ---------- marketer ---------- */
@@ -15,6 +15,20 @@ const partnerSourcingApi = baseApi.injectEndpoints({
     }),
     withdrawRequirement: builder.mutation({
       query: (id) => ({ url: `/marketer/requirements/${id}`, method: "DELETE" }),
+      invalidatesTags: ["PartnerSourcing"],
+    }),
+
+    /* ---------- dropshipper (same requests, own panel) ---------- */
+    getDropshipperRequirements: builder.query({
+      query: (params = {}) => ({ url: "/dropshipper/sourcing-requests", params }),
+      providesTags: ["PartnerSourcing"],
+    }),
+    submitDropshipperRequirement: builder.mutation({
+      query: (formData) => ({ url: "/dropshipper/sourcing-requests", method: "POST", body: formData }),
+      invalidatesTags: ["PartnerSourcing"],
+    }),
+    withdrawDropshipperRequirement: builder.mutation({
+      query: (id) => ({ url: `/dropshipper/sourcing-requests/${id}`, method: "DELETE" }),
       invalidatesTags: ["PartnerSourcing"],
     }),
 
@@ -34,6 +48,9 @@ export const {
   useGetMyRequirementsQuery,
   useSubmitRequirementMutation,
   useWithdrawRequirementMutation,
+  useGetDropshipperRequirementsQuery,
+  useSubmitDropshipperRequirementMutation,
+  useWithdrawDropshipperRequirementMutation,
   useGetSourcingRequestsQuery,
   useUpdateSourcingRequestMutation,
 } = partnerSourcingApi;
