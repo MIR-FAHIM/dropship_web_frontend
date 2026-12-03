@@ -3,7 +3,7 @@ import {
   ArrowLeft, ArrowRight, Loader2, Check,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useCreateProductMutation } from "../../../redux/features/product";
+import { useAddProductImageMutation, useCreateProductMutation } from "../../../redux/features/product";
 import { useListCategoriesQuery } from "../../../redux/features/category";
 import { useListBrandsQuery } from "../../../redux/features/brand";
 import { getFromLocalstorage } from "../../../utils/localstorage.utils";
@@ -35,6 +35,7 @@ const initialForm = {
   brand_id: "",
   tags: "",
   description: "",
+  specification: "",
  // slug: "",
   sku: "",
   barcode: "",
@@ -44,6 +45,7 @@ const initialForm = {
   photosPreview: null,
   video_link: "",
   unit_price: "",
+  discounted_price: "",
   purchase_price: "",
   current_stock: "",
   unit: "",
@@ -65,7 +67,12 @@ const initialForm = {
   variant_product: 0,
   approved: 1,
   stock_visibility_state: 1,
+  retail: 1,
+  wholesale: 0,
+  warranty: "no_warranty",
 };
+
+const DEFAULT_UNITS = ["pcs", "kg", "g", "dozen", "set", "box", "meter", "liter"];
 
 const VendorProductCreate = () => {
   const navigate = useNavigate();
@@ -73,6 +80,8 @@ const VendorProductCreate = () => {
   const [formData, setFormData] = useState(initialForm);
   const [mediaTarget, setMediaTarget] = useState(null);
   const [mediaOpen, setMediaOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [unitOptions, setUnitOptions] = useState(DEFAULT_UNITS);
   const [createdProductId, setCreatedProductId] = useState(null);
   const [selectedAttrId, setSelectedAttrId] = useState(null);
   const { data: attrData } = useGetAttributesQuery();
@@ -110,6 +119,7 @@ const VendorProductCreate = () => {
   };
 
   const [createProduct, { isLoading: creating }] = useCreateProductMutation();
+  const [addProductImage] = useAddProductImageMutation();
   const { data: catData } = useListCategoriesQuery(1);
   const { data: brandData } = useListBrandsQuery(1);
   const userId = getFromLocalstorage("userId");
@@ -141,6 +151,18 @@ const VendorProductCreate = () => {
     }
   };
 
+  const handleGallerySelect = (files) => {
+    setGalleryImages((previous) => {
+      const existingIds = new Set(previous.map((file) => file.id));
+      return [...previous, ...files.filter((file) => !existingIds.has(file.id))];
+    });
+  };
+
+  const handleAddUnit = (unit) => {
+    setUnitOptions((previous) => previous.includes(unit) ? previous : [...previous, unit]);
+    setFormData((previous) => ({ ...previous, unit }));
+  };
+
   const goNext = () => {
     if (currentTabIndex < tabs.length - 1) setActiveTab(tabs[currentTabIndex + 1].id);
   };
@@ -151,7 +173,15 @@ const VendorProductCreate = () => {
   const handleSubmit = async () => {
     if (!formData.name.trim()) return toast.error("পণ্যের নাম দিন");
     if (!formData.category_id) return toast.error("ক্যাটাগরি নির্বাচন করুন");
+    if (!String(formData.description || "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim()) {
+      return toast.error("পণ্যের বিবরণ দিন");
+    }
+    if (formData.purchase_price === "") return toast.error("ক্রয় মূল্য দিন");
     if (!formData.unit_price) return toast.error("বিক্রয় মূল্য দিন");
+    if (formData.weight === "") return toast.error("পণ্যের ওজন দিন");
+    if (formData.discounted_price && Number(formData.discounted_price) > Number(formData.unit_price)) {
+      return toast.error("Discounted price regular price-এর চেয়ে বেশি হতে পারবে না");
+    }
 
         const vendorId = vendorIdData?.data?.vendor_id;
     const payload = new FormData();
@@ -167,13 +197,20 @@ const VendorProductCreate = () => {
     payload.append("video_link", formData.video_link);
     payload.append("tags", formData.tags);
     payload.append("description", formData.description);
+    payload.append("specification", formData.specification);
     payload.append("unit_price", formData.unit_price);
     payload.append("purchase_price", formData.purchase_price || "");
-    payload.append("current_stock", formData.current_stock || "2");
+    payload.append("current_stock", formData.current_stock === "" ? "2" : formData.current_stock);
     payload.append("unit", formData.unit);
     payload.append("weight", formData.weight);
-    payload.append("discount", formData.discount);
-    payload.append("discount_type", formData.discount_type);
+    const regularPrice = Number(formData.unit_price || 0);
+    const discountedPrice = Number(formData.discounted_price || 0);
+    const effectiveDiscount = formData.discounted_price
+      ? Math.max(0, regularPrice - discountedPrice)
+      : Number(formData.discount || 0);
+    payload.append("discount", effectiveDiscount);
+    payload.append("discount_type", formData.discounted_price ? "flat" : formData.discount_type);
+    if (formData.discounted_price) payload.append("discounted_price", formData.discounted_price);
     payload.append("discount_start_date", formData.discount_start_date);
     payload.append("discount_end_date", formData.discount_end_date);
     payload.append("tax", formData.tax);
@@ -189,6 +226,10 @@ const VendorProductCreate = () => {
     payload.append("variant_product", formData.variant_product);
     payload.append("approved", formData.approved);
     payload.append("stock_visibility_state", formData.stock_visibility_state);
+    // The current API represents wholesale availability with this boolean;
+    // retail remains the default product selling mode.
+    payload.append("wholesale_product", formData.wholesale);
+    payload.append("warranty", formData.warranty);
    // payload.append("slug", formData.slug);
     payload.append("sku", formData.sku);
     payload.append("barcode", formData.barcode);
@@ -197,6 +238,13 @@ const VendorProductCreate = () => {
       const res = await createProduct(payload).unwrap();
       toast.success("পণ্য তৈরি হয়েছে!");
       if (res?.data?.id) {
+        if (galleryImages.length) {
+          try {
+            await Promise.all(galleryImages.map((image) => addProductImage({ id: res.data.id, image: image.id }).unwrap()));
+          } catch (galleryError) {
+            toast.error(galleryError?.data?.message || "পণ্য তৈরি হয়েছে, তবে কিছু গ্যালারি ছবি যোগ করা যায়নি।");
+          }
+        }
         setCreatedProductId(res.data.id);
         setActiveTab("productAttribute");
       } else {
@@ -265,6 +313,8 @@ const VendorProductCreate = () => {
               handleChange={handleChange}
               categories={categories}
               brands={brands}
+              unitOptions={unitOptions}
+              onAddUnit={handleAddUnit}
               inputClass={inputClass}
               labelClass={labelClass}
             />
@@ -276,6 +326,8 @@ const VendorProductCreate = () => {
               setFormData={setFormData}
               openMedia={openMedia}
               handleChange={handleChange}
+              galleryImages={galleryImages}
+              setGalleryImages={setGalleryImages}
               inputClass={inputClass}
               labelClass={labelClass}
             />
@@ -352,6 +404,8 @@ const VendorProductCreate = () => {
         open={mediaOpen}
         onClose={() => setMediaOpen(false)}
         onSelect={handleMediaSelect}
+        multiple={mediaTarget === "gallery"}
+        onSelectMultiple={handleGallerySelect}
         useUserUploads
         userId={userId}
       />

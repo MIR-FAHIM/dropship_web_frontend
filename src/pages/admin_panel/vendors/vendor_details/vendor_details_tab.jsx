@@ -1,16 +1,20 @@
 import React, { useState } from "react";
 import { useParams } from "react-router-dom";
-import { Store, Package, Truck } from "lucide-react";
+import { Store, Package, Truck, FileCheck, ClipboardList } from "lucide-react";
 import VendorInfo from "./vendor_info";
 import Products from "./products";
 import CarryBeeInfo from "./carrybee_info";
 import CarryBeeStore from "./carrybee_store";
+import VendorKyc from "./VendorKyc";
+import VendorOrders from "./VendorOrders";
 
 const TABS = [
   { key: "info",     label: "Vendor Info",    icon: Store },
   { key: "products", label: "Products",        icon: Package },
   { key: "carrybee", label: "CarryBee Info",   icon: Truck },
   { key: "carrybee_store", label: "CarryBee Store",   icon: Truck },
+  { key: "kyc", label: "KYC", icon: FileCheck },
+  { key: "orders", label: "Orders", icon: ClipboardList },
 ];
 
 const VendorDetailsTab = () => {
@@ -42,6 +46,8 @@ const VendorDetailsTab = () => {
       {activeTab === "products" && <Products       vendorId={vendorId} />}
       {activeTab === "carrybee" && <CarryBeeInfo   vendorId={vendorId} />}
       {activeTab === "carrybee_store" && <CarryBeeStore vendorId={vendorId} />}
+      {activeTab === "kyc" && <VendorKyc vendorId={vendorId} />}
+      {activeTab === "orders" && <VendorOrders vendorId={vendorId} />}
     </div>
   );
 };

@@ -18,6 +18,7 @@ import OrderCompletionModal from "./OrderCompletionModal";
 import DropshipperPayoutModal from "./DropshipperPayoutModal";
 import { ClearFilterChip, DropshipperFilter, OrderDateFilter, describeDateRange } from "./OrderListFilters";
 import DropshipperLink from "../../../components/shared/DropshipperLink";
+import VerifiedBadge from "../../../components/shared/VerifiedBadge";
 import PaymentProgressCell, { PAYMENT_STAGE_FILTERS } from "./PaymentProgressCell";
 import InvoiceFlags from "../../../components/shared/InvoiceFlags";
 import DownloadOrdersSheetButton from "./DownloadOrdersSheetButton";
@@ -343,7 +344,7 @@ const CANCELLED_ORDERS_PATH = "/admin-panel/orders/cancelled";
 // no status tabs, no payment filter and no bulk invoice / payout actions.
 const PER_PAGE_OPTIONS = [20, 50, 100];
 
-const AdminOrders = ({ cancelledOnly = false }) => {
+const AdminOrders = ({ cancelledOnly = false, vendorId: fixedVendorId = null, embedded = false }) => {
   const showSelection = !cancelledOnly;
 
   // Page, page size and filters live in the URL (?page=3&per_page=50&status=6...),
@@ -367,7 +368,7 @@ const AdminOrders = ({ cancelledOnly = false }) => {
   const perPage = PER_PAGE_OPTIONS.includes(Number(urlParam("per_page"))) ? Number(urlParam("per_page")) : 20;
   const activeTab = urlParam("status") ? Number(urlParam("status")) : "all";
   const paymentFilter = urlParam("payment_stage", "all");
-  const selectedVendorId = urlParam("vendor_id");
+  const selectedVendorId = fixedVendorId || urlParam("vendor_id");
   const dateFrom = urlParam("date_from");
   const dateTo = urlParam("date_to");
   const urlSearch = urlParam("q");
@@ -415,7 +416,10 @@ const AdminOrders = ({ cancelledOnly = false }) => {
   // Selected vendor object
   const selectedVendor = useMemo(() => {
     if (!selectedVendorId) return null;
-    return vendors.find((v) => String(v.id) === String(selectedVendorId)) || null;
+    return vendors.find((v) => String(v.id) === String(selectedVendorId)) || {
+      id: Number(selectedVendorId) || selectedVendorId,
+      shop_name: `Vendor #${selectedVendorId}`,
+    };
   }, [vendors, selectedVendorId]);
 
   // Filter vendors based on search input inside the dropdown
@@ -630,19 +634,21 @@ const AdminOrders = ({ cancelledOnly = false }) => {
   };
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className={embedded ? "space-y-6" : "space-y-6 p-4 sm:p-6"}>
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-gray-800">
-            {cancelledOnly ? "বাতিল অর্ডার (Cancelled Orders)" : "অর্ডার"}
+            {cancelledOnly ? "বাতিল অর্ডার (Cancelled Orders)" : fixedVendorId ? "ভেন্ডরের অর্ডার" : "অর্ডার"}
           </h1>
           {cancelledOnly && pagination?.total != null && (
             <p className="mt-0.5 text-xs text-gray-500">মোট {pagination.total}টি বাতিল অর্ডার</p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          {/* Searchable Vendor Filter */}
+          {/* The vendor is pinned when this list is embedded in vendor details. */}
+          {!fixedVendorId && (
+          /* Searchable Vendor Filter */
           <div className="relative flex-1 sm:flex-none" ref={vendorDropdownRef}>
             <button
               type="button"
@@ -772,6 +778,7 @@ const AdminOrders = ({ cancelledOnly = false }) => {
               </div>
             )}
           </div>
+          )}
 
           <DropshipperFilter selected={selectedDropshipper} onSelect={handleSelectDropshipper} />
 
@@ -842,14 +849,14 @@ const AdminOrders = ({ cancelledOnly = false }) => {
               {selectedVendor.owner_name ? ` • মালিক: ${selectedVendor.owner_name}` : ""}
             </span>
           </div>
-          <button
+          {!fixedVendorId && <button
             type="button"
             onClick={() => handleSelectVendor("")}
             className="flex items-center gap-1 font-semibold text-red-600 hover:text-red-800 underline ml-auto shrink-0"
           >
             <X className="w-3.5 h-3.5" />
             ফিল্টার রিসেট
-          </button>
+          </button>}
         </div>
       )}
 
@@ -941,7 +948,7 @@ const AdminOrders = ({ cancelledOnly = false }) => {
                 ? `"${selectedVendor.shop_name || 'এই ভেন্ডর'}"-এর কোনো অর্ডার পাওয়া যায়নি।`
                 : "কোনো অর্ডার পাওয়া যায়নি।"}
             </p>
-            {selectedVendor && (
+            {selectedVendor && !fixedVendorId && (
               <button
                 type="button"
                 onClick={() => handleSelectVendor("")}
@@ -969,6 +976,7 @@ const AdminOrders = ({ cancelledOnly = false }) => {
                       />
                     </th>
                     )}
+                    <th className="text-left py-3 px-3 font-semibold whitespace-nowrap">ID</th>
                     <th className="text-left py-3 px-4 font-semibold">
                       অর্ডার নম্বর
                     </th>
@@ -1010,6 +1018,16 @@ const AdminOrders = ({ cancelledOnly = false }) => {
                         />
                       </td>
                       )}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/admin-panel/orders/${order.id}`)}
+                          className="font-mono font-bold text-teal-700 hover:underline"
+                          title="Open order"
+                        >
+                          #{order.id}
+                        </button>
+                      </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-1.5">
                           <span className="font-medium text-gray-800">
@@ -1038,7 +1056,7 @@ const AdminOrders = ({ cancelledOnly = false }) => {
                             <DropshipperCompletedOrderCount completedCount={order.user.completed_order_count} />
                             <div>
                               <p className="font-medium text-gray-700 text-xs">
-                                <DropshipperLink id={order.user.id || order.user_id}>{order.user.name}</DropshipperLink>
+                                <DropshipperLink id={order.user.id || order.user_id}>{order.user.name}</DropshipperLink>{" "}<VerifiedBadge verified={order.user.is_verified} compact className="ml-0.5 align-[-2px]" />
                               </p>
                               <p className="text-[11px] text-gray-400">
                                 {renderDropshipperPhone(order.user.phone)}
@@ -1186,6 +1204,7 @@ const AdminOrders = ({ cancelledOnly = false }) => {
                       )}
                       <div>
                         <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-sm font-bold text-teal-700">#{order.id}</span>
                           <p className="font-semibold text-gray-800 text-sm">
                             {order.order_number}
                           </p>
@@ -1232,7 +1251,7 @@ const AdminOrders = ({ cancelledOnly = false }) => {
                     <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 border border-gray-100">
                       <DropshipperCompletedOrderCount completedCount={order.user.completed_order_count} />
                       <span className="text-xs text-gray-600">
-                        <DropshipperLink id={order.user.id || order.user_id} className="font-medium">{order.user.name}</DropshipperLink> &middot; {renderDropshipperPhone(order.user.phone)}
+                        <DropshipperLink id={order.user.id || order.user_id} className="font-medium">{order.user.name}</DropshipperLink>{" "}<VerifiedBadge verified={order.user.is_verified} compact className="align-[-2px]" /> &middot; {renderDropshipperPhone(order.user.phone)}
                       </span>
                     </div>
                   )}

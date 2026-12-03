@@ -12,6 +12,33 @@ const settingItems = [
 const ShippingTab = ({ formData, handleChange }) => (
   <div className="space-y-6">
     <div>
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-blue-600">Warranty</p>
+      <div className="flex flex-wrap gap-5">
+        {[{ value: "no_warranty", label: "No Warranty" }, { value: "seller_warranty", label: "Seller Warranty" }].map((option) => (
+          <label key={option.value} className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+            <input type="radio" name="warranty" value={option.value} checked={formData.warranty === option.value} onChange={handleChange} className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500" />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-4">শিপিং</p>
+      <div className="mb-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700">শিপিং ধরন</label>
+          <select name="shipping_type" value={formData.shipping_type} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">নির্বাচন করুন</option>
+            <option value="free">ফ্রি</option>
+            <option value="flat_rate">ফ্ল্যাট রেট</option>
+          </select>
+        </div>
+        <div>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700">শিপিং চার্জ (৳)</label>
+          <input type="number" min="0" step="0.01" name="shipping_cost" value={formData.shipping_cost} onChange={handleChange} placeholder="0" className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
       <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-4">সেটিংস</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {settingItems.map((item) => (

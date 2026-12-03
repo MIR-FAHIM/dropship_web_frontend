@@ -41,12 +41,14 @@ import EcommerceWebsitePage from "../pages/reseller_panel/partner_store/Ecommerc
 import MarketerPartnership from "../pages/reseller_panel/partnership/MarketerPartnership";
 import ChangePassword from "../pages/reseller_panel/change_password/ChangePassword";
 import PassiveIncomePage from "../pages/home_page/PassiveIncomePage";
+import LearningVideo from "../pages/reseller_panel/learning_video/LearningVideo";
 
 export const pagePaths = [
   { path: "ecommerce-website",      element: <EcommerceWebsitePage /> },
   { path: "my-website",             element: <MyWebsitePage /> },
   { path: "dashboard-new",          element: <Overview /> },
   { path: "dashboard",              element: <Overview /> },
+  { path: "learning-video",         element: <LearningVideo /> },
   { path: "saleandprofit",          element: <SalesAndProfit /> },
   { path: "favproducts",            element: <FavProducts /> },
   { path: "order",                  element: <Order /> },
