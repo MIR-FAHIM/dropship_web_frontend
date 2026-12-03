@@ -259,6 +259,7 @@ const Overview = () => {
     { icon: "📘", text: "আপনার Facebook পেজ ResellerBrain-এর সাথে কানেক্ট করুন — এক ক্লিকে একাধিক পেজে পণ্যের পোস্ট দিন।", to: "/app/facebook-pages", cta: "পেজ কানেক্ট করুন" },
     { icon: "🔗", text: "আপনার নিজের ই-কমার্স সাইট ResellerBrain-এর সাথে কানেক্ট করুন — স্টক ও অর্ডার অটোমেটিক চলবে।", to: "/app/my-website", cta: "সাইট কানেক্ট করুন" },
     { icon: "🛍️", text: "ResellerBrain-এর পণ্যসহ সম্পূর্ণ রেডিমেড ই-কমার্স ওয়েবসাইট নিন — নিজের দাম বসিয়ে বিক্রি করুন।", to: "/app/ecommerce-website", cta: "বিস্তারিত দেখুন" },
+    { icon: "📦", text: "আপনার পছন্দের কোনো পণ্য নিয়ে কাজ করতে চাইলে ResellerBrain-এ প্রোডাক্ট সোর্সিং রিকোয়েস্ট করুন — আমরা দ্রুত আপনার জন্য পণ্যটি সোর্স করে দেব।", to: "/app/sourcing-request", cta: "রিকোয়েস্ট করুন" },
   ];
   const scrollToJourney = () => {
     document.getElementById("reseller-journey")?.scrollIntoView({ behavior: "smooth", block: "start" });
