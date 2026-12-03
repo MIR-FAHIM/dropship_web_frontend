@@ -16,6 +16,7 @@ const tabs = [
   { to: workspacePath, end: true, icon: "📊", en: "Overview", bn: "ওভারভিউ" },
   { to: `${workspacePath}/what-to-do`, icon: "🚀", en: "What To Do", bn: "করণীয়" },
   { to: `${workspacePath}/clients`, icon: "👥", en: "My Clients", bn: "আমার ক্লায়েন্ট" },
+  { to: `${workspacePath}/freelance`, icon: "💼", en: "Freelance", bn: "ফ্রিল্যান্স" },
   { to: `${workspacePath}/invitations`, icon: "✉️", en: "Referrals", bn: "রেফারেল" },
   { to: `${workspacePath}/earnings`, icon: "💸", en: "Earnings", bn: "আয়" },
   { to: `${workspacePath}/pitch`, icon: "🧮", en: "Client Pitch Calculator", bn: "পিচ ক্যালকুলেটর" },

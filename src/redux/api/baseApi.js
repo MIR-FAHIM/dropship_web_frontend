@@ -164,6 +164,7 @@ const baseApi = createApi({
     "MarketerPitch",
     "WinningProducts",
     "PartnerProfile",
+    "Freelance",
   ],
   endpoints: () => ({}),
 });

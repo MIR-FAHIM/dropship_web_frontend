@@ -1,0 +1,208 @@
+import { useEffect, useState } from "react";
+import PropTypes from "prop-types";
+import { BriefcaseBusiness, ExternalLink, Loader2, Search } from "lucide-react";
+import { toast } from "sonner";
+import {
+  useAdminHireActionMutation, useGetAdminFreelancersQuery, useGetAdminHireQuery, useGetAdminHiresQuery, useVerifyFreelancerMutation,
+} from "../../../redux/features/freelance";
+import HireThread from "../../../components/freelance/HireThread";
+import { Avatar, Stars, StatusPill, Verified, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
+
+/**
+ * Admin → Freelance marketplace.
+ *  Jobs: every hire between a dropshipper and a freelancer, with quiet-job flags (no update for 3+ days),
+ *        the full update thread, admin notes and cancel.
+ *  Freelancers: partners who want to be listed; verify / unverify them.
+ * Phase 1 = connect + monitor: payment is outside ResellerBrain.
+ */
+const HIRE_FILTERS = [["open", "Open"], ["quiet", "No update 3+ days"], ["requested", "Waiting reply"], ["active", "In progress"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["declined", "Declined"], ["all", "All"]];
+
+function useDebounced(value) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setV(value.trim()), 400);
+    return () => window.clearTimeout(id);
+  }, [value]);
+  return v;
+}
+
+function JobPanel({ id, onBack }) {
+  const { data, isLoading } = useGetAdminHireQuery(id, { pollingInterval: 30000 });
+  const [act, { isLoading: busy }] = useAdminHireActionMutation();
+  const hire = data?.data;
+  const run = async (action, body, done) => {
+    try {
+      await act({ id, action, ...body }).unwrap();
+      if (done) toast.success(done);
+    } catch (err) {
+      toast.error(err?.data?.message || "Could not save.");
+      throw err;
+    }
+  };
+  if (isLoading || !hire) return <p className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>;
+  return (
+    <div className="space-y-3">
+      <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← All jobs</button>
+      <HireThread hire={hire} viewer="admin" lang="en" canPost posting={busy} onPost={(b) => run("updates", b, "Note posted. Both sides were notified.")}
+        actions={(hire.status === "requested" || hire.status === "active") ? (
+          <button type="button" disabled={busy}
+            onClick={() => { const r = window.prompt("Reason for cancelling (both sides will see it):"); if (r?.trim()) run("cancel", { reason: r }, "Job cancelled.").catch(() => {}); }}
+            className="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Cancel job</button>
+        ) : null} />
+    </div>
+  );
+}
+JobPanel.propTypes = { id: PropTypes.number.isRequired, onBack: PropTypes.func.isRequired };
+
+function JobsTab() {
+  const [status, setStatus] = useState("open");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [openId, setOpenId] = useState(null);
+  const query = useDebounced(search);
+  const { data, isLoading, isFetching, isError } = useGetAdminHiresQuery({ status, search: query || undefined, page, per_page: 20 }, { pollingInterval: 60000 });
+  const rows = data?.data?.hires?.data || [];
+  const last = data?.data?.hires?.last_page || 1;
+  const c = data?.data?.counts || {};
+
+  if (openId) return <JobPanel id={openId} onBack={() => setOpenId(null)} />;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {[["Waiting reply", c.requested, "text-amber-700"], ["In progress", c.active, "text-sky-700"], ["No update 3+ days", c.quiet, "text-red-600"], ["Completed", c.completed, "text-emerald-700"], ["Avg rating", c.avg_rating ? `${c.avg_rating}★` : "—", "text-gray-900"]].map(([l, v, cls]) => (
+          <div key={l} className="rounded-xl border border-gray-200 bg-white p-3">
+            <p className="text-xs text-gray-600">{l}</p>
+            <p className={`mt-0.5 text-xl font-extrabold tabular-nums ${cls}`}>{v ?? 0}</p>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {HIRE_FILTERS.map(([v, l]) => (
+          <button key={v} type="button" onClick={() => { setStatus(v); setPage(1); }}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${status === v ? "border-teal-600 bg-teal-600 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>
+            {l}{v === "quiet" && c.quiet ? ` (${c.quiet})` : ""}
+          </button>
+        ))}
+        <div className="relative ml-auto w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Job, dropshipper or freelancer" className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm" />
+        </div>
+      </div>
+      <div className={`overflow-x-auto rounded-xl border border-gray-200 bg-white ${isFetching ? "opacity-70" : ""}`}>
+        {isLoading ? <p className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
+          : isError ? <p className="py-12 text-center text-sm text-red-600">Could not load jobs.</p>
+            : rows.length === 0 ? <p className="py-12 text-center text-sm text-gray-500">No jobs here.</p> : (
+              <table className="w-full min-w-[820px] text-left text-sm">
+                <thead className="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
+                  <tr><th className="px-4 py-2">Job</th><th className="px-4 py-2">Dropshipper</th><th className="px-4 py-2">Freelancer</th><th className="px-4 py-2">Status</th><th className="px-4 py-2">Last update</th><th className="px-4 py-2" /></tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {rows.map((h) => (
+                    <tr key={h.id} className={h.is_quiet ? "bg-red-50/60" : ""}>
+                      <td className="px-4 py-2.5"><span className="font-semibold text-gray-900">{h.title}</span><span className="block text-[11px] text-gray-500">{skillLabel(h.skill)} · #{h.id} · {fmtDateTime(h.created_at)}</span></td>
+                      <td className="px-4 py-2.5 text-xs">{h.dropshipper?.business_name || h.dropshipper?.name}<span className="block text-gray-500">{h.dropshipper?.phone}</span></td>
+                      <td className="px-4 py-2.5 text-xs">{h.freelancer?.business_name || h.freelancer?.name}<span className="block text-gray-500">{h.freelancer?.phone}</span></td>
+                      <td className="px-4 py-2.5"><StatusPill status={h.status} />{h.is_quiet && <span className="mt-1 block text-[11px] font-bold text-red-700">No update 3+ days</span>}{h.rating && <span className="mt-1 block text-[11px]">⭐ {h.rating}/5</span>}</td>
+                      <td className="px-4 py-2.5 text-xs text-gray-600">{fmtDateTime(h.last_update_at)}<span className="block text-gray-400">💬 {h.updates_count}</span></td>
+                      <td className="px-4 py-2.5 text-right"><button type="button" onClick={() => setOpenId(h.id)} className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">Open</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+      </div>
+      {last > 1 && (
+        <div className="flex items-center justify-end gap-2 text-xs">
+          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-40">Previous</button>
+          <span>Page {page} / {last}</span>
+          <button type="button" disabled={page >= last} onClick={() => setPage(page + 1)} className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-40">Next</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FreelancersTab() {
+  const [status, setStatus] = useState("waiting");
+  const [search, setSearch] = useState("");
+  const query = useDebounced(search);
+  const { data, isLoading, isFetching, isError } = useGetAdminFreelancersQuery({ status, search: query || undefined });
+  const [verify, { isLoading: saving }] = useVerifyFreelancerMutation();
+  const rows = data?.data?.freelancers?.data || [];
+
+  const toggle = async (f) => {
+    if (f.verified && !window.confirm(`Remove ${f.business_name || f.name} from the marketplace?`)) return;
+    try {
+      await verify({ id: f.id, verified: !f.verified }).unwrap();
+      toast.success(f.verified ? "Verification removed." : "Verified — now visible to dropshippers.");
+    } catch (err) {
+      toast.error(err?.data?.message || "Could not save.");
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {[["waiting", `Waiting for verification${data?.data?.waiting ? ` (${data.data.waiting})` : ""}`], ["verified", "Verified"], ["all", "All"]].map(([v, l]) => (
+          <button key={v} type="button" onClick={() => setStatus(v)} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${status === v ? "border-teal-600 bg-teal-600 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>{l}</button>
+        ))}
+        <div className="relative ml-auto w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or phone" className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm" />
+        </div>
+      </div>
+      <p className="text-xs text-gray-500">Partners appear here after they fill their freelance listing in the Partner Portal. Check their profile, portfolio and past results before verifying.</p>
+      {isLoading ? <p className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
+        : isError ? <p className="py-12 text-center text-sm text-red-600">Could not load freelancers.</p>
+          : rows.length === 0 ? <p className="rounded-xl border border-gray-200 bg-white py-12 text-center text-sm text-gray-500">No freelancers here.</p> : (
+            <div className={`grid grid-cols-1 gap-3 lg:grid-cols-2 ${isFetching ? "opacity-70" : ""}`}>
+              {rows.map((f) => (
+                <article key={f.id} className="rounded-xl border border-gray-200 bg-white p-4">
+                  <div className="flex items-start gap-3">
+                    <Avatar src={f.avatar} name={f.business_name || f.name} />
+                    <div className="min-w-0 flex-1">
+                      <h2 className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-gray-900">{f.business_name || f.name}{f.verified && <Verified />}
+                        {!f.freelance_listed && <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600">Hidden by partner</span>}
+                        {f.banned ? <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] text-rose-700">Account inactive</span> : null}
+                      </h2>
+                      <p className="text-xs text-gray-600">{f.headline}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-gray-600"><Stars value={f.stats?.avg_rating} count={f.stats?.reviews} /><span>✅ {f.stats?.completed} done · {f.stats?.active} active</span>{f.level && <span>Level: {f.level}</span>}</p>
+                    </div>
+                    <button type="button" disabled={saving} onClick={() => toggle(f)}
+                      className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold ${f.verified ? "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50" : "bg-teal-600 text-white hover:bg-teal-700"}`}>
+                      {f.verified ? "Unverify" : "Verify"}
+                    </button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1">{(f.skills || []).map((k) => <span key={k} className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-700">{skillLabel(k)}</span>)}</div>
+                  <p className="mt-2 line-clamp-3 text-xs text-gray-700">{f.bio}</p>
+                  <div className="mt-2 flex flex-wrap gap-3 text-[11px]">
+                    {f.portfolio_url && <a href={f.portfolio_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline"><ExternalLink className="h-3 w-3" />Portfolio</a>}
+                    {f.facebook_page && <a href={f.facebook_page} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline"><ExternalLink className="h-3 w-3" />Facebook</a>}
+                    {(f.ad_spend_usd > 0 || f.campaigns_run > 0) && <span className="text-gray-600">Ad spend ${Number(f.ad_spend_usd || 0).toLocaleString()} · {f.campaigns_run} campaigns</span>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+    </div>
+  );
+}
+
+export default function AdminFreelance() {
+  const [tab, setTab] = useState("jobs");
+  return (
+    <div className="space-y-5 p-4 sm:p-6">
+      <div>
+        <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900"><BriefcaseBusiness className="h-5 w-5 text-teal-600" /> Freelance marketplace</h1>
+        <p className="mt-1 text-xs text-gray-600">Dropshippers hire verified partners (ad marketers, designers, video editors, page managers, writers). Phase 1: they pay each other directly; ResellerBrain verifies freelancers and monitors every job.</p>
+      </div>
+      <div role="tablist" className="flex gap-1 border-b border-gray-200">
+        {[["jobs", "Jobs"], ["freelancers", "Freelancers"]].map(([v, l]) => (
+          <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === v ? "border-teal-600 text-teal-700" : "border-transparent text-gray-600 hover:text-gray-900"}`}>{l}</button>
+        ))}
+      </div>
+      {tab === "jobs" ? <JobsTab /> : <FreelancersTab />}
+    </div>
+  );
+}

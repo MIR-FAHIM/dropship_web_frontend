@@ -185,6 +185,12 @@ const adminMenuLinks = [
         icon: <Megaphone className="w-4 h-4" />,
       },
       {
+        // Freelance marketplace: verify freelancers, monitor dropshipper ↔ freelancer jobs
+        path: "/admin-panel/freelance",
+        label: "Freelance Marketplace",
+        icon: <Megaphone className="w-4 h-4" />,
+      },
+      {
         // Partner Portal F6: products marketers pitch, with hook / angle / comparison photos
         path: "/admin-panel/winning-products",
         label: "Winning Products",

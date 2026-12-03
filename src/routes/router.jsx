@@ -54,6 +54,10 @@ import AdminLeadManager from "../pages/admin_panel/leads/manage/AdminLeadManager
 import AdminNursing from "../pages/admin_panel/nursing/AdminNursing";
 import TakeCarePage from "../pages/reseller_panel/take_care/TakeCarePage";
 import DropshipperSourcing from "../pages/reseller_panel/sourcing/DropshipperSourcing";
+import HireExperts from "../pages/reseller_panel/freelance/HireExperts";
+import MyHires from "../pages/reseller_panel/freelance/MyHires";
+import AdminFreelance from "../pages/admin_panel/freelance/AdminFreelance";
+import MarketerFreelance from "../pages/marketer_panel/freelance/MarketerFreelance";
 import AdminProducts from "../pages/admin_panel/products/AdminProducts";
 import AdminOrders from "../pages/admin_panel/orders/AdminOrders";
 import AdminVendors from "../pages/admin_panel/vendors/AdminVendors";
@@ -244,6 +248,8 @@ export const router = createBrowserRouter([
       { path: "leads/ecommerce", element: <AdminEcommerceLeads /> },
       // Connect a client's own domain to the central storefront (guide + connected list)
       { path: "ecommerce-domains", element: <AdminEcommerceDomains /> },
+      // Freelance marketplace: verify freelancers, monitor jobs
+      { path: "freelance", element: <AdminFreelance /> },
       { path: "leads/manage", element: <AdminLeadManager /> },
       { path: "nursing", element: <AdminNursing /> },
       { path: "products", element: <AdminProducts /> },
@@ -317,6 +323,7 @@ export const router = createBrowserRouter([
       { path: "invitations", element: <MarketerInvitations /> },
       { path: "earnings", element: <MarketerEarnings /> },
       { path: "sourcing", element: <MarketerSourcing /> },
+      { path: "freelance", element: <MarketerFreelance /> },
       { path: "pitch", element: <MarketerPitchCalculator /> },
       { path: "winning", element: <MarketerWinningProducts /> },
       { path: "tours", element: <MarketerTours /> },
@@ -348,6 +355,9 @@ export const router = createBrowserRouter([
       { path: "take-care", element: <TakeCarePage /> },
       // Ask the sourcing team for a product + wholesale price (same flow as the marketer panel)
       { path: "sourcing-request", element: <DropshipperSourcing /> },
+      // Freelance marketplace: hire verified partners, follow the jobs
+      { path: "hire-experts", element: <HireExperts /> },
+      { path: "my-hires", element: <MyHires /> },
     ]),
   },
   {

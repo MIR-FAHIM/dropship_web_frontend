@@ -1,0 +1,117 @@
+import { useState } from "react";
+import PropTypes from "prop-types";
+import { ExternalLink, Loader2, Lock, Phone, Send } from "lucide-react";
+import { toast } from "sonner";
+import { Avatar, StatusPill, Verified, fmtDateTime, makeT, skillLabel } from "./freelanceData";
+
+/**
+ * One freelance job: brief, contacts (unlocked after acceptance), the update thread and a reply box.
+ * Used in the dropshipper panel, the partner panel and the admin panel; `actions` holds role buttons.
+ */
+const ROLE_TAG = {
+  freelancer: ["Freelancer", "ফ্রিল্যান্সার", "bg-teal-100 text-teal-800"],
+  dropshipper: ["Dropshipper", "ড্রপশিপার", "bg-indigo-100 text-indigo-800"],
+  admin: ["ResellerBrain", "ResellerBrain", "bg-amber-100 text-amber-800"],
+};
+
+export default function HireThread({ hire, viewer, lang = "en", onPost, posting = false, canPost = false, actions = null }) {
+  const t = makeT(lang);
+  const [body, setBody] = useState("");
+  const [link, setLink] = useState("");
+  const other = viewer === "dropshipper" ? hire.freelancer : hire.dropshipper;
+  const people = viewer === "admin" ? [hire.dropshipper, hire.freelancer] : [other];
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (body.trim().length < 2) return;
+    try {
+      await onPost({ body: body.trim(), link: link.trim() || undefined });
+      setBody("");
+      setLink("");
+    } catch (err) {
+      toast.error(err?.data?.message || t("Could not post the update.", "আপডেট পাঠানো যায়নি।"));
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-gray-200 bg-white p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-base font-bold text-gray-900">{hire.title}</h3>
+          <StatusPill status={hire.status} lang={lang} />
+          {hire.is_quiet && <span className="rounded bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white">{t("No update for 3+ days", "৩+ দিন কোনো আপডেট নেই")}</span>}
+        </div>
+        <p className="mt-1 text-xs text-gray-600">{skillLabel(hire.skill, lang)} · {t("Sent", "পাঠানো")} {fmtDateTime(hire.created_at)}{hire.budget_note && ` · 💵 ${hire.budget_note}`}</p>
+        <p className="mt-2 whitespace-pre-line rounded-lg bg-gray-50 px-3 py-2 text-[13px] text-gray-800">{hire.brief}</p>
+        {hire.decline_reason && <p className="mt-2 text-xs text-rose-700">{t("Declined", "প্রত্যাখ্যাত")}: {hire.decline_reason}</p>}
+        {hire.cancel_reason && <p className="mt-2 text-xs text-gray-700">{t("Cancelled by", "বাতিল করেছে")} {hire.cancelled_by}: {hire.cancel_reason}</p>}
+        {hire.rating && <p className="mt-2 text-xs text-gray-700">⭐ {hire.rating}/5{hire.review && ` — “${hire.review}”`}</p>}
+
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {people.filter(Boolean).map((p) => (
+            <div key={p.id} className="flex items-center gap-3 rounded-lg border border-gray-100 p-2.5">
+              <Avatar src={p.avatar} name={p.business_name || p.name} size="h-9 w-9" />
+              <div className="min-w-0 text-xs">
+                <p className="flex items-center gap-1.5 font-semibold text-gray-900">{p.business_name || p.name}{p.verified && <Verified label={t("Verified", "ভেরিফায়েড")} />}</p>
+                {hire.contact_unlocked ? (
+                  <p className="text-gray-600">
+                    {p.phone && <a href={`tel:${p.phone}`} className="inline-flex items-center gap-1 hover:underline"><Phone className="h-3 w-3" />{p.phone}</a>}
+                    {p.whatsapp && <a href={`https://wa.me/88${String(p.whatsapp).replace(/\D/g, "").replace(/^88/, "")}`} target="_blank" rel="noreferrer" className="ml-2 text-emerald-700 hover:underline">WhatsApp</a>}
+                    {p.email && <span className="block truncate">{p.email}</span>}
+                  </p>
+                ) : (
+                  <p className="inline-flex items-center gap-1 text-gray-500"><Lock className="h-3 w-3" />{t("Contact shows after the request is accepted", "রিকোয়েস্ট গ্রহণ করলে যোগাযোগের তথ্য দেখাবে")}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        {actions && <div className="mt-3 flex flex-wrap gap-2 border-t border-gray-100 pt-3">{actions}</div>}
+      </div>
+
+      <div className="rounded-xl border border-gray-200 bg-white">
+        <h4 className="border-b border-gray-100 px-4 py-2.5 text-sm font-bold text-gray-900">{t("Progress updates", "কাজের আপডেট")} ({hire.updates?.length || 0})</h4>
+        <ol className="max-h-[420px] space-y-3 overflow-y-auto px-4 py-3">
+          {(hire.updates || []).length === 0 && <li className="py-4 text-center text-xs text-gray-500">{t("No updates yet.", "এখনো কোনো আপডেট নেই।")}</li>}
+          {(hire.updates || []).map((u) => {
+            const [en, bn, cls] = ROLE_TAG[u.author_role] || ROLE_TAG.admin;
+            return (
+              <li key={u.id} className="rounded-lg border border-gray-100 p-3">
+                <p className="flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
+                  <span className={`rounded px-1.5 py-0.5 font-bold ${cls}`}>{lang === "bn" ? bn : en}</span>
+                  <span className="font-semibold text-gray-700">{u.author}</span>{fmtDateTime(u.created_at)}
+                </p>
+                <p className="mt-1 whitespace-pre-line text-[13px] text-gray-800">{u.body}</p>
+                {u.link && <a href={u.link} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"><ExternalLink className="h-3 w-3" />{u.link}</a>}
+              </li>
+            );
+          })}
+        </ol>
+        {canPost && (
+          <form onSubmit={submit} className="space-y-2 border-t border-gray-100 px-4 py-3">
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} maxLength={3000} required
+              placeholder={viewer === "freelancer" ? t("What did you do today? Results, next steps…", "আজ কী করলেন? ফলাফল, পরের কাজ…") : t("Write a message…", "বার্তা লিখুন…")}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder={t("Link (report, drive folder) — optional", "লিংক (রিপোর্ট, ড্রাইভ) — ঐচ্ছিক")}
+                className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+              <button type="submit" disabled={posting || body.trim().length < 2}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50">
+                {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {viewer === "admin" ? t("Post note", "নোট দিন") : t("Send", "পাঠান")}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+HireThread.propTypes = {
+  hire: PropTypes.object.isRequired,
+  viewer: PropTypes.oneOf(["dropshipper", "freelancer", "admin"]).isRequired,
+  lang: PropTypes.string,
+  onPost: PropTypes.func,
+  posting: PropTypes.bool,
+  canPost: PropTypes.bool,
+  actions: PropTypes.node,
+};
