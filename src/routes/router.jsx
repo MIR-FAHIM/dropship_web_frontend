@@ -49,6 +49,7 @@ import AdminDashboard from "../pages/admin_panel/dashboard/AdminDashboard";
 import AdminDocumentation from "../pages/admin_panel/documentation/AdminDocumentation";
 import AdminCashflowReport from "../pages/admin_panel/cashflow/AdminCashflowReport";
 import AdminEcommerceLeads from "../pages/admin_panel/leads/AdminEcommerceLeads";
+import AdminEcommerceDomains from "../pages/admin_panel/leads/AdminEcommerceDomains";
 import AdminLeadManager from "../pages/admin_panel/leads/manage/AdminLeadManager";
 import AdminNursing from "../pages/admin_panel/nursing/AdminNursing";
 import TakeCarePage from "../pages/reseller_panel/take_care/TakeCarePage";
@@ -241,6 +242,8 @@ export const router = createBrowserRouter([
       { path: "documentation", element: <AdminDocumentation /> },
       { path: "cashflow", element: <AdminCashflowReport /> },
       { path: "leads/ecommerce", element: <AdminEcommerceLeads /> },
+      // Connect a client's own domain to the central storefront (guide + connected list)
+      { path: "ecommerce-domains", element: <AdminEcommerceDomains /> },
       { path: "leads/manage", element: <AdminLeadManager /> },
       { path: "nursing", element: <AdminNursing /> },
       { path: "products", element: <AdminProducts /> },

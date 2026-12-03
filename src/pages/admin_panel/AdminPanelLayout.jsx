@@ -357,6 +357,12 @@ const adminMenuLinks = [
         label: "ইকমার্স লিড",
         icon: <Globe className="w-4 h-4" />,
       },
+      {
+        // Client domains connected to the central storefront + how to connect a new one
+        path: "/admin-panel/ecommerce-domains",
+        label: "ইকমার্স ডোমেইন",
+        icon: <Globe className="w-4 h-4" />,
+      },
     ],
   },
   {
