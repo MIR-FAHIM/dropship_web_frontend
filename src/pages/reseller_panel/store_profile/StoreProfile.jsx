@@ -11,6 +11,7 @@ import {
 } from "../../../redux/features/resellerStoreProfile";
 import StoreProductPagesTab from "./StoreProductPagesTab";
 import StoreOrdersTab from "./StoreOrdersTab";
+import PixelSettingsField from "./PixelSettingsField";
 
 const initialForm = {
   shop_name: "",
@@ -20,6 +21,7 @@ const initialForm = {
   address: "",
   details: "",
   facebook_url: "",
+  facebook_pixel_id: "",
   website: "",
   theme: "default",
   status: "active",
@@ -63,6 +65,14 @@ const buildStoreProfileFormData = ({ form, resellerId, selectedLogoFile }) => {
   formData.append("address", form.address || "");
   formData.append("details", form.details || "");
   formData.append("facebook_url", form.facebook_url || "");
+  // Server keeps digits only (spaces/dashes from a copy-paste are removed there).
+  formData.append("facebook_pixel_id", form.facebook_pixel_id || "");
+  // Conversions API token: sent only when a new one is typed (the saved one never comes back).
+  if (form.clear_facebook_capi_token) {
+    formData.append("clear_facebook_capi_token", "1");
+  } else if (String(form.facebook_capi_token || "").trim()) {
+    formData.append("facebook_capi_token", String(form.facebook_capi_token).trim());
+  }
   formData.append("website", form.website || "");
   formData.append("theme", form.theme || "");
   formData.append("status", form.status || "active");
@@ -115,6 +125,7 @@ const StoreProfile = () => {
       address: profile.address || "",
       details: profile.details || "",
       facebook_url: profile.facebook_url || "",
+      facebook_pixel_id: profile.facebook_pixel_id || "",
       website: profile.website || "",
       theme: profile.theme || "default",
       status: profile.status || "active",
@@ -185,6 +196,7 @@ const StoreProfile = () => {
         await addProfile(payload).unwrap();
       }
       setSelectedLogoFile(null);
+      setForm((prev) => ({ ...prev, facebook_capi_token: "", clear_facebook_capi_token: false }));
       toast.success("Store profile saved successfully");
     } catch (err) {
       setApiErrors(getErrorMessages(err));
@@ -312,6 +324,18 @@ const StoreProfile = () => {
                 <label className={labelClass}>Website</label>
                 <input name="website" value={form.website} onChange={handleChange} className={inputClass} />
               </div>
+              <PixelSettingsField
+                value={form.facebook_pixel_id}
+                savedValue={profile?.facebook_pixel_id || ""}
+                tokenValue={form.facebook_capi_token || ""}
+                tokenSaved={Boolean(profile?.facebook_capi_connected)}
+                clearToken={Boolean(form.clear_facebook_capi_token)}
+                onClearToken={(clear) => setForm((prev) => ({ ...prev, facebook_capi_token: "", clear_facebook_capi_token: clear }))}
+                profileId={profile?.id}
+                onChange={handleChange}
+                inputClass={inputClass}
+                labelClass={labelClass}
+              />
               <div>
                 <label className={labelClass}>Theme</label>
                 <select name="theme" value={form.theme} onChange={handleChange} className={inputClass}>

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -21,6 +21,7 @@ import { useAddLandingPageOrderMutation } from "../../redux/features/landingPage
 import { useGetResellerProductPageBySlugQuery } from "../../redux/features/resellerProductPage";
 import { getAdminBasePrice } from "../../utils/pricing.utils";
 import { getFontFamily, getProductPageDesign } from "../../utils/resellerProductPageDesign.utils";
+import { captureAdParams, initPixel, metaBrowserInfo, trackPixel } from "../../utils/metaPixel";
 
 const DELIVERY_INSIDE_DHAKA = 80;
 const DELIVERY_OUTSIDE_DHAKA = 130;
@@ -259,7 +260,44 @@ const ProductPage = () => {
     fontFamily: getFontFamily(design.font_style),
   };
 
+  // Facebook Pixel: the reseller's own Pixel ID from their store settings (published pages only).
+  const pixelId = isPublished ? storeProfile?.facebook_pixel_id : null;
+  const productId = page?.product_id || product?.id;
+  const adParamsRef = useRef({});
+  const pixelViewRef = useRef(null);
+  const checkoutStartedRef = useRef(false);
+
+  useEffect(() => {
+    adParamsRef.current = captureAdParams();
+  }, []);
+
+  useEffect(() => {
+    if (!page?.id || !pixelId || pixelViewRef.current === page.id) return;
+    if (!initPixel(pixelId)) return;
+    pixelViewRef.current = page.id;
+    trackPixel(pixelId, "ViewContent", {
+      content_ids: [String(productId)],
+      content_name: title,
+      content_type: "product",
+      value: salePrice,
+      currency: "BDT",
+    });
+  }, [page?.id, pixelId, productId, title, salePrice]);
+
+  const markCheckoutStarted = () => {
+    if (checkoutStartedRef.current || !pixelId) return;
+    checkoutStartedRef.current = true;
+    trackPixel(pixelId, "InitiateCheckout", {
+      content_ids: [String(productId)],
+      content_type: "product",
+      num_items: orderQuantity,
+      value: orderTotal,
+      currency: "BDT",
+    });
+  };
+
   const scrollToCheckout = () => {
+    markCheckoutStarted();
     checkoutRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -334,12 +372,23 @@ const ProductPage = () => {
       total_amount: orderTotal,
       is_outside_dhaka: Boolean(orderForm.is_outside_dhaka),
       source: "public_product_page",
+      ...adParamsRef.current,
+      // Lets the server send the same Purchase to the reseller's Pixel (Conversions API).
+      ...(pixelId ? metaBrowserInfo() : {}),
     };
 
     try {
       const response = await addOrder(payload).unwrap();
       const order = response?.data?.data || response?.data || response;
       setCreatedOrder(order);
+      // event_id lpo_<id> lets a later server-side (Conversions API) Purchase de-duplicate with this one.
+      trackPixel(pixelId, "Purchase", {
+        content_ids: [String(productId)],
+        content_type: "product",
+        num_items: orderQuantity,
+        value: Number(order?.total_amount ?? orderTotal),
+        currency: "BDT",
+      }, order?.id ? `lpo_${order.id}` : undefined);
       setOrderForm(initialOrderForm);
       toast.success("Order placed successfully");
     } catch (err) {
@@ -567,7 +616,7 @@ const ProductPage = () => {
           <div className="h-2 bg-[#efe6da]" />
 
           <section ref={checkoutRef} className="px-4 py-4">
-            <form onSubmit={submitOrder} className="rounded-2xl border border-[var(--rb-line)] bg-[var(--rb-card)] p-4">
+            <form onSubmit={submitOrder} onFocusCapture={markCheckoutStarted} className="rounded-2xl border border-[var(--rb-line)] bg-[var(--rb-card)] p-4">
               <h2 className="text-lg font-black">Complete Your Order</h2>
               <p className="mb-4 mt-1 text-xs text-[var(--rb-muted)]">Fill in your details. The seller will verify your order.</p>
 

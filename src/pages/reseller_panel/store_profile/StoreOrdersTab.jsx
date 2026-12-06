@@ -117,6 +117,23 @@ const OrderDetailsModal = ({ order, loading, onClose }) => {
                 <p><span className="font-semibold">Tracking:</span> {order.tracking_code || "-"}</p>
                 <p><span className="font-semibold">Status:</span> {order.status || "pending"}</p>
                 <p><span className="font-semibold">Source:</span> {order.source || "-"}</p>
+                {(order.from_facebook_ad || order.utm_source) && (
+                  <p>
+                    <span className="font-semibold">Ad:</span>{" "}
+                    {order.from_facebook_ad ? "Facebook / Instagram ad" : order.utm_source}
+                    {order.utm_campaign && ` · campaign: ${order.utm_campaign}`}
+                    {order.utm_content && ` · ad: ${order.utm_content}`}
+                  </p>
+                )}
+                {(order.meta_purchase_sent_at || order.meta_delivered_sent_at || order.meta_last_error) && (
+                  <p>
+                    <span className="font-semibold">Facebook (server):</span>{" "}
+                    {order.meta_purchase_sent_at ? "Purchase ✓" : "Purchase —"}
+                    {" · "}
+                    {order.meta_delivered_sent_at ? "Delivered ✓" : "Delivered —"}
+                    {order.meta_last_error && <span className="block text-xs text-rose-600">{order.meta_last_error}</span>}
+                  </p>
+                )}
                 <p><span className="font-semibold">Main Order ID:</span> {order.order_id || order.main_order_id || "-"}</p>
                 <p><span className="font-semibold">Created:</span> {formatDate(order.created_at)}</p>
               </div>
@@ -277,7 +294,14 @@ const StoreOrdersTab = ({ resellerId }) => {
                 const passed = order.status === "passed_to_reseller_brain" || order.order_id || order.main_order_id;
                 return (
                   <tr key={order.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-blue-700">{order.tracking_code || "-"}</td>
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-blue-700">
+                      {order.tracking_code || "-"}
+                      {order.from_facebook_ad && (
+                        <span className="ml-1.5 whitespace-nowrap rounded bg-blue-600 px-1.5 py-0.5 font-sans text-[10px] font-bold text-white" title={order.utm_campaign ? `Campaign: ${order.utm_campaign}` : "Came from a Facebook / Instagram ad"}>
+                          Facebook Ad
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 font-medium text-gray-800">{order.customer_name || "-"}</td>
                     <td className="px-4 py-3 text-gray-600">{order.customer_phone || "-"}</td>
                     <td className="max-w-[220px] truncate px-4 py-3 text-gray-600">{order.customer_address || "-"}</td>

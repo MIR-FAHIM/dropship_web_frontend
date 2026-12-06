@@ -39,6 +39,15 @@ const resellerStoreProfileApi = baseApi.injectEndpoints({
       }),
       providesTags: (result, error, id) => [{ type: "ResellerStoreProfile", id }],
     }),
+
+    // Facebook Pixel phase 2: test event with the Events Manager → Test events code.
+    sendMetaTestEvent: builder.mutation({
+      query: ({ id, test_event_code }) => ({
+        url: `/reseller-store-profiles/${id}/meta-test`,
+        method: "POST",
+        body: { test_event_code },
+      }),
+    }),
   }),
 });
 
@@ -47,6 +56,7 @@ export const {
   useUpdateResellerStoreProfileMutation,
   useGetResellerStoreProfileByResellerQuery,
   useGetResellerStoreProfileDetailsQuery,
+  useSendMetaTestEventMutation,
 } = resellerStoreProfileApi;
 
 export default resellerStoreProfileApi;
