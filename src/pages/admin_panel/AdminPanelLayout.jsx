@@ -8,6 +8,7 @@ import { useCheckAdminQuery } from "../../redux/features/auth";
 import { logout } from "../../redux/slices/authSlice";
 import { getFromLocalstorage, removeFromLocalstorage } from "../../utils/localstorage.utils";
 import {
+  MessageCircle,
   LayoutDashboard,
   ShoppingCart,
   HeartHandshake,
@@ -203,6 +204,12 @@ const adminMenuLinks = [
     path: "/admin-panel/sourcing-requests",
     label: "সোর্সিং রিকোয়েস্ট (Sourcing)",
     icon: <PackageSearch className="w-5 h-5" />,
+  },
+  {
+    // WhatsApp CRM: chats with resellers, marketers and suppliers (same number as the Business app)
+    path: "/admin-panel/whatsapp",
+    label: "WhatsApp CRM",
+    icon: <MessageCircle className="w-5 h-5" />,
   },
   {
     path: "/admin-panel/employees",

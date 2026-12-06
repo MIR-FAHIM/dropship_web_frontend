@@ -165,6 +165,7 @@ const baseApi = createApi({
     "WinningProducts",
     "PartnerProfile",
     "Freelance",
+    "WhatsAppCrm",
   ],
   endpoints: () => ({}),
 });

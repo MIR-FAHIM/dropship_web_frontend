@@ -57,6 +57,7 @@ import DropshipperSourcing from "../pages/reseller_panel/sourcing/DropshipperSou
 import HireExperts from "../pages/reseller_panel/freelance/HireExperts";
 import MyHires from "../pages/reseller_panel/freelance/MyHires";
 import AdminFreelance from "../pages/admin_panel/freelance/AdminFreelance";
+import AdminWhatsAppCrm from "../pages/admin_panel/whatsapp/AdminWhatsAppCrm";
 import MarketerFreelance from "../pages/marketer_panel/freelance/MarketerFreelance";
 import AdminProducts from "../pages/admin_panel/products/AdminProducts";
 import AdminOrders from "../pages/admin_panel/orders/AdminOrders";
@@ -250,6 +251,8 @@ export const router = createBrowserRouter([
       { path: "ecommerce-domains", element: <AdminEcommerceDomains /> },
       // Freelance marketplace: verify freelancers, monitor jobs
       { path: "freelance", element: <AdminFreelance /> },
+      // WhatsApp CRM: inbox + chat with resellers, marketers, suppliers
+      { path: "whatsapp", element: <AdminWhatsAppCrm /> },
       { path: "leads/manage", element: <AdminLeadManager /> },
       { path: "nursing", element: <AdminNursing /> },
       { path: "products", element: <AdminProducts /> },
