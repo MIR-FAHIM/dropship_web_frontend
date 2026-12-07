@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BriefcaseBusiness, LayoutGrid, Loader2, Plus, Trash2 } from "lucide-react";
+import { BriefcaseBusiness, Info, LayoutGrid, Lightbulb, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useFreelancerHireActionMutation, useGetFreelancerHireQuery, useGetFreelancerHiresQuery, useGetMyListingQuery, useSaveMyListingMutation,
@@ -158,6 +158,55 @@ function JobDetail({ id, onBack }) {
   );
 }
 
+/* ---------- note: profile vs services, with an example ---------- */
+function ProfileVsServicesNote() {
+  const { t } = usePartnerPrefs();
+  const services = [
+    [t("Purchase campaign setup", "পারচেজ ক্যাম্পেইন সেটআপ"), "৳৩,০০০"],
+    [t("Monthly ad management", "মাসিক অ্যাড ম্যানেজমেন্ট"), "৳৮,০০০"],
+    [t("Product reels video", "প্রোডাক্ট রিলস ভিডিও"), "৳১,৫০০"],
+  ];
+
+  return (
+    <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-900/50 dark:bg-sky-950/30">
+      <div className="flex items-start gap-2.5">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+          <p>
+            <b className="text-slate-900 dark:text-slate-100">{t("My freelance profile", "আমার ফ্রিল্যান্স প্রোফাইল")}</b>{" "}
+            {t("= who you are (one profile: introduction, skills, experience).", "= আপনি কে (একটাই প্রোফাইল: পরিচয়, দক্ষতা, অভিজ্ঞতা)।")}{" "}
+            <b className="text-slate-900 dark:text-slate-100">{t("My services", "আমার সার্ভিস")}</b>{" "}
+            {t("= what you sell (up to 10 offers, each with its own mockup, proof, video, price and rating).",
+              "= আপনি কী বিক্রি করেন (সর্বোচ্চ ১০টি অফার — প্রতিটির আলাদা মকাপ, প্রুফ, ভিডিও, দাম ও রেটিং)।")}
+          </p>
+
+          <div className="rounded-xl border border-dashed border-sky-300 bg-white/80 p-3 dark:border-sky-800 dark:bg-slate-900/60">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+              <Lightbulb className="h-3 w-3" aria-hidden="true" />{t("Example", "উদাহরণ")}
+            </span>
+            <p className="mt-2 text-[13px]">
+              <span className="font-bold text-slate-900 dark:text-slate-100">{t("Profile:", "প্রোফাইল:")}</span>{" "}
+              {t("\"Rahim — Facebook ads expert for gadget shops, 3 years of experience\"",
+                "\"রহিম — গ্যাজেট শপের জন্য ফেসবুক অ্যাড এক্সপার্ট, ৩ বছরের অভিজ্ঞতা\"")}
+            </p>
+            <p className="mt-1.5 text-[13px] font-bold text-slate-900 dark:text-slate-100">{t("His services:", "তার সার্ভিস:")}</p>
+            <ul className="mt-1 flex flex-wrap gap-1.5">
+              {services.map(([name, price]) => (
+                <li key={name} className="rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-100 dark:bg-teal-900/30 dark:text-teal-300 dark:ring-teal-900">
+                  {name} · {price}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+              {t("Each service has its own mockup, proof screenshot and rating.", "প্রতিটি সার্ভিসের নিজস্ব মকাপ, প্রুফ স্ক্রিনশট ও রেটিং থাকবে।")}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- page ---------- */
 export default function MarketerFreelance() {
   const { t, lang } = usePartnerPrefs();
@@ -188,6 +237,8 @@ export default function MarketerFreelance() {
           </button>
         ))}
       </div>
+
+      <ProfileVsServicesNote />
 
       {view === "services" ? <MarketerServices /> : (
       <>
