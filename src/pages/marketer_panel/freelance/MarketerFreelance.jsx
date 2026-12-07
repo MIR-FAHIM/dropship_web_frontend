@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
-import { BriefcaseBusiness, Loader2, Plus, Trash2 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { BriefcaseBusiness, LayoutGrid, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useFreelancerHireActionMutation, useGetFreelancerHireQuery, useGetFreelancerHiresQuery, useGetMyListingQuery, useSaveMyListingMutation,
@@ -10,6 +11,7 @@ import { SKILLS, StatusPill, Stars, Verified, fmtDateTime, skillLabel } from "..
 import { PageHeading, StateMessage } from "../partnerWorkspace";
 import { field, panel, primary } from "../partnerWorkspaceData";
 import { usePartnerPrefs } from "../partnerPrefs";
+import MarketerServices from "./MarketerServices";
 
 /**
  * Partner panel → Freelance: the partner's marketplace listing (skills, services, listed switch)
@@ -167,12 +169,28 @@ export default function MarketerFreelance() {
   const rows = data?.data?.hires?.data || [];
   const counts = data?.data?.counts || {};
   const tabs = [["open", t("Open", "চলমান")], ["requested", t("New requests", "নতুন রিকোয়েস্ট")], ["completed", t("Completed", "সম্পন্ন")], ["all", t("All", "সব")]];
+  const [params, setParams] = useSearchParams();
+  const view = params.get("tab") === "services" ? "services" : "jobs";
+  const views = [["jobs", BriefcaseBusiness, t("Profile & jobs", "প্রোফাইল ও কাজ")], ["services", LayoutGrid, t("My services", "আমার সার্ভিস")]];
 
   return (
     <div className="space-y-6">
       <PageHeading icon={BriefcaseBusiness} eyebrow={t("Freelance", "ফ্রিল্যান্স")} title={t("Get hired by dropshippers", "ড্রপশিপারদের কাজ নিন")}
         description={t("5,000+ ResellerBrain dropshippers need ads, designs, videos and page management. Get verified, get hired, and post progress so ResellerBrain can vouch for you.",
           "ResellerBrain-এর ৫,০০০+ ড্রপশিপারের অ্যাড, ডিজাইন, ভিডিও ও পেজ ম্যানেজমেন্ট দরকার। ভেরিফায়েড হন, কাজ নিন, আর নিয়মিত আপডেট দিন।")} />
+
+      <div role="tablist" className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        {views.map(([v, Icon, l]) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v}
+            onClick={() => setParams(v === "services" ? { tab: "services" } : {}, { replace: true })}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-bold transition ${view === v ? "bg-white text-teal-700 shadow-sm dark:bg-slate-900 dark:text-teal-400" : "text-slate-600 hover:text-slate-900 dark:text-slate-300"}`}>
+            <Icon className="h-4 w-4" />{l}
+          </button>
+        ))}
+      </div>
+
+      {view === "services" ? <MarketerServices /> : (
+      <>
 
       {listing?.stats && (
         <div className={`${panel} flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm`}>
@@ -221,6 +239,8 @@ export default function MarketerFreelance() {
           )}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

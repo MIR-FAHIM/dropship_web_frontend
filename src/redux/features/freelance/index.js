@@ -47,6 +47,23 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/marketer/freelance/hires/${id}` }),
       providesTags: ["Freelance"],
     }),
+    // Services the partner offers (multipart: images are files)
+    getMyServices: builder.query({
+      query: () => ({ url: "/marketer/freelance/services" }),
+      providesTags: ["Freelance"],
+    }),
+    saveMyService: builder.mutation({
+      query: ({ id, form }) => ({ url: id ? `/marketer/freelance/services/${id}` : "/marketer/freelance/services", method: "POST", body: form }),
+      invalidatesTags: ["Freelance"],
+    }),
+    setMyServiceStatus: builder.mutation({
+      query: ({ id, status }) => ({ url: `/marketer/freelance/services/${id}/status`, method: "PATCH", body: { status } }),
+      invalidatesTags: ["Freelance"],
+    }),
+    deleteMyService: builder.mutation({
+      query: (id) => ({ url: `/marketer/freelance/services/${id}`, method: "DELETE" }),
+      invalidatesTags: ["Freelance"],
+    }),
     // action: accept | decline | cancel | updates
     freelancerHireAction: builder.mutation({
       query: ({ id, action, ...body }) => ({ url: `/marketer/freelance/hires/${id}/${action}`, method: "POST", body }),
@@ -80,7 +97,9 @@ const freelanceApi = baseApi.injectEndpoints({
 
 export const {
   useGetFreelancersQuery, useGetFreelancerQuery, useGetMyHiresQuery, useGetMyHireQuery, useRequestHireMutation, useDropshipperHireActionMutation,
-  useGetMyListingQuery, useSaveMyListingMutation, useGetFreelancerHiresQuery, useGetFreelancerHireQuery, useFreelancerHireActionMutation,
+  useGetMyListingQuery, useSaveMyListingMutation,
+  useGetMyServicesQuery, useSaveMyServiceMutation, useSetMyServiceStatusMutation, useDeleteMyServiceMutation,
+  useGetFreelancerHiresQuery, useGetFreelancerHireQuery, useFreelancerHireActionMutation,
   useGetAdminFreelancersQuery, useVerifyFreelancerMutation, useGetAdminHiresQuery, useGetAdminHireQuery, useAdminHireActionMutation,
 } = freelanceApi;
 export default freelanceApi;
