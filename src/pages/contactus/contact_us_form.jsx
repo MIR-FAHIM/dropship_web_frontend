@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, CheckCircle2, ChevronDown, Globe, Loader2, Mail, MessageCircle, Phone, Send, ShieldCheck } from "lucide-react";
 import { useCreateContactUsMutation } from "../../redux/features/order";
+import { trackContactClick } from "../../utils/trackActivity";
 import "./contact-us.css";
 
 const EMAIL = "ridoyfahim92@gmail.com";
@@ -45,6 +46,7 @@ export default function ContactUsPage() {
       const ok = res?.status === 200 || res?.success === true || String(res?.status).toLowerCase() === "success" || res?.message?.toLowerCase?.().includes("success");
       if (!ok) throw new Error(res?.message || "We couldn’t send your message. Please try again.");
       setForm(INITIAL);
+      trackContactClick("contact_form");
       setFeedback({ type: "success", message: "Message sent! Our team will follow up using your contact details." });
     } catch (error) {
       setFeedback({ type: "error", message: error?.data?.message || error?.message || "Couldn’t send your message. Please try again or contact us on WhatsApp." });
@@ -55,12 +57,12 @@ export default function ContactUsPage() {
       <header className="rc-header"><span className="rc-eyebrow"><MessageCircle size={14} /> LET’S TALK</span><h1>A little help.<br /><span>A bigger next step.</span></h1><p>From your first order to your own branded website,<br /> the ResellerBrain team is here to help you move forward.</p></header>
       <section className="rc-whatsapp-inquiry" aria-labelledby="rc-website-inquiry-title" lang="bn">
         <span className="rc-inquiry-icon"><MessageCircle size={30} /></span>
-        <div className="rc-inquiry-copy"><span className="rc-eyebrow">WEBSITE INQUIRY · ওয়েবসাইট সংক্রান্ত যোগাযোগ</span><h2 id="rc-website-inquiry-title">ওয়েবসাইট সম্পর্কে জানতে WhatsApp করুন</h2><p>নিজের ব্র্যান্ডের ওয়েবসাইট, প্যাকেজের দাম ও সেটআপ নিয়ে সরাসরি কথা বলুন।</p><a className="rc-inquiry-number" href={WEBSITE_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label={`ওয়েবসাইট সম্পর্কে ${PHONE} নম্বরে WhatsApp করুন`}>{PHONE}</a></div>
-        <a className="rc-inquiry-cta" href={WEBSITE_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp-এ কথা বলুন <ArrowRight size={18} /></a>
+        <div className="rc-inquiry-copy"><span className="rc-eyebrow">WEBSITE INQUIRY · ওয়েবসাইট সংক্রান্ত যোগাযোগ</span><h2 id="rc-website-inquiry-title">ওয়েবসাইট সম্পর্কে জানতে WhatsApp করুন</h2><p>নিজের ব্র্যান্ডের ওয়েবসাইট, প্যাকেজের দাম ও সেটআপ নিয়ে সরাসরি কথা বলুন।</p><a className="rc-inquiry-number" href={WEBSITE_WHATSAPP_URL} onClick={() => trackContactClick("whatsapp")} target="_blank" rel="noopener noreferrer" aria-label={`ওয়েবসাইট সম্পর্কে ${PHONE} নম্বরে WhatsApp করুন`}>{PHONE}</a></div>
+        <a className="rc-inquiry-cta" href={WEBSITE_WHATSAPP_URL} onClick={() => trackContactClick("whatsapp")} target="_blank" rel="noopener noreferrer">WhatsApp-এ কথা বলুন <ArrowRight size={18} /></a>
       </section>
       <div className="rc-layout">
         <aside className="rc-sidebar"><section className="rc-connect"><span className="rc-eyebrow">GOOD CONVERSATIONS START HERE</span><h2>Real people.<br />Ready to help.</h2><p>A quick question or a big idea? Choose the way you’d like to connect.</p>
-          {[{ icon: MessageCircle, title: "Chat on WhatsApp", subtitle: "Our preferred way to connect", href: `https://wa.me/${PHONE.slice(1)}`, external: true }, { icon: Mail, title: "Send an email", subtitle: EMAIL, href: `mailto:${EMAIL}` }, { icon: Phone, title: "Give us a call", subtitle: PHONE, href: `tel:${PHONE}` }].map(({ icon: Icon, title, subtitle, href, external }) => <a className="rc-channel" href={href} key={title} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}><span className="rc-channel-icon"><Icon size={20} /></span><span><strong>{title}</strong><small>{subtitle}</small></span><ArrowRight size={17} /></a>)}
+          {[{ icon: MessageCircle, title: "Chat on WhatsApp", subtitle: "Our preferred way to connect", href: `https://wa.me/${PHONE.slice(1)}`, external: true, channel: "whatsapp" }, { icon: Mail, title: "Send an email", subtitle: EMAIL, href: `mailto:${EMAIL}`, channel: "email" }, { icon: Phone, title: "Give us a call", subtitle: PHONE, href: `tel:${PHONE}`, channel: "call" }].map(({ icon: Icon, title, subtitle, href, external, channel }) => <a className="rc-channel" href={href} onClick={() => trackContactClick(channel)} key={title} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}><span className="rc-channel-icon"><Icon size={20} /></span><span><strong>{title}</strong><small>{subtitle}</small></span><ArrowRight size={17} /></a>)}
           <div className="rc-connect-foot"><ShieldCheck size={16} /> One team for your ResellerBrain journey.</div></section>
           <Link className="rc-website" to="/app/ecommerce-website"><Globe size={26} /><span className="rc-eyebrow">YOUR BRAND, ONLINE</span><h3>Thinking about your<br />own website?</h3><p>See the demo and discover what’s included in your branded store.</p><strong>Explore ecommerce websites <ArrowRight size={15} /></strong></Link>
         </aside>

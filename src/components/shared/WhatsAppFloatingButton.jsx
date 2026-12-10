@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { FaWhatsapp, FaCheckCircle, FaPaperPlane, FaTimes } from "react-icons/fa";
+import { trackContactClick } from "../../utils/trackActivity";
 
 // Team member avatars for rotation
 const supportAvatars = [
@@ -64,6 +65,7 @@ const WhatsAppFloatingButton = ({ product }) => {
 
     const encoded = encodeURIComponent(finalMsg);
     const whatsappUrl = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encoded}`;
+    trackContactClick("whatsapp");
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
     setIsOpen(false);
     setMessage("");

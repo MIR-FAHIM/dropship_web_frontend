@@ -22,6 +22,16 @@ const reportApi = baseApi.injectEndpoints({
       query: (params) => ({ url: "/reports/checkout-attempts", params: params || undefined }),
     }),
 
+    // Activity report: counts per activity for a Dhaka day / week (Sat-Fri) / month. Params: period, date
+    getActivityReport: builder.query({
+      query: (params) => ({ url: "/reports/activity", params: params || undefined }),
+    }),
+
+    // Who did one activity in that period. Params: period, date, user_type
+    getActivityReportUsers: builder.query({
+      query: ({ key, ...params }) => ({ url: `/reports/activity/${key}/users`, params }),
+    }),
+
     getCashflowDashboard: builder.query({
       query: (params) => ({
         url: API_ENDPOINTS.dashboard.cashflowDashboard.path,
@@ -75,6 +85,8 @@ export const {
   useGetCashflowDashboardQuery,
   useRecordCheckoutAttemptMutation,
   useGetCheckoutAttemptsQuery,
+  useGetActivityReportQuery,
+  useGetActivityReportUsersQuery,
   useGetProductClicksMonthwiseReportQuery,
   useGetProductClicksDaywiseReportQuery,
   useGetProductClicksLast7DaysReportQuery,

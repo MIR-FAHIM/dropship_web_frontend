@@ -272,6 +272,11 @@ const adminMenuLinks = [
     icon: <Truck className="w-5 h-5" />,
     children: [
       {
+        path: "/admin-panel/reports/activity",
+        label: "অ্যাক্টিভিটি রিপোর্ট",
+        icon: <Activity className="w-4 h-4" />,
+      },
+      {
         path: "/admin-panel/product/clicks",
         label: "Product Clicks Report",
         icon: <Building2 className="w-4 h-4" />,
