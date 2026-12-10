@@ -2,15 +2,17 @@
 import {
     CheckCircle, TrendingUp, ShoppingBag, Image, DollarSign,
     Package, Truck, Shield, Search, ArrowRight, Star, Zap,
-    Users, BarChart3, Menu, X, MessageCircle, HeartHandshake,
-    BadgeCheck, Sparkles
+    BarChart3, Menu, X, MessageCircle, HeartHandshake,
+    BadgeCheck, Sparkles, Check, PackageSearch
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, Link } from "react-router-dom";
 import { useButtonClickMutation } from "../../redux/features/user";
 import ProductsListHomePage from "./product_list_home";
-import HomeProductLeaderboard from "./HomeProductLeaderboard";
 import FooterHome from "./FooterHome";
+import HeroProfitCalculator from "./HeroProfitCalculator";
+import TrendingWinningProducts from "./TrendingWinningProducts";
+// import GrowthEcosystem from "./GrowthEcosystem"; // hidden for now, see below
 import GrowthToolkit from "../../components/shared/GrowthToolkit";
 import ResellerJourney from "../reseller_panel/overview/ResellerJourney";
 
@@ -48,10 +50,10 @@ const HomePage = () => {
     };
 
     const stats = [
-        { value: "5,000+",  label: "Active Resellers",  icon: <Users className="w-5 h-5" /> },
-        { value: "100+",    label: "Winning Products", icon: <Package className="w-5 h-5" /> },
-        { value: "98%",     label: "Delivery Success",  icon: <Truck className="w-5 h-5" /> },
-        { value: "50L+ BDT", label: "Monthly Payouts",  icon: <DollarSign className="w-5 h-5" /> },
+        { value: "5,000+",   label: "অ্যাক্টিভ রিসেলার", color: "text-white" },
+        { value: "500+",     label: "উইনিং প্রোডাক্ট",   color: "text-blue-400" },
+        { value: "98%",      label: "ডেলিভারি সাকসেস",   color: "text-emerald-400" },
+        { value: "50L+ BDT", label: "মাসিক পেআউট",       color: "text-white" },
     ];
 
     const features = [
@@ -87,7 +89,7 @@ const HomePage = () => {
     ];
 
     const perks = [
-        "নিজস্ব রিসেলার ড্যাশবোর্ড", "১০,০০০+ প্রোডাক্ট অ্যাক্সেস",
+        "নিজস্ব রিসেলার ড্যাশবোর্ড", "৫০০+ উইনিং প্রোডাক্ট",
         "পণ্যের ছবি ও বিবরণ ডাউনলোড", "রিয়েল-টাইম অর্ডার ট্র্যাকিং",
         "দ্রুত পেমেন্ট উইথড্র",       "ডেডিকেটেড সাপোর্ট টিম",
         "সারা বাংলাদেশে ডেলিভারি",     "বিক্রয় ও মুনাফার বিশ্লেষণ",
@@ -170,91 +172,88 @@ const HomePage = () => {
                     >Dropshipper Login</button>
                 </div>
 
-                {/* HERO */}
-                <section className="relative overflow-hidden text-white pt-20 pb-28" style={{ background: "linear-gradient(135deg, #0f172a 0%, #0d1b4b 50%, #0f172a 100%)" }}>
+                {/* HERO: demo layout (copy left, AI profit calculator right) on the existing dark background */}
+                <section className="relative z-[1] text-white pt-10 pb-24 sm:pt-16 sm:pb-28" style={{ background: "linear-gradient(135deg, #0f172a 0%, #0d1b4b 50%, #0f172a 100%)" }}>
                     <div className="pointer-events-none absolute inset-0 overflow-hidden">
                         <div className="absolute -top-1/3 -right-1/4 w-[500px] h-[500px] bg-blue-600/15 rounded-full blur-3xl"></div>
                         <div className="absolute -bottom-1/3 -left-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-3xl"></div>
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-cyan-500/5 rounded-full blur-2xl"></div>
                     </div>
 
-                    <div className="relative max-w-5xl mx-auto px-4 sm:px-6 text-center">
-                        <div className="inline-flex items-center gap-2 bg-blue-500/20 border border-blue-400/30 rounded-full px-4 py-1.5 text-sm font-semibold text-blue-300 mb-8 animate-slide-up">
-                            <Zap className="w-3.5 h-3.5 fill-blue-400 text-blue-400" />
-                            বাংলাদেশের সবচেয়ে স্মার্ট এবং AI-চালিত রিসেলার প্ল্যাটফর্ম
-                        </div>
-
-                        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-tight tracking-tight mb-6 animate-slide-up">
-                            <span className="block text-white">পুঁজি ছাড়াই গড়ুন</span>
-                            <span className="block bg-gradient-to-r from-yellow-400 via-yellow-300 to-amber-400 bg-clip-text text-transparent">
-                                আপনার স্বপ্নের ব্যবসা 🚀
-                            </span>
-                        </h1>
-
-                        <p className="text-lg sm:text-xl text-slate-300 leading-relaxed max-w-2xl mx-auto mb-10 animate-slide-up">
-                            স্টক নেই, গুদাম নেই, ঝুঁকি নেই। শুধু পণ্য বেচুন —{" "}
-                            <strong className="text-white">প্যাকেজিং থেকে ডেলিভারি সব আমাদের দায়িত্ব।</strong>
-                            {" "}আমাদের শক্তিশালী Product Analysis System আপনাকে সবসময় winning product নিয়ে কাজ করার suggestion দিবে এবং সফলতা পেতে সাহায্য করবে।
-                        </p>
-
-                        {/* AI INSIGHT HIGHLIGHT */}
-                        <div className="max-w-2xl mx-auto mb-10 animate-slide-up">
-                            <div className="relative rounded-2xl overflow-hidden" style={{ background: "linear-gradient(135deg, rgba(234,179,8,0.12) 0%, rgba(99,102,241,0.12) 100%)", border: "1px solid rgba(234,179,8,0.35)" }}>
-                                <div className="absolute top-0 left-0 w-full h-0.5" style={{ background: "linear-gradient(90deg, #eab308, #6366f1, #eab308)" }}></div>
-                                <div className="flex items-start gap-3 px-5 py-4 text-left">
-                                    <div className="flex-shrink-0 mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center text-base" style={{ background: "linear-gradient(135deg, #eab308, #f59e0b)" }}>
-                                        🔍
-                                    </div>
-                                    <p className="text-sm sm:text-base text-yellow-100 leading-relaxed">
-                                        <span className="font-bold text-yellow-300">আমাদের AI Product Analysis Tool</span> সেই সকল পণ্য খুঁজে বের করে যেগুলো বর্তমানে কাস্টমারদের কাছে সবচেয়ে বেশি চাহিদাসম্পন্ন — এই পণ্যগুলো নিয়ে কাজ করলে আপনি অত্যন্ত সহজেই বিক্রয় বৃদ্ধি করতে পারবেন।
-                                    </p>
+                    <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <div className="grid items-center gap-10 lg:grid-cols-12">
+                            {/* Left copy */}
+                            <div className="min-w-0 space-y-6 lg:col-span-7 animate-slide-up">
+                                <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/15 px-3.5 py-1.5 text-xs font-semibold text-blue-200">
+                                    <span className="relative flex h-2 w-2" aria-hidden="true">
+                                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75"></span>
+                                        <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-400"></span>
+                                    </span>
+                                    বাংলাদেশের সবচেয়ে স্মার্ট AI-চালিত রিসেলার প্ল্যাটফর্ম
                                 </div>
+
+                                <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl lg:leading-[1.18]">
+                                    পুঁজি ছাড়াই গড়ুন <span className="text-blue-400">আপনার স্বপ্নের ব্যবসা</span>
+                                </h1>
+
+                                <p className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                                    স্টক নেই, গুদাম নেই, ঝুঁকি নেই। আমাদের AI সিস্টেম থেকে চাহিদাসম্পন্ন পণ্য বেছে শুধু বিক্রি করুন — প্যাকেজিং থেকে ডেলিভারি সব দায়িত্ব আমাদের।
+                                </p>
+
+                                <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                                    <Link
+                                        to="/register"
+                                        onClick={() => handleButtonClick("hero register")}
+                                        className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-base font-semibold text-white shadow-md shadow-blue-600/30 transition hover:bg-blue-500"
+                                    >
+                                        বিনামূল্যে শুরু করুন <Sparkles className="h-4 w-4" aria-hidden="true" />
+                                    </Link>
+                                    <a
+                                        href="#trending-winning-products"
+                                        className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3.5 text-base font-semibold text-white transition hover:border-white/30 hover:bg-white/10"
+                                    >
+                                        <PackageSearch className="h-4 w-4 text-blue-300" aria-hidden="true" /> উইনিং পণ্য দেখুন
+                                    </a>
+                                </div>
+
+                                <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-slate-300 sm:text-sm">
+                                    {["কোনো বিনিয়োগ নেই", "ফ্রি রেজিস্ট্রেশন", "সারা দেশে COD", "২৪/৭ সাপোর্ট"].map((item) => (
+                                        <li key={item} className="inline-flex items-center gap-1.5">
+                                            <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" /> {item}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            {/* Right: interactive AI profit calculator */}
+                            <div className="lg:col-span-5 animate-slide-up">
+                                <HeroProfitCalculator />
                             </div>
                         </div>
 
-                        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12 animate-slide-up">
-                            <Link
-                                to="/register"
-                                onClick={() => handleButtonClick("hero register")}
-                                className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-gray-900 font-black text-lg px-8 py-4 rounded-xl transition-all shadow-lg shadow-yellow-500/30 hover:shadow-yellow-500/50 hover:-translate-y-0.5 active:translate-y-0"
-                            >
-                                <Zap className="w-5 h-5" /> বিনামূল্যে শুরু করুন
-                            </Link>
-                            <button
-                                onClick={handleDashboard}
-                                className="hidden lg:inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-base px-8 py-4 rounded-xl transition-all backdrop-blur-sm"
-                            >
-                                ড্যাশবোর্ড দেখুন <ArrowRight className="w-4 h-4" />
-                            </button>
-                        </div>
-
-                        <div className="flex flex-wrap justify-center gap-2.5 mb-12 animate-slide-up">
-                            {["✅ কোনো বিনিয়োগ নেই", "✅ ফ্রি রেজিস্ট্রেশন", "✅ COD সাপোর্ট", "✅ ২৪/৭ সাপোর্ট"].map(item => (
-                                <span key={item} className="bg-white/10 border border-white/15 text-white/90 text-sm px-3.5 py-1.5 rounded-full backdrop-blur-sm">
-                                    {item}
-                                </span>
-                            ))}
-                        </div>
-
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto animate-slide-up">
-                            {stats.map((s, i) => (
-                                <div key={i} className="bg-white/10 border border-white/15 rounded-2xl px-4 py-5 text-center backdrop-blur-sm hover:bg-white/15 transition-colors">
-                                    <div className="flex justify-center text-blue-300 mb-2">{s.icon}</div>
-                                    <div className="text-2xl sm:text-3xl font-black text-white mb-1">{s.value}</div>
-                                    <div className="text-xs text-slate-400">{s.label}</div>
+                        {/* Key metrics strip */}
+                        <div className="mt-12 grid grid-cols-2 gap-6 border-t border-white/10 pt-8 text-center md:grid-cols-4">
+                            {stats.map((s) => (
+                                <div key={s.label}>
+                                    <p className={"text-2xl font-bold sm:text-3xl " + s.color}>{s.value}</p>
+                                    <p className="mt-1 text-xs font-medium text-slate-400 sm:text-sm">{s.label}</p>
                                 </div>
                             ))}
                         </div>
                     </div>
 
-                    <div className="absolute bottom-0 left-0 right-0">
+                    {/* Wave hangs 4px below the section (over the white section after it) so the dark edge never shows as a grey line */}
+                    <div className="pointer-events-none absolute -bottom-1 left-0 right-0" aria-hidden="true">
                         <svg viewBox="0 0 1440 52" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full block">
                             <path d="M0 52L1440 52L1440 26C1200 0 960 0 720 26C480 52 240 52 0 26L0 52Z" fill="white" />
                         </svg>
                     </div>
                 </section>
 
-                <HomeProductLeaderboard onOpen={() => handleButtonClick("product clicked home")} />
+                <TrendingWinningProducts onOpen={() => handleButtonClick("product clicked home")} />
+
+                {/* Hidden for now: reseller growth ecosystem demos. Re-enable with the import above. */}
+                {/* <GrowthEcosystem /> */}
 
                 {/* HOW IT WORKS */}
                 <section id="how-it-works" className="py-20 bg-white">
