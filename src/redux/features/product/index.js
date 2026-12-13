@@ -28,9 +28,14 @@ const productApi = baseApi.injectEndpoints({
       query: (args = 1) => {
         const page = typeof args === "object" ? args.page ?? 1 : args;
         const vendorId = typeof args === "object" ? args.vendor_id : undefined;
+        // Admin list: admin_view = focus products first + content pending count; admin_fav = focus only.
+        const adminView = typeof args === "object" ? args.admin_view : undefined;
+        const adminFav = typeof args === "object" ? args.admin_fav : undefined;
         const params = {
           page,
           ...(vendorId ? { vendor_id: vendorId } : {}),
+          ...(adminView ? { admin_view: 1 } : {}),
+          ...(adminFav ? { admin_fav: 1 } : {}),
         };
         return {
           url: API_ENDPOINTS.products.list.path,
@@ -96,7 +101,7 @@ const productApi = baseApi.injectEndpoints({
     }),
     changeProductVendor: builder.mutation({
       query: ({ id, ...body }) => ({ url: `/products/${id}/vendor-change`, method: "POST", body }),
-      invalidatesTags: (result, error, { id }) => [{ type: "Product", id }, "Product", { type: "ProductVendorChanges", id }],
+      invalidatesTags: (result, error, { id }) => [{ type: "Product", id }, "Product", { type: "ProductVendorChanges", id }, { type: "ProductSourcing", id: String(id) }, { type: "ProductSourcing", id: Number(id) }],
     }),
     getProductVendorChanges: builder.query({
       query: (id) => `/products/${id}/vendor-changes`,
@@ -197,6 +202,42 @@ const productApi = baseApi.injectEndpoints({
       invalidatesTags: ["Product"],
     }),
 
+    // Admin product command center: focus pin (admin_fav) + content checklist
+    getProductFocus: builder.query({
+      query: (id) => ({ url: `/products/${id}/focus` }),
+      providesTags: ["Product"],
+    }),
+    setProductAdminFav: builder.mutation({
+      query: ({ id, admin_fav }) => ({ url: `/products/${id}/admin-fav`, method: "PATCH", body: { admin_fav } }),
+      invalidatesTags: ["Product"],
+    }),
+
+    // Product command center, phase 2: potential vendors + stock requirements
+    getProductSourcing: builder.query({
+      query: (id) => ({ url: `/products/${id}/sourcing` }),
+      providesTags: (r, e, id) => [{ type: "ProductSourcing", id }],
+    }),
+    getProductSourcingCandidates: builder.query({
+      query: ({ id, search }) => ({ url: `/products/${id}/sourcing/candidates`, params: search ? { search } : {} }),
+      providesTags: (r, e, { id }) => [{ type: "ProductSourcing", id }],
+    }),
+    // action: add-potential | update-potential | remove-potential | add-requirement | update-requirement | remove-requirement
+    productSourcingAction: builder.mutation({
+      query: ({ id, action, rowId, ...body }) => {
+        const map = {
+          "add-potential": ["POST", "potential-vendors"],
+          "update-potential": ["PATCH", `potential-vendors/${rowId}`],
+          "remove-potential": ["DELETE", `potential-vendors/${rowId}`],
+          "add-requirement": ["POST", "stock-requirements"],
+          "update-requirement": ["PATCH", `stock-requirements/${rowId}`],
+          "remove-requirement": ["DELETE", `stock-requirements/${rowId}`],
+        };
+        const [method, path] = map[action];
+        return { url: `/products/${id}/${path}`, method, ...(method === "DELETE" ? {} : { body }) };
+      },
+      invalidatesTags: (r, e, { id }) => [{ type: "ProductSourcing", id }],
+    }),
+
     getPriceUpdateLogs: builder.query({
       query: (params = {}) => ({
         url: API_ENDPOINTS.products.priceUpdateLogs.path,
@@ -229,6 +270,11 @@ export const {
   useApproveProductMutation,
   useGetPriceUpdateLogsQuery,
   useSetProductStarRatingMutation,
+  useGetProductFocusQuery,
+  useSetProductAdminFavMutation,
+  useGetProductSourcingQuery,
+  useGetProductSourcingCandidatesQuery,
+  useProductSourcingActionMutation,
 } = productApi;
 
 export default productApi;

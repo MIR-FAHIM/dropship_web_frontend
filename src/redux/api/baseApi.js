@@ -159,6 +159,7 @@ const baseApi = createApi({
     "Lead",
     "LeadTag",
     "ProductVendorChanges",
+    "ProductSourcing",
     "MarketerCommission",
     "PartnerSourcing",
     "MarketerPitch",

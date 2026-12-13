@@ -16,10 +16,11 @@ import {
  */
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");
 
-const ChangeVendorModal = ({ product, onClose }) => {
+const ChangeVendorModal = ({ product, onClose, initialVendorId, initialReason }) => {
   const [search, setSearch] = useState("");
-  const [vendorId, setVendorId] = useState("");
-  const [reason, setReason] = useState("");
+  // Opened from a potential vendor ("Switch to this vendor"): that vendor is already chosen.
+  const [vendorId, setVendorId] = useState(initialVendorId ? String(initialVendorId) : "");
+  const [reason, setReason] = useState(initialReason || "");
   const [updateSku, setUpdateSku] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
 
@@ -196,6 +197,8 @@ const ChangeVendorModal = ({ product, onClose }) => {
 ChangeVendorModal.propTypes = {
   product: PropTypes.object.isRequired,
   onClose: PropTypes.func.isRequired,
+  initialVendorId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  initialReason: PropTypes.string,
 };
 
 export default ChangeVendorModal;

@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Copy, Package, Plus, Search, Trash2, Eye, Loader2, MousePointerClick } from "lucide-react";
+import { Copy, Package, Plus, Search, Trash2, Eye, Loader2, MousePointerClick, Star } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import { useListProductsQuery, useDeleteProductMutation, useUpdateProductMutation, useApproveProductMutation, useDuplicateProductMutation } from "../../../redux/features/product";
+import { useListProductsQuery, useDeleteProductMutation, useUpdateProductMutation, useApproveProductMutation, useDuplicateProductMutation, useSetProductAdminFavMutation } from "../../../redux/features/product";
+import { CONTENT_ITEMS } from "./product_detail/ProductFocusCard";
 import { useGetVendorListQuery } from "../../../redux/features/vendor_api";
 import productApi from "../../../redux/features/product";
 import { imgBaseUrl } from "../../../../config";
@@ -17,10 +18,23 @@ const AdminProducts = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [vendorSearch, setVendorSearch] = useState("");
   const [selectedVendorId, setSelectedVendorId] = useState("");
+  const [focusOnly, setFocusOnly] = useState(false);
 
+  // admin_view: focus products (admin_fav) first + content checklist pending count per product.
   const productListParams = {
     page: currentPage,
+    admin_view: 1,
+    ...(focusOnly ? { admin_fav: 1 } : {}),
     ...(selectedVendorId ? { vendor_id: selectedVendorId } : {}),
+  };
+  const [setAdminFav, { isLoading: favSaving, originalArgs: favArgs }] = useSetProductAdminFavMutation();
+  const toggleFav = async (product) => {
+    try {
+      await setAdminFav({ id: product.id, admin_fav: !product.admin_fav }).unwrap();
+      toast.success(product.admin_fav ? "ফোকাস থেকে সরানো হয়েছে" : "ফোকাস প্রোডাক্ট — লিস্টের উপরে থাকবে");
+    } catch (err) {
+      toast.error(err?.data?.message || "আপডেট ব্যর্থ!");
+    }
   };
   const { data, isLoading, isFetching } = useListProductsQuery(productListParams);
   const { data: vendorData, isLoading: isVendorLoading } = useGetVendorListQuery();
@@ -160,6 +174,18 @@ const AdminProducts = () => {
             </select>
           </div>
           <button
+            type="button"
+            onClick={() => { setFocusOnly((v) => !v); setCurrentPage(1); }}
+            aria-pressed={focusOnly}
+            className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg border text-sm font-semibold transition shrink-0 ${
+              focusOnly ? "border-amber-500 bg-amber-500 text-white" : "border-gray-300 bg-white text-gray-700 hover:border-amber-400"
+            }`}
+            title="শুধু ফোকাস প্রোডাক্ট দেখুন"
+          >
+            <Star className={`w-4 h-4 ${focusOnly ? "fill-white" : "text-amber-500"}`} />
+            ফোকাস
+          </button>
+          <button
             onClick={() => navigate("/admin-panel/products/create")}
             className="flex items-center gap-2 bg-red-600 text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-red-700 transition shrink-0"
           >
@@ -206,8 +232,23 @@ const AdminProducts = () => {
                 </thead>
                 <tbody>
                   {filtered.map((product, i) => (
-                    <tr key={product.id} className="border-b last:border-0 hover:bg-gray-50">
-                      <td className="py-3 text-gray-600">{product.id}</td>
+                    <tr key={product.id} className={`border-b last:border-0 hover:bg-gray-50 ${product.admin_fav ? "bg-amber-50/50" : ""}`}>
+                      <td className="py-3 text-gray-600">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleFav(product)}
+                            disabled={favSaving && favArgs?.id === product.id}
+                            className="p-0.5 rounded hover:bg-amber-100 disabled:opacity-50"
+                            title={product.admin_fav ? "ফোকাস প্রোডাক্ট — ক্লিক করে সরান" : "ফোকাস প্রোডাক্ট করুন (লিস্টের উপরে যাবে)"}
+                            aria-label={product.admin_fav ? "Remove focus" : "Make focus product"}
+                            aria-pressed={!!product.admin_fav}
+                          >
+                            <Star className={`w-4 h-4 ${product.admin_fav ? "fill-amber-400 text-amber-400" : "text-gray-300"}`} />
+                          </button>
+                          {product.id}
+                        </div>
+                      </td>
                       <td className="py-3">
                         {product.primary_image?.file_name ? (
                           <img
@@ -229,6 +270,19 @@ const AdminProducts = () => {
                             <MousePointerClick className="w-3.5 h-3.5 text-blue-500" aria-hidden="true" />
                             {Number(product.clicks_count).toLocaleString()} {Number(product.clicks_count) === 1 ? "click" : "clicks"}
                           </p>
+                        )}
+                        {/* Content checklist: what is still missing (product page → ফোকাস প্রোডাক্ট card) */}
+                        {product.content_pending !== undefined && (
+                          product.content_pending > 0 ? (
+                            <p
+                              className="mt-0.5 ml-2 inline-flex rounded-full bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-600"
+                              title={`বাকি: ${(product.content_missing || []).map((k) => CONTENT_ITEMS[k]?.label || k).join(", ")}`}
+                            >
+                              {Number(product.content_pending).toLocaleString("bn-BD")}টি কনটেন্ট বাকি
+                            </p>
+                          ) : (
+                            <p className="mt-0.5 ml-2 inline-flex rounded-full bg-green-50 px-1.5 py-0.5 text-[11px] font-semibold text-green-700">✓ কনটেন্ট রেডি</p>
+                          )
                         )}
                       </td>
                       <td className="py-3 font-medium text-gray-800 max-w-[200px] truncate">

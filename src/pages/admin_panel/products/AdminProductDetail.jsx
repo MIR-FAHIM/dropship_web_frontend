@@ -17,6 +17,8 @@ import SocialContentTab from "./product_detail/SocialContentTab";
 import ProductQaTab from "./product_detail/ProductQaTab";
 import WinningTab from "./product_detail/WinningTab";
 import StarRatingControl from "./product_detail/StarRatingControl";
+import ProductFocusCard from "./product_detail/ProductFocusCard";
+import ProductSourcingCard from "./product_detail/ProductSourcingCard";
 import { getAdminBasePrice } from "../../../utils/pricing.utils";
 
 const tabs = [
@@ -40,6 +42,12 @@ const AdminProductDetail = () => {
 
   const { data, isLoading, isError } = useGetProductDetailsQuery(id);
   const product = data?.data;
+  const tabsRef = React.useRef(null);
+  // Content checklist item clicked → open the tab where it is added.
+  const openTab = (tabId) => {
+    setActiveTab(tabId);
+    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   React.useEffect(() => {
     if (product) {
@@ -147,10 +155,14 @@ const AdminProductDetail = () => {
         </div>
       </div>
 
+      <ProductFocusCard productId={id} refreshKey={activeTab} onOpenTab={openTab} />
+
+      <ProductSourcingCard product={product} />
+
       <StarRatingControl product={product} />
 
       {/* Tabs */}
-      <div className="bg-white rounded-xl border border-gray-200">
+      <div ref={tabsRef} className="bg-white rounded-xl border border-gray-200 scroll-mt-4">
         <div className="flex border-b border-gray-200 overflow-x-auto">
           {tabs.map((tab) => {
             const Icon = tab.icon;
