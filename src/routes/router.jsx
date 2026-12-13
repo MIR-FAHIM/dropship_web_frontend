@@ -86,6 +86,7 @@ import AdminMedia from "../pages/admin_panel/media/AdminMedia";
 import AdminProductCreate from "../pages/admin_panel/products/AdminProductCreate";
 import AdminProductDetail from "../pages/admin_panel/products/AdminProductDetail";
 import AdminPriceUpdateLogs from "../pages/admin_panel/products/AdminPriceUpdateLogs";
+import AdminProductFocusBoard from "../pages/admin_panel/products/AdminProductFocusBoard";
 import AdminOrderDetails from "../pages/admin_panel/orders/AdminOrderDetails";
 import AdminGroupOrderHistory from "../pages/admin_panel/orders/AdminGroupOrderHistory";
 import AdminCancelledOrders from "../pages/admin_panel/orders/AdminCancelledOrders";
@@ -261,6 +262,7 @@ export const router = createBrowserRouter([
       { path: "products/:id", element: <AdminProductDetail /> },
       { path: "products/:id/edit", element: <AdminProductDetail /> },
       { path: "products/price-update-logs", element: <AdminPriceUpdateLogs /> },
+      { path: "products/focus-board", element: <AdminProductFocusBoard /> },
       { path: "categories", element: <AdminCategories /> },
       { path: "brands", element: <AdminBrands /> },
       { path: "attributes", element: <AdminAttributes /> },

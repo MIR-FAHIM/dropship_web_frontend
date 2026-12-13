@@ -4,6 +4,7 @@ import PropTypes from "prop-types";
 import { CheckCircle2, CircleAlert, Loader2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useGetProductFocusQuery, useSetProductAdminFavMutation } from "../../../../redux/features/product";
+import { LEVEL, NEXT_ACTIONS, ScoreParts, ScoreRing } from "./ReadinessScore";
 
 /**
  * Admin product page → product command center, phase 1:
@@ -88,6 +89,29 @@ export default function ProductFocusCard({ productId, onOpenTab, refreshKey }) {
           </span>
         </button>
       </div>
+
+      {/* Readiness score (phase 4) */}
+      {focus.readiness && (
+        <div className="mt-4 flex flex-col gap-4 border-t border-gray-100 pt-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <ScoreRing score={focus.readiness.score} level={focus.readiness.level} />
+            <div>
+              <h3 className="text-sm font-bold text-gray-800">রেডিনেস স্কোর</h3>
+              <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${LEVEL[focus.readiness.level]?.chip}`}>{LEVEL[focus.readiness.level]?.label}</span>
+            </div>
+          </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <ScoreParts parts={focus.readiness.parts} />
+            {focus.readiness.next.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5">
+                {focus.readiness.next.map((k) => (
+                  <li key={k} className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700">→ {NEXT_ACTIONS[k] || k}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Content checklist */}
       <div className="mt-4 border-t border-gray-100 pt-4">

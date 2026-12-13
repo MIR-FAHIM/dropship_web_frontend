@@ -185,6 +185,13 @@ const AdminProducts = () => {
             <Star className={`w-4 h-4 ${focusOnly ? "fill-white" : "text-amber-500"}`} />
             ফোকাস
           </button>
+          <Link
+            to="/admin-panel/products/focus-board"
+            className="flex items-center gap-1.5 px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 transition hover:border-amber-400 shrink-0"
+            title="সপ্তাহের ফোকাস বোর্ড: স্কোর, স্টক, ক্যাম্পেইন, অর্ডার"
+          >
+            📋 ফোকাস বোর্ড
+          </Link>
           <button
             onClick={() => navigate("/admin-panel/products/create")}
             className="flex items-center gap-2 bg-red-600 text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-red-700 transition shrink-0"

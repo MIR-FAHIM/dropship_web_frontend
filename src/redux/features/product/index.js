@@ -202,10 +202,15 @@ const productApi = baseApi.injectEndpoints({
       invalidatesTags: ["Product"],
     }),
 
+    // Product command center, phase 4: weekly focus board (week starts Saturday; date = any day in the week)
+    getProductFocusBoard: builder.query({
+      query: (date) => ({ url: "/products/focus-board", params: date ? { date } : {} }),
+      providesTags: ["Product", "ProductReadiness"],
+    }),
     // Admin product command center: focus pin (admin_fav) + content checklist
     getProductFocus: builder.query({
       query: (id) => ({ url: `/products/${id}/focus` }),
-      providesTags: ["Product"],
+      providesTags: ["Product", "ProductReadiness"],
     }),
     setProductAdminFav: builder.mutation({
       query: ({ id, admin_fav }) => ({ url: `/products/${id}/admin-fav`, method: "PATCH", body: { admin_fav } }),
@@ -235,7 +240,31 @@ const productApi = baseApi.injectEndpoints({
         const [method, path] = map[action];
         return { url: `/products/${id}/${path}`, method, ...(method === "DELETE" ? {} : { body }) };
       },
-      invalidatesTags: (r, e, { id }) => [{ type: "ProductSourcing", id }],
+      invalidatesTags: (r, e, { id }) => [{ type: "ProductSourcing", id }, "ProductReadiness"],
+    }),
+
+    // Product command center, phase 3: campaign dropshippers + "send to dropshipper"
+    getProductCampaign: builder.query({
+      query: (id) => ({ url: `/products/${id}/campaign` }),
+      providesTags: (r, e, id) => [{ type: "ProductCampaign", id }],
+    }),
+    getProductCampaignCandidates: builder.query({
+      query: ({ id, search }) => ({ url: `/products/${id}/campaign/candidates`, params: search ? { search } : {} }),
+      providesTags: (r, e, { id }) => [{ type: "ProductCampaign", id }],
+    }),
+    // action: add | update | remove | send
+    productCampaignAction: builder.mutation({
+      query: ({ id, action, rowId, ...body }) => {
+        const map = {
+          add: ["POST", "campaign-dropshippers"],
+          update: ["PATCH", `campaign-dropshippers/${rowId}`],
+          remove: ["DELETE", `campaign-dropshippers/${rowId}`],
+          send: ["POST", "campaign/send"],
+        };
+        const [method, path] = map[action];
+        return { url: `/products/${id}/${path}`, method, ...(method === "DELETE" ? {} : { body }) };
+      },
+      invalidatesTags: (r, e, { id }) => [{ type: "ProductCampaign", id }, "ProductReadiness"],
     }),
 
     getPriceUpdateLogs: builder.query({
@@ -275,6 +304,10 @@ export const {
   useGetProductSourcingQuery,
   useGetProductSourcingCandidatesQuery,
   useProductSourcingActionMutation,
+  useGetProductCampaignQuery,
+  useGetProductCampaignCandidatesQuery,
+  useProductCampaignActionMutation,
+  useGetProductFocusBoardQuery,
 } = productApi;
 
 export default productApi;

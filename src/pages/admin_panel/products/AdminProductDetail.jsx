@@ -19,6 +19,7 @@ import WinningTab from "./product_detail/WinningTab";
 import StarRatingControl from "./product_detail/StarRatingControl";
 import ProductFocusCard from "./product_detail/ProductFocusCard";
 import ProductSourcingCard from "./product_detail/ProductSourcingCard";
+import ProductCampaignCard from "./product_detail/ProductCampaignCard";
 import { getAdminBasePrice } from "../../../utils/pricing.utils";
 
 const tabs = [
@@ -158,6 +159,8 @@ const AdminProductDetail = () => {
       <ProductFocusCard productId={id} refreshKey={activeTab} onOpenTab={openTab} />
 
       <ProductSourcingCard product={product} />
+
+      <ProductCampaignCard productId={id} />
 
       <StarRatingControl product={product} />
 
