@@ -242,6 +242,8 @@ const AdminMarketers = () => {
 
   const marketers = data?.data?.data || [];
   const pendingCount = data?.data?.pending_count || 0;
+  const tabCounts = { active: data?.data?.active_count, inactive: data?.data?.inactive_count, pending: pendingCount };
+  const [switching, setSwitching] = useState(null);
   const lastPage = data?.data?.last_page || 1;
 
   const handleCreate = async (e) => {
@@ -266,11 +268,15 @@ const AdminMarketers = () => {
 
   const handleToggleBan = async (marketer) => {
     const newBanned = marketer.banned ? 0 : 1;
+    if (newBanned && !window.confirm(`${marketer.name}-এর অ্যাকাউন্ট নিষ্ক্রিয় করবেন? তিনি আর লগইন করতে পারবেন না।`)) return;
+    setSwitching(marketer.id);
     try {
       await updateSuspension({ id: marketer.id, banned: newBanned }).unwrap();
-      toast.success(newBanned ? "মার্কেটার স্থগিত করা হয়েছে" : "মার্কেটার সক্রিয় করা হয়েছে");
+      toast.success(newBanned ? "মার্কেটার নিষ্ক্রিয় করা হয়েছে" : "মার্কেটার সক্রিয় করা হয়েছে");
     } catch (err) {
       toast.error(err?.data?.message || "স্ট্যাটাস পরিবর্তন করতে সমস্যা হয়েছে");
+    } finally {
+      setSwitching(null);
     }
   };
 
@@ -291,10 +297,14 @@ const AdminMarketers = () => {
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
-        {[["all", "সব"], ["pending", "নতুন আবেদন"], ["approved", "অনুমোদিত"], ["rejected", "বাতিল"]].map(([v, l]) => (
-          <button key={v} type="button" onClick={() => { setStatus(v); setPage(1); setExpandedId(null); }}
+        {[["all", "সব"], ["active", "সক্রিয়"], ["inactive", "নিষ্ক্রিয়"], ["pending", "নতুন আবেদন"], ["approved", "অনুমোদিত"], ["rejected", "বাতিল"]].map(([v, l]) => (
+          <button key={v} type="button" aria-pressed={status === v} onClick={() => { setStatus(v); setPage(1); setExpandedId(null); }}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${status === v ? "border-blue-700 bg-blue-700 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>
-            {l}{v === "pending" && pendingCount > 0 && <span className="ml-1 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-amber-950">{pendingCount}</span>}
+            {l}
+            {v === "pending" && pendingCount > 0 && <span className="ml-1 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-amber-950">{pendingCount}</span>}
+            {(v === "active" || v === "inactive") && tabCounts[v] != null && (
+              <span className={`ml-1 rounded-full px-1.5 text-[10px] font-bold ${status === v ? "bg-white/25 text-white" : v === "active" ? "bg-green-100 text-green-800" : "bg-gray-200 text-gray-700"}`}>{tabCounts[v]}</span>
+            )}
           </button>
         ))}
       </div>
@@ -342,19 +352,23 @@ const AdminMarketers = () => {
                         : "bg-green-100 text-green-700"
                     }`}
                   >
-                    {marketer.banned ? "স্থগিত" : "সক্রিয়"}
+                    {marketer.banned ? "নিষ্ক্রিয়" : "সক্রিয়"}
                   </span>
                   )}
                   {marketer.marketer_profile?.application_status === "pending" ? <ApplicationActions marketer={marketer} /> : marketer.marketer_profile?.application_status === "rejected" ? null : (
                   <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!marketer.banned}
+                    aria-label={`${marketer.name} — অ্যাকাউন্ট ${marketer.banned ? "নিষ্ক্রিয়" : "সক্রিয়"}`}
+                    title={marketer.banned ? "চালু করুন" : "নিষ্ক্রিয় করুন"}
+                    disabled={switching === marketer.id}
                     onClick={() => handleToggleBan(marketer)}
-                    className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition ${
-                      marketer.banned
-                        ? "border-green-300 text-green-700 hover:bg-green-50"
-                        : "border-red-300 text-red-600 hover:bg-red-50"
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+                      marketer.banned ? "bg-gray-300" : "bg-green-500"
                     }`}
                   >
-                    {marketer.banned ? "সক্রিয় করুন" : "স্থগিত করুন"}
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${marketer.banned ? "translate-x-1" : "translate-x-6"}`} />
                   </button>
                   )}
                   <button

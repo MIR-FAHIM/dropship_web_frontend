@@ -101,7 +101,7 @@ const marketerApi = baseApi.injectEndpoints({
       invalidatesTags: ["MarketerRelationship"],
     }),
     getAdminMarketers: builder.query({
-      // status: all | pending | approved | rejected (partner applications, F8)
+      // status: all | active | inactive | pending | approved | rejected (partner applications, F8)
       query: ({ page = 1, per_page = 20, status } = {}) => ({
         url: `${API_ENDPOINTS.adminMarketers.list.path}?page=${page}&per_page=${per_page}${status && status !== "all" ? `&status=${status}` : ""}`,
         method: "GET",
@@ -120,7 +120,8 @@ const marketerApi = baseApi.injectEndpoints({
       query: ({ id, banned }) => ({
         url: buildEndpointPath(API_ENDPOINTS.adminMarketers.updateSuspension.path, { id }),
         method: "PATCH",
-        body: { banned },
+        // The API field is `suspended` (true = account switched off).
+        body: { suspended: Boolean(banned) },
       }),
       invalidatesTags: ["AdminMarketers"],
     }),
