@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { CheckCircle2, Circle, HeartHandshake, Loader2, Plus, X } from "lucide-react";
 import { useGetMyTakeCareQuery, useSubmitTakeCareFormMutation, useUpdateTakeCareTasksMutation } from "../../../redux/features/nursing";
 import TakeCareForm from "../../../components/takecare/TakeCareForm";
+import TakeCareMessageTemplates from "./TakeCareMessageTemplates";
 
 const field = "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#158E72] focus:border-transparent";
 
@@ -21,7 +22,8 @@ const STAGE_MESSAGE = {
   initial_working: "আপনি এখন ট্রেনিং ধাপে আছেন: উইনিং প্রোডাক্ট বেছে নিন, কনটেন্ট পোস্ট করুন। প্রথম অর্ডার ডেলিভারি হলেই পরের ধাপে যাবেন।",
   first_order: "অভিনন্দন! 🎉 আপনার প্রথম অর্ডার ডেলিভারি হয়েছে। ৫টি সম্পন্ন অর্ডারে আপনি প্রফেশনাল ড্রপশিপার হবেন।",
   professional: "আপনি এখন একজন প্রফেশনাল ড্রপশিপার! 🌳 এভাবেই এগিয়ে যান।",
-  paused: "আপনার Take Care এখন বিরতিতে আছে। আবার শুরু করতে আমাদের সাথে যোগাযোগ করুন।",
+  paused:
+    "Take Care ফানেলের মাধ্যমে অর্ডার পেতে আপনাকে বিভিন্ন সাপোর্ট ও প্রায়োরিটি দেওয়া হবে। কোন প্রোডাক্ট চালালে ভালো হবে, ResellerBrain আগে থেকেই আপনাকে জানিয়ে দেবে — এই সপ্তাহের উইনিং প্রোডাক্টও আপনাকে জানানো হবে।",
   dropped: "আবার শুরু করতে চাইলে নিচের ফর্মটি আবার পূরণ করুন।",
 };
 
@@ -182,6 +184,8 @@ const TakeCarePage = () => {
           {c.stage_note && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">টিমের নোট: {c.stage_note}</p>}
 
           {c.tasks?.length > 0 && ["setup", "review"].includes(c.stage) && <Tasks c={c} />}
+
+          <TakeCareMessageTemplates paused={c.stage === "paused"} pageLinks={(c.facebook_page_links || []).filter(Boolean)} />
 
           <button type="button" onClick={() => setEditing(true)} className="text-xs font-semibold text-gray-500 underline">
             ফর্মের উত্তর পরিবর্তন করুন
