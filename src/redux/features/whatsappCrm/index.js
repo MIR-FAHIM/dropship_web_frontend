@@ -30,6 +30,15 @@ const whatsappCrmApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/whatsapp/conversations/${id}`, method: "PATCH", body }),
       invalidatesTags: (r, e, { id }) => ["WhatsAppCrm", { type: "WhatsAppCrm", id }],
     }),
+    // Link a chat to a ResellerBrain account by hand: search accounts, then link / unlink / back to automatic.
+    searchWaUsers: builder.query({
+      query: (q) => ({ url: "/admin/whatsapp/users/search", params: { q } }),
+      keepUnusedDataFor: 30,
+    }),
+    linkWaUser: builder.mutation({
+      query: ({ id, user_id, auto }) => ({ url: `/admin/whatsapp/conversations/${id}/user`, method: "PUT", body: { user_id: user_id ?? null, ...(auto ? { auto: true } : {}) } }),
+      invalidatesTags: (r, e, { id }) => ["WhatsAppCrm", { type: "WhatsAppCrm", id }],
+    }),
     addWaNote: builder.mutation({
       query: ({ id, body }) => ({ url: `/admin/whatsapp/conversations/${id}/notes`, method: "POST", body: { body } }),
       invalidatesTags: (r, e, { id }) => [{ type: "WhatsAppCrm", id }],
@@ -45,6 +54,8 @@ export const {
   useSendWaMessageMutation,
   useUpdateWaConversationMutation,
   useAddWaNoteMutation,
+  useSearchWaUsersQuery,
+  useLinkWaUserMutation,
 } = whatsappCrmApi;
 
 export default whatsappCrmApi;

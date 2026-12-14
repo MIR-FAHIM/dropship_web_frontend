@@ -10,7 +10,8 @@ import { baseUrl } from "../../../../config";
 import { getFromLocalstorage } from "../../../utils/localstorage.utils";
 import {
   useAddWaNoteMutation, useGetWaConversationQuery, useGetWaConversationsQuery, useGetWaStatusQuery,
-  useLazyGetWaConversationQuery, useSendWaMessageMutation, useUpdateWaConversationMutation,
+  useLazyGetWaConversationQuery, useLinkWaUserMutation, useSearchWaUsersQuery, useSendWaMessageMutation,
+  useUpdateWaConversationMutation,
 } from "../../../redux/features/whatsappCrm";
 
 /**
@@ -193,6 +194,83 @@ function Composer({ conv, disabled }) {
 }
 Composer.propTypes = { conv: PropTypes.object.isRequired, disabled: PropTypes.bool };
 
+/** Link this chat to a ResellerBrain account by hand (search by name, phone, email or ID), or unlink it. */
+function LinkAccount({ conv, linked }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => { const t = setTimeout(() => setQ(search.trim()), 300); return () => clearTimeout(t); }, [search]);
+  const { data, isFetching } = useSearchWaUsersQuery(q, { skip: !open || q.length < 2 });
+  const results = data?.data || [];
+  const [link, { isLoading }] = useLinkWaUserMutation();
+
+  const run = async (body, done) => {
+    try {
+      await link({ id: conv.id, ...body }).unwrap();
+      toast.success(done);
+      setOpen(false);
+      setSearch("");
+    } catch (err) {
+      toast.error(err?.data?.message || "Could not save.");
+    }
+  };
+
+  return (
+    <div className="text-xs">
+      {!open ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button type="button" onClick={() => setOpen(true)} className="font-semibold text-emerald-700 hover:underline">
+            {linked ? "Change linked account" : "Link to an account"}
+          </button>
+          {linked && (
+            <button type="button" disabled={isLoading} onClick={() => window.confirm("Unlink this chat from the account?") && run({ user_id: null }, "Chat unlinked")}
+              className="font-semibold text-gray-500 hover:text-red-600 hover:underline">Unlink</button>
+          )}
+          {conv.user_link_locked && (
+            <button type="button" disabled={isLoading} onClick={() => run({ user_id: null, auto: true }, "Back to automatic match")}
+              className="font-semibold text-gray-500 hover:underline">Use automatic match</button>
+          )}
+          {conv.user_link_locked && <span className="w-full text-[10.5px] text-gray-400">Set by hand{conv.user_linked_at ? ` · ${new Date(conv.user_linked_at).toLocaleDateString("en-GB")}` : ""}</span>}
+        </div>
+      ) : (
+        <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase text-gray-600">Link to account</span>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Cancel linking"><X className="h-3.5 w-3.5 text-gray-400" /></button>
+          </div>
+          <div className="relative">
+            <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+            <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search accounts"
+              placeholder="Name, phone, email or ID" className="w-full rounded-lg border border-gray-300 py-1.5 pl-7 pr-2 text-xs" />
+          </div>
+          {q.length >= 2 && (
+            <ul className="max-h-56 overflow-y-auto rounded-lg border border-gray-200 bg-white">
+              {isFetching && !results.length ? (
+                <li className="flex justify-center py-3"><Loader2 className="h-4 w-4 animate-spin text-gray-400" /></li>
+              ) : !results.length ? (
+                <li className="px-3 py-3 text-center text-gray-500">No account found</li>
+              ) : results.map((u) => (
+                <li key={u.id}>
+                  <button type="button" disabled={isLoading || u.id === conv.user_id}
+                    onClick={() => run({ user_id: u.id }, `Linked to ${u.name}`)}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-emerald-50 disabled:opacity-50">
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-gray-900">{u.name} <span className="font-normal text-gray-400">#{u.id}</span></span>
+                      <span className="block truncate text-[11px] text-gray-500">{u.phone || u.email || "—"}</span>
+                    </span>
+                    <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold text-gray-600">{u.user_type}{u.banned ? " · inactive" : ""}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+LinkAccount.propTypes = { conv: PropTypes.object.isRequired, linked: PropTypes.bool };
+
 function ContactPanel({ data, onClose }) {
   const conv = data.conversation;
   const contact = data.contact;
@@ -262,9 +340,13 @@ function ContactPanel({ data, onClose }) {
                 {contact.orders.last_at && <span className="block text-gray-500">Last order {new Date(contact.orders.last_at).toLocaleDateString("en-GB")}</span>}
               </p>
             )}
+            <div className="mt-2 border-t border-gray-200 pt-2"><LinkAccount conv={conv} linked /></div>
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-gray-200 p-3 text-xs text-gray-500">This number doesn&apos;t match any ResellerBrain account.</p>
+          <div className="space-y-2 rounded-xl border border-dashed border-gray-200 p-3 text-xs text-gray-500">
+            <p>{conv.user_link_locked ? "Unlinked by hand — new messages won't match an account automatically." : "This number doesn't match any ResellerBrain account."}</p>
+            <LinkAccount conv={conv} linked={false} />
+          </div>
         )}
 
         <div>
