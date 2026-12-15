@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { ArrowLeft, Package, Loader2, Truck, Image as ImageIcon, DollarSign, Tag } from "lucide-react";
+import {
+  ArrowLeft, Package, Loader2, Truck, Image as ImageIcon, DollarSign, Tag, Share2, HelpCircle, Trophy,
+} from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useGetProductDetailsQuery } from "../../../redux/features/product";
 import { imgBaseUrl } from "../../../../config";
@@ -9,6 +11,10 @@ import MediaTab from "./product/product_detail/MediaTab";
 import PricingTab from "./product/product_detail/PricingTab";
 import ShippingTab from "./product/product_detail/ShippingTab";
 import AttributesTab from "./product/product_detail/AttributesTab";
+// Same tabs as the admin product page; the API only lets a vendor change their own products.
+import SocialContentTab from "../../admin_panel/products/product_detail/SocialContentTab";
+import ProductQaTab from "../../admin_panel/products/product_detail/ProductQaTab";
+import WinningTab from "../../admin_panel/products/product_detail/WinningTab";
 
 const tabs = [
   { id: "basic", label: "মৌলিক তথ্য", icon: Package },
@@ -16,6 +22,9 @@ const tabs = [
   { id: "pricing", label: "মূল্য ও স্টক", icon: DollarSign },
   { id: "shipping", label: "শিপিং ও সেটিংস", icon: Truck },
   { id: "attributes", label: "Attributes", icon: Tag },
+  { id: "social_content", label: "Social Content", icon: Share2 },
+  { id: "qa_assistant", label: "Product Q&A", icon: HelpCircle },
+  { id: "winning", label: "Winning Product", icon: Trophy },
 ];
 
 const VendorProductDetail = () => {
@@ -132,6 +141,9 @@ const VendorProductDetail = () => {
           {activeTab === "pricing" && <PricingTab product={product} />}
           {activeTab === "shipping" && <ShippingTab product={product} />}
           {activeTab === "attributes" && <AttributesTab productId={id} />}
+          {activeTab === "social_content" && <SocialContentTab product={product} productId={id} />}
+          {activeTab === "qa_assistant" && <ProductQaTab product={product} productId={id} />}
+          {activeTab === "winning" && <WinningTab productId={id} vendor />}
         </div>
       </div>
     </div>

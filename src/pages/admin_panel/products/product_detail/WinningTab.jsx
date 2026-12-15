@@ -3,7 +3,10 @@ import PropTypes from "prop-types";
 import { ImagePlus, Loader2, Save, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { imgBaseUrl } from "../../../../../config";
-import { useGetProductWinningQuery, useSaveProductWinningMutation, useUnmarkProductWinningMutation } from "../../../../redux/features/winningProducts";
+import {
+  useGetProductWinningQuery, useGetVendorProductWinningQuery, useSaveProductWinningMutation, useSaveVendorProductWinningMutation,
+  useUnmarkProductWinningMutation,
+} from "../../../../redux/features/winningProducts";
 
 /**
  * Admin product page → "Winning Product" tab (Partner Portal F6).
@@ -58,9 +61,15 @@ PhotoPicker.propTypes = {
   onFile: PropTypes.func, removed: PropTypes.bool, onRemove: PropTypes.func, caption: PropTypes.string, onCaption: PropTypes.func,
 };
 
-const WinningTab = ({ productId }) => {
-  const { data, isLoading } = useGetProductWinningQuery(productId);
-  const [save, { isLoading: saving }] = useSaveProductWinningMutation();
+// vendor = vendor panel: same form on the vendor's own product; only an admin can show it to marketers.
+const WinningTab = ({ productId, vendor = false }) => {
+  const adminQuery = useGetProductWinningQuery(productId, { skip: vendor });
+  const vendorQuery = useGetVendorProductWinningQuery(productId, { skip: !vendor });
+  const { data, isLoading } = vendor ? vendorQuery : adminQuery;
+  const [saveAdmin, { isLoading: savingAdmin }] = useSaveProductWinningMutation();
+  const [saveVendor, { isLoading: savingVendor }] = useSaveVendorProductWinningMutation();
+  const save = vendor ? saveVendor : saveAdmin;
+  const saving = vendor ? savingVendor : savingAdmin;
   const [unmark, { isLoading: unmarking }] = useUnmarkProductWinningMutation();
   const profile = data?.data;
   const [form, setForm] = useState({ hook: "", ad_angle: "", creative_tip: "", local_caption: "", original_caption: "", sort_order: 0 });
@@ -81,14 +90,15 @@ const WinningTab = ({ productId }) => {
   const submit = async () => {
     const fd = new FormData();
     Object.entries(form).forEach(([k, v]) => fd.append(k, v ?? ""));
-    fd.append("is_winning", "1");
+    if (!vendor) fd.append("is_winning", "1");
     ["local", "original"].forEach((s) => {
       if (files[s]) fd.append(`${s}_image`, files[s]);
       else if (removed[s]) fd.append(`remove_${s}_image`, "1");
     });
     try {
-      await save({ productId, formData: fd }).unwrap();
-      toast.success("Saved. Marketers now see this product in Winning Products.");
+      const res = await save({ productId, formData: fd }).unwrap();
+      toast.success(!vendor ? "Saved. Marketers now see this product in Winning Products."
+        : res?.data?.is_winning ? "সেভ হয়েছে। মার্কেটাররা আপডেট দেখতে পাবেন।" : "সেভ হয়েছে। ResellerBrain টিম দেখে Winning Products-এ দেখাবে।");
     } catch (err) {
       toast.error(err?.data?.message || "Could not save.");
     }
@@ -112,11 +122,19 @@ const WinningTab = ({ productId }) => {
         <div className="flex items-center gap-2">
           <Trophy className={`h-5 w-5 ${isWinning ? "text-emerald-600" : "text-gray-400"}`} />
           <div>
-            <p className="text-sm font-bold text-gray-900">{isWinning ? "This is a winning product" : "Not a winning product"}</p>
-            <p className="text-xs text-gray-600">Marketers see it in their Partner Portal with Reseller Brain price → suggested selling price (never the supplier price).</p>
+            <p className="text-sm font-bold text-gray-900">
+              {vendor
+                ? (isWinning ? "মার্কেটাররা এই প্রোডাক্ট Winning Products-এ দেখছেন" : profile ? "রিভিউর অপেক্ষায় — ResellerBrain টিম দেখে চালু করবে" : "Winning Product হিসেবে দেখাতে হুক ও অ্যাঙ্গেল লিখুন")
+                : (isWinning ? "This is a winning product" : "Not a winning product")}
+            </p>
+            <p className="text-xs text-gray-600">
+              {vendor
+                ? "মার্কেটাররা এই লেখা ও ছবি দেখে বিজ্ঞাপন বানাবেন। আপনার সাপ্লায়ার প্রাইস তাদের কখনো দেখানো হয় না।"
+                : "Marketers see it in their Partner Portal with Reseller Brain price → suggested selling price (never the supplier price)."}
+            </p>
           </div>
         </div>
-        {isWinning && (
+        {isWinning && !vendor && (
           <button type="button" onClick={remove} disabled={unmarking} className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
             Remove from winning
           </button>
@@ -154,20 +172,22 @@ const WinningTab = ({ productId }) => {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-3 border-t border-gray-100 pt-4">
-        <label className="text-sm text-gray-700">Order on the marketer page
-          <input type="number" value={form.sort_order} onChange={set("sort_order")} className="ml-2 w-20 rounded-lg border border-gray-300 px-2 py-1 text-sm" />
-          <span className="ml-2 text-xs text-gray-500">lower shows first</span>
-        </label>
+      <div className={`flex flex-wrap items-end gap-3 border-t border-gray-100 pt-4 ${vendor ? "justify-end" : "justify-between"}`}>
+        {!vendor && (
+          <label className="text-sm text-gray-700">Order on the marketer page
+            <input type="number" value={form.sort_order} onChange={set("sort_order")} className="ml-2 w-20 rounded-lg border border-gray-300 px-2 py-1 text-sm" />
+            <span className="ml-2 text-xs text-gray-500">lower shows first</span>
+          </label>
+        )}
         <button type="button" onClick={submit} disabled={saving || !form.hook.trim() || !form.ad_angle.trim()}
           className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-teal-200 disabled:text-teal-900">
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {isWinning ? "Save changes" : "Save & mark as winning"}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {vendor ? "সেভ করুন" : isWinning ? "Save changes" : "Save & mark as winning"}
         </button>
       </div>
     </div>
   );
 };
 
-WinningTab.propTypes = { productId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired };
+WinningTab.propTypes = { productId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired, vendor: PropTypes.bool };
 
 export default WinningTab;

@@ -22,6 +22,16 @@ const winningProductsApi = baseApi.injectEndpoints({
       invalidatesTags: ["WinningProducts"],
     }),
 
+    /* ---------- vendor (own products; marketers see it only after admin marks it winning) ---------- */
+    getVendorProductWinning: builder.query({
+      query: (productId) => ({ url: `/vendor/products/${productId}/winning` }),
+      providesTags: ["WinningProducts"],
+    }),
+    saveVendorProductWinning: builder.mutation({
+      query: ({ productId, formData }) => ({ url: `/vendor/products/${productId}/winning`, method: "POST", body: formData }),
+      invalidatesTags: ["WinningProducts"],
+    }),
+
     /* ---------- marketer ---------- */
     getWinningProducts: builder.query({
       query: (params = {}) => ({ url: "/marketer/winning-products", params }),
@@ -36,6 +46,8 @@ export const {
   useGetProductWinningQuery,
   useSaveProductWinningMutation,
   useUnmarkProductWinningMutation,
+  useGetVendorProductWinningQuery,
+  useSaveVendorProductWinningMutation,
   useGetWinningProductsQuery,
 } = winningProductsApi;
 
