@@ -9,12 +9,14 @@ import { getFromLocalstorage } from "../../../../utils/localstorage.utils";
 import { imgBaseUrl } from "../../../../../config";
 import { toast } from "sonner";
 import ConfirmModal from "../../../../components/shared/ConfirmModal";
+import { ContentPendingBadge, ContentPendingDetails, ContentPendingSummary } from "./VendorContentPending";
 
 const VendorProducts = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
+  const [openPendingId, setOpenPendingId] = useState(null); // product whose "content pending" details are open
   const [editingCell, setEditingCell] = useState(null); // { productId, field }
   const [editValue, setEditValue] = useState("");
   const [approveProduct] = useApproveProductMutation();
@@ -27,7 +29,8 @@ const VendorProducts = () => {
 
   const { data, isLoading, isFetching } = useGetVendorProductsQuery(
     { vendorId, page: currentPage },
-    { skip: !vendorId }
+    // Refetch on return from a product page so the "content pending" counts are current.
+    { skip: !vendorId, refetchOnMountOrArgChange: true }
   );
   const [deleteProduct] = useDeleteProductMutation();
   const [updateProduct, { isLoading: isSavingEdit }] = useUpdateProductMutation();
@@ -159,6 +162,8 @@ const VendorProducts = () => {
         </div>
       </div>
 
+      <ContentPendingSummary summary={data?.data?.content_summary} />
+
       {/* Table */}
       <div className="bg-white rounded-xl border border-gray-200 p-6">
         {isLoading ? (
@@ -194,7 +199,8 @@ const VendorProducts = () => {
                 </thead>
                 <tbody>
                   {filtered.map((product, i) => (
-                    <tr key={product.id} className="border-b last:border-0 hover:bg-gray-50">
+                    <React.Fragment key={product.id}>
+                    <tr className="border-b last:border-0 hover:bg-gray-50">
                       <td className="py-3 text-gray-600">{(currentPage - 1) * 20 + i + 1}</td>
                       <td className="py-3">
                         {product.primary_image?.file_name ? (
@@ -209,8 +215,10 @@ const VendorProducts = () => {
                           </div>
                         )}
                       </td>
-                      <td className="py-3 font-medium text-gray-800 max-w-[200px] truncate">
-                        {product.name}
+                      <td className="py-3 font-medium text-gray-800 max-w-[200px]">
+                        <p className="truncate">{product.name}</p>
+                        <ContentPendingBadge product={product} open={openPendingId === product.id}
+                          onToggle={() => setOpenPendingId((cur) => (cur === product.id ? null : product.id))} />
                       </td>
                       <td className="py-3 text-gray-600">{product.category?.name || "—"}</td>
                       <td
@@ -389,6 +397,10 @@ const VendorProducts = () => {
                         </div>
                       </td>
                     </tr>
+                    {openPendingId === product.id && product.content_pending > 0 && (
+                      <ContentPendingDetails product={product} colSpan={11} />
+                    )}
+                    </React.Fragment>
                   ))}
                 </tbody>
               </table>

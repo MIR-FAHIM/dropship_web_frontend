@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import {
   ArrowLeft, Package, Loader2, Truck, Image as ImageIcon, DollarSign, Tag, Share2, HelpCircle, Trophy,
 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useGetProductDetailsQuery } from "../../../redux/features/product";
 import { imgBaseUrl } from "../../../../config";
 import { Badge } from "./product/product_detail/shared";
@@ -30,7 +30,10 @@ const tabs = [
 const VendorProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("basic");
+  // ?tab=… opens a tab directly (links from the "content pending" list).
+  const [searchParams] = useSearchParams();
+  const wantedTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(tabs.some((t) => t.id === wantedTab) ? wantedTab : "basic");
 
   const { data, isLoading, isError } = useGetProductDetailsQuery(id);
   const product = data?.data;
