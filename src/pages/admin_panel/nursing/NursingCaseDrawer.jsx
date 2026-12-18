@@ -11,6 +11,7 @@ import {
 } from "../../../redux/features/nursing";
 import TakeCareForm from "../../../components/takecare/TakeCareForm";
 import VerifiedBadge from "../../../components/shared/VerifiedBadge";
+import WaTemplateSendModal from "../../../components/shared/WaTemplateSendModal";
 import {
   AGE_RANGES,
   FLAG_LABELS,
@@ -72,6 +73,7 @@ const NursingCaseDrawer = ({ caseId, admins, onClose }) => {
   const [saveAnswers, { isLoading: savingAnswers }] = useSaveNursingAnswersMutation();
   const [note, setNote] = useState("");
   const [fillForm, setFillForm] = useState(false);
+  const [waOpen, setWaOpen] = useState(false); // WhatsApp template window
 
   const c = data?.data;
   const stage = findStage(c?.stage);
@@ -103,6 +105,7 @@ const NursingCaseDrawer = ({ caseId, admins, onClose }) => {
   };
 
   return (
+    <>
     <div className="fixed inset-0 z-[900] flex justify-end bg-black/40" onClick={onClose}>
       <aside className="h-full w-full max-w-2xl overflow-y-auto bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} aria-label="Nursing case">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-3">
@@ -145,9 +148,9 @@ const NursingCaseDrawer = ({ caseId, admins, onClose }) => {
                   </a>
                 )}
                 {waUrl(c.user?.phone) && (
-                  <a href={waUrl(c.user.phone)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700">
+                  <button type="button" onClick={() => setWaOpen(true)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700">
                     <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-                  </a>
+                  </button>
                 )}
               </div>
             </div>
@@ -302,6 +305,18 @@ const NursingCaseDrawer = ({ caseId, admins, onClose }) => {
         )}
       </aside>
     </div>
+    {c && (
+      <WaTemplateSendModal
+        open={waOpen}
+        onClose={() => setWaOpen(false)}
+        targetType="user"
+        targetId={c.user?.id || c.user_id}
+        phone={c.user?.phone}
+        name={c.user?.name}
+        audiences={["nursing", "dropshipper"]}
+      />
+    )}
+    </>
   );
 };
 

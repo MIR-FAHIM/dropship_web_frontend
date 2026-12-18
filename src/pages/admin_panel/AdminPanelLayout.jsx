@@ -206,10 +206,23 @@ const adminMenuLinks = [
     icon: <PackageSearch className="w-5 h-5" />,
   },
   {
-    // WhatsApp CRM: chats with resellers, marketers and suppliers (same number as the Business app)
-    path: "/admin-panel/whatsapp",
-    label: "WhatsApp CRM",
+    label: "WhatsApp",
     icon: <MessageCircle className="w-5 h-5" />,
+    children: [
+      {
+        // WhatsApp CRM: chats with resellers, marketers and suppliers (same number as the Business app)
+        path: "/admin-panel/whatsapp",
+        label: "WhatsApp CRM",
+        icon: <MessageCircle className="w-4 h-4" />,
+        end: true,
+      },
+      {
+        // Ready-made messages with {name}, {business_name} ... for leads, dropshippers and others
+        path: "/admin-panel/whatsapp/templates",
+        label: "মেসেজ টেমপ্লেট",
+        icon: <ReceiptText className="w-4 h-4" />,
+      },
+    ],
   },
   {
     path: "/admin-panel/employees",

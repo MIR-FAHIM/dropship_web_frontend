@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 import DropshipperLink from "../../../components/shared/DropshipperLink";
+import WaTemplateSendModal from "../../../components/shared/WaTemplateSendModal";
 import {
   Globe,
   ThumbsUp,
@@ -105,6 +106,7 @@ const AdminEcommerceLeads = () => {
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [activeLead, setActiveLead] = useState(null);
+  const [waLead, setWaLead] = useState(null); // WhatsApp template window
 
   const { data, isLoading, isError } = useListEcommerceLeadsQuery({
     status: status || undefined,
@@ -191,13 +193,25 @@ const AdminEcommerceLeads = () => {
                       </td>
                       <td className="px-4 py-3 text-xs text-gray-500">{fmt(lead.created_at)}</td>
                       <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => setActiveLead(lead)}
-                          className="text-xs font-semibold text-indigo-600 hover:underline"
-                        >
-                          আপডেট করুন
-                        </button>
+                        <div className="flex flex-col items-start gap-1.5">
+                          {lead.user?.phone && (
+                            <button
+                              type="button"
+                              onClick={() => setWaLead(lead)}
+                              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                              style={{ backgroundColor: "#25D366" }}
+                            >
+                              WhatsApp
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setActiveLead(lead)}
+                            className="text-xs font-semibold text-indigo-600 hover:underline"
+                          >
+                            আপডেট করুন
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -226,6 +240,15 @@ const AdminEcommerceLeads = () => {
       )}
 
       {activeLead && <StatusUpdateModal lead={activeLead} onClose={() => setActiveLead(null)} />}
+      <WaTemplateSendModal
+        open={Boolean(waLead)}
+        onClose={() => setWaLead(null)}
+        targetType="ecommerce_lead"
+        targetId={waLead?.id}
+        phone={waLead?.user?.phone}
+        name={waLead?.user?.name}
+        audiences={["ecommerce_lead", "dropshipper"]}
+      />
     </div>
   );
 };

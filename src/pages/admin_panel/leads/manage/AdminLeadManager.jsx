@@ -38,6 +38,7 @@ import { useTakeCareLeadMutation } from "../../../../redux/features/nursing";
 import { useUserUnbanMutation } from "../../../../redux/features/user";
 import { OrderDateFilter } from "../../orders/OrderListFilters";
 import LeadNoteModal from "./LeadNoteModal";
+import WaTemplateSendModal from "../../../../components/shared/WaTemplateSendModal";
 import LeadEditModal from "./LeadEditModal";
 import {
   FOLLOWUP_TAGS,
@@ -49,7 +50,6 @@ import {
   formatDateTime,
   isOverdue,
   telUrl,
-  whatsappUrl,
 } from "./leadConstants";
 
 const PER_PAGE_OPTIONS = [10, 20, 50, 100];
@@ -326,9 +326,17 @@ const AdminLeadManager = () => {
   const [noteLead, setNoteLead] = useState(null);
   const [editLead, setEditLead] = useState(null);
 
+  // WhatsApp opens the template window: pick a message filled with this lead's details
+  // (sending it logs the contact, the same as before).
+  const [waLead, setWaLead] = useState(null);
+
   const contact = (lead, channel) => {
-    const url = channel === "call" ? telUrl(lead) : whatsappUrl(lead);
-    if (url) window.open(url, channel === "call" ? "_self" : "_blank", "noopener");
+    if (channel === "whatsapp") {
+      setWaLead(lead);
+      return;
+    }
+    const url = telUrl(lead);
+    if (url) window.open(url, "_self", "noopener");
     logContact({ id: lead.id, channel });
   };
 
@@ -646,6 +654,15 @@ const AdminLeadManager = () => {
       </div>
 
       {noteLead && <LeadNoteModal lead={noteLead} onClose={() => setNoteLead(null)} />}
+      <WaTemplateSendModal
+        open={Boolean(waLead)}
+        onClose={() => setWaLead(null)}
+        targetType="lead"
+        targetId={waLead?.id}
+        phone={waLead?.phone_normalized || waLead?.phone}
+        name={waLead?.name}
+        audiences={waLead ? ["lead", waLead.role] : []}
+      />
       {editLead && <LeadEditModal lead={editLead} tags={tags} roles={ROLES} onClose={() => setEditLead(null)} />}
     </div>
   );

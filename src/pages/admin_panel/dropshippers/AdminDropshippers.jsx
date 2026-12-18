@@ -37,6 +37,7 @@ import LoginAsDropshipperButton from "./LoginAsDropshipperButton";
 import ProductClicksBadge from "../../../components/shared/ProductClicksBadge";
 import ConvertToLeadButton from "./ConvertToLeadButton";
 import { formatWhatsAppUrl } from "../../../utils/whatsapp.utils";
+import WaTemplateSendModal from "../../../components/shared/WaTemplateSendModal";
 import { toast } from "react-toastify";
 import { FaWhatsapp } from "react-icons/fa";
 import EditDropshipperModal from "./EditDropshipperModal";
@@ -84,6 +85,7 @@ const DropshipperBalanceCell = ({ balance, fallbackNet }) => {
 const AdminDropshippers = () => {
   // Input form filter states (before applying)
   const [searchDraft, setSearchDraft] = useState("");
+  const [waUser, setWaUser] = useState(null); // WhatsApp template window
   const [idDraft, setIdDraft] = useState("");
   const [nameDraft, setNameDraft] = useState("");
   const [emailDraft, setEmailDraft] = useState("");
@@ -813,17 +815,16 @@ const AdminDropshippers = () => {
                             return <span className="text-gray-400 text-xs">—</span>;
                           }
                           return (
-                            <a
-                              href={waUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              type="button"
+                              onClick={() => setWaUser({ ...user, waPhone: rawPhone })}
                               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:opacity-90 active:scale-95 whitespace-nowrap"
                               style={{ backgroundColor: "#25D366", color: "#ffffff" }}
-                              title={`${rawPhone} নম্বরে হোয়াটসঅ্যাপে চ্যাট করুন`}
+                              title={`${rawPhone} নম্বরে হোয়াটসঅ্যাপ মেসেজ (টেমপ্লেট সহ)`}
                             >
                               <FaWhatsapp size={14} color="#ffffff" style={{ color: "#ffffff", fill: "#ffffff" }} />
                               <span>WhatsApp</span>
-                            </a>
+                            </button>
                           );
                         })()}
                       </td>
@@ -983,6 +984,15 @@ const AdminDropshippers = () => {
         )}
       </div>
       {editingUser && <EditDropshipperModal user={editingUser} onClose={() => setEditingUser(null)} />}
+      <WaTemplateSendModal
+        open={Boolean(waUser)}
+        onClose={() => setWaUser(null)}
+        targetType="user"
+        targetId={waUser?.id}
+        phone={waUser?.waPhone}
+        name={waUser?.name}
+        audiences={["dropshipper"]}
+      />
     </div>
   );
 };

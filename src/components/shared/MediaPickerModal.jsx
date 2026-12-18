@@ -22,6 +22,11 @@ import { getFromLocalstorage } from "../../utils/localstorage.utils";
  *
  * `file` shape: { id, file_name, file_original_name, file_size, extension, ... }
  */
+const VIDEO_EXTENSIONS = ["mp4", "webm", "mov", "m4v", "ogg", "ogv", "mkv", "3gp"];
+export const isVideoFile = (file) =>
+  String(file?.type || "").toLowerCase().startsWith("video/") ||
+  VIDEO_EXTENSIONS.includes(String(file?.extension || "").toLowerCase());
+
 const MediaPickerModal = ({
   open,
   onClose,
@@ -30,6 +35,8 @@ const MediaPickerModal = ({
   onSelectMultiple,
   useUserUploads = false,
   userId: scopedUserId,
+  accept = "image/*", // e.g. "video/*" to pick and upload videos
+  title = "মিডিয়া নির্বাচন করুন",
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -118,12 +125,12 @@ const MediaPickerModal = ({
       <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-bold text-gray-800">মিডিয়া নির্বাচন করুন</h2>
+          <h2 className="text-lg font-bold text-gray-800">{title}</h2>
           <div className="flex items-center gap-3">
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept={accept}
               multiple
               onChange={handleUpload}
               className="hidden"
@@ -171,12 +178,21 @@ const MediaPickerModal = ({
                       : "border-gray-200 hover:border-gray-400"
                   }`}
                 >
-                  <img
-                    src={`${imgBaseUrl}/${file.file_name}`}
-                    alt={file.file_original_name}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
+                  {isVideoFile(file) ? (
+                    <video
+                      src={`${imgBaseUrl}/${file.file_name}`}
+                      className="w-full h-full object-cover bg-black"
+                      muted
+                      preload="metadata"
+                    />
+                  ) : (
+                    <img
+                      src={`${imgBaseUrl}/${file.file_name}`}
+                      alt={file.file_original_name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  )}
                   {isSelected(file.id) && (
                     <div className="absolute top-1.5 right-1.5 w-6 h-6 bg-red-600 rounded-full flex items-center justify-center">
                       <Check className="w-3.5 h-3.5 text-white" />

@@ -3,6 +3,14 @@ import baseApi from "../../api/baseApi";
 import API_ENDPOINTS, { buildEndpointPath } from "../../api/apiEndpoints";
 import { getFromLocalstorage } from "../../../utils/localstorage.utils";
 
+// The details query may be tagged with the id as a string (route param) or a number.
+const productVideoTags = (productId) => [
+  { type: "Product", id: productId },
+  { type: "Product", id: String(productId) },
+  { type: "Product", id: Number(productId) },
+  "ProductReadiness",
+];
+
 const productApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     createProduct: builder.mutation({
@@ -187,6 +195,24 @@ const productApi = baseApi.injectEndpoints({
       },
     }),
 
+    // Product videos: many per product (link or uploaded file, optional variant).
+    addProductVideo: builder.mutation({
+      query: ({ productId, ...body }) => ({ url: `/products/${productId}/videos`, method: "POST", body }),
+      invalidatesTags: (result, error, { productId }) => productVideoTags(productId),
+    }),
+    updateProductVideo: builder.mutation({
+      query: ({ productId, videoId, ...body }) => ({ url: `/products/${productId}/videos/${videoId}`, method: "PATCH", body }),
+      invalidatesTags: (result, error, { productId }) => productVideoTags(productId),
+    }),
+    deleteProductVideo: builder.mutation({
+      query: ({ productId, videoId }) => ({ url: `/products/${productId}/videos/${videoId}`, method: "DELETE" }),
+      invalidatesTags: (result, error, { productId }) => productVideoTags(productId),
+    }),
+    reorderProductVideos: builder.mutation({
+      query: ({ productId, ids }) => ({ url: `/products/${productId}/videos/reorder`, method: "POST", body: { ids } }),
+      invalidatesTags: (result, error, { productId }) => productVideoTags(productId),
+    }),
+
     approveProduct: builder.mutation({
       query: ({ id, ...payload }) => ({
         url: buildEndpointPath(API_ENDPOINTS.products.approval.path, { id }),
@@ -295,6 +321,10 @@ export const {
   useDeleteProductMutation,
   useAddWishListMutation,
   useDeleteProductImageMutation,
+  useAddProductVideoMutation,
+  useUpdateProductVideoMutation,
+  useDeleteProductVideoMutation,
+  useReorderProductVideosMutation,
   useDeleteWishProductMutation,
   useApproveProductMutation,
   useGetPriceUpdateLogsQuery,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   AlertTriangle, ArrowLeft, Check, CheckCheck, Clock, Download, ExternalLink, FileText, Loader2, Lock,
@@ -13,6 +13,8 @@ import {
   useLazyGetWaConversationQuery, useLinkWaUserMutation, useSearchWaUsersQuery, useSendWaMessageMutation,
   useUpdateWaConversationMutation,
 } from "../../../redux/features/whatsappCrm";
+import { useRecordWaTemplateUseMutation } from "../../../redux/features/waTemplates";
+import WaTemplateSendModal from "../../../components/shared/WaTemplateSendModal";
 
 /**
  * Admin panel → WhatsApp CRM (phase 1).
@@ -134,12 +136,32 @@ function Composer({ conv, disabled }) {
   const [file, setFile] = useState(null);
   const fileRef = useRef(null);
   const [send, { isLoading }] = useSendWaMessageMutation();
+  const [recordTemplateUse] = useRecordWaTemplateUseMutation();
+  const [tplOpen, setTplOpen] = useState(false);
+  const [tplId, setTplId] = useState(null); // template the current text came from
+
+  const templateModal = (
+    <WaTemplateSendModal
+      open={tplOpen}
+      onClose={() => setTplOpen(false)}
+      targetType="wa_conversation"
+      targetId={conv.id}
+      phone={conv.phone}
+      name={conv.user?.name || conv.profile_name}
+      // Window open: the text goes into the message box. Closed: open it in the WhatsApp app instead.
+      onUseText={conv.window_open ? (text, id) => { setBody(text); setTplId(id); } : undefined}
+    />
+  );
 
   const submit = async () => {
     if (!body.trim() && !file) return;
     try {
       await send({ id: conv.id, body: body.trim(), file }).unwrap();
+      if (tplId) {
+        recordTemplateUse({ template_id: tplId, target_type: "wa_conversation", target_id: conv.id, phone: conv.phone, channel: "crm", body: body.trim() });
+      }
       setBody("");
+      setTplId(null);
       setFile(null);
       if (fileRef.current) fileRef.current.value = "";
     } catch (err) {
@@ -151,10 +173,15 @@ function Composer({ conv, disabled }) {
     return (
       <div className="flex items-start gap-2 border-t border-gray-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
         <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>
-          WhatsApp allows a free reply only within <b>24 hours</b> of their last message. Reply from the phone app, or wait for them to write.
-          Template messages to restart a chat come in phase 2.
-        </p>
+        <div>
+          <p>
+            WhatsApp allows a free reply only within <b>24 hours</b> of their last message. Reply from the phone app, or wait for them to write.
+          </p>
+          <button type="button" onClick={() => setTplOpen(true)} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 font-semibold text-amber-900 hover:bg-amber-100">
+            <FileText className="h-3.5 w-3.5" /> টেমপ্লেট দিয়ে WhatsApp অ্যাপে পাঠান
+          </button>
+        </div>
+        {templateModal}
       </div>
     );
   }
@@ -173,9 +200,12 @@ function Composer({ conv, disabled }) {
         <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || isLoading} className="rounded-full p-2 text-gray-600 hover:bg-gray-200" aria-label="Attach photo or file">
           <Paperclip className="h-5 w-5" />
         </button>
+        <button type="button" onClick={() => setTplOpen(true)} disabled={disabled || isLoading} className="rounded-full p-2 text-gray-600 hover:bg-gray-200" aria-label="Message templates" title="মেসেজ টেমপ্লেট">
+          <FileText className="h-5 w-5" />
+        </button>
         <textarea
           value={body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={(e) => { setBody(e.target.value); if (!e.target.value) setTplId(null); }}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
           rows={1}
           maxLength={4096}
@@ -188,7 +218,11 @@ function Composer({ conv, disabled }) {
           {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
         </button>
       </div>
-      <p className="mt-1 text-[10.5px] text-gray-500">Reply window: about {hoursLeft(conv.window_closes_at)}h left</p>
+      <p className="mt-1 text-[10.5px] text-gray-500">
+        Reply window: about {hoursLeft(conv.window_closes_at)}h left ·{" "}
+        <Link to="/admin-panel/whatsapp/templates" className="font-semibold text-emerald-700 hover:underline">টেমপ্লেট সাজান</Link>
+      </p>
+      {templateModal}
     </div>
   );
 }

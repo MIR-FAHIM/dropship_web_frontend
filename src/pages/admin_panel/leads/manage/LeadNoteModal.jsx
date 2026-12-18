@@ -12,8 +12,8 @@ import {
   fromLocalInput,
   telUrl,
   toLocalInput,
-  whatsappUrl,
 } from "./leadConstants";
+import WaTemplateSendModal from "../../../../components/shared/WaTemplateSendModal";
 
 const timelineText = (a) => {
   const label = ACTIVITY_LABELS[a.type] || a.type;
@@ -32,14 +32,15 @@ const LeadNoteModal = ({ lead, onClose }) => {
   const [note, setNote] = useState(lead.note || "");
   const [updateLead, { isLoading }] = useUpdateLeadMutation();
   const [logContact] = useLogLeadContactMutation();
+  const [waOpen, setWaOpen] = useState(false); // WhatsApp template window
   const { data: detail } = useGetLeadQuery(lead.id);
   const activities = detail?.data?.activities || [];
 
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
+    const onKey = (e) => e.key === "Escape" && !waOpen && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, waOpen]);
 
   const addTimestamp = () => {
     const stamp = new Date().toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true });
@@ -87,7 +88,7 @@ const LeadNoteModal = ({ lead, onClose }) => {
             <button type="button" onClick={() => contact("call", telUrl(lead))} className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100">
               <Phone className="h-3.5 w-3.5" /> Call
             </button>
-            <button type="button" onClick={() => contact("whatsapp", whatsappUrl(lead))} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
+            <button type="button" onClick={() => setWaOpen(true)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
               <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
             </button>
             <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
@@ -168,7 +169,7 @@ const LeadNoteModal = ({ lead, onClose }) => {
                     <span className="whitespace-nowrap text-gray-400">{formatDateTime(a.created_at)}</span>
                     <span>{timelineText(a)}</span>
                     {a.admin?.name && <span className="text-gray-400">· {a.admin.name}</span>}
-                    {a.type === "note" && a.note && <span className="w-full whitespace-pre-wrap pl-2 text-gray-500">“{a.note}”</span>}
+                    {(a.type === "note" || a.type === "whatsapp") && a.note && <span className="w-full whitespace-pre-wrap pl-2 text-gray-500">“{a.note}”</span>}
                   </li>
                 ))}
               </ol>
@@ -191,6 +192,15 @@ const LeadNoteModal = ({ lead, onClose }) => {
           </button>
         </div>
       </div>
+      <WaTemplateSendModal
+        open={waOpen}
+        onClose={() => setWaOpen(false)}
+        targetType="lead"
+        targetId={lead.id}
+        phone={lead.phone_normalized || lead.phone}
+        name={lead.name}
+        audiences={["lead", lead.role]}
+      />
     </div>
   );
 };

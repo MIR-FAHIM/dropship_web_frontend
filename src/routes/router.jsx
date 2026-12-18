@@ -58,6 +58,7 @@ import HireExperts from "../pages/reseller_panel/freelance/HireExperts";
 import MyHires from "../pages/reseller_panel/freelance/MyHires";
 import AdminFreelance from "../pages/admin_panel/freelance/AdminFreelance";
 import AdminWhatsAppCrm from "../pages/admin_panel/whatsapp/AdminWhatsAppCrm";
+import AdminWaTemplates from "../pages/admin_panel/whatsapp/AdminWaTemplates";
 import MarketerFreelance from "../pages/marketer_panel/freelance/MarketerFreelance";
 import AdminProducts from "../pages/admin_panel/products/AdminProducts";
 import AdminOrders from "../pages/admin_panel/orders/AdminOrders";
@@ -255,6 +256,8 @@ export const router = createBrowserRouter([
       { path: "freelance", element: <AdminFreelance /> },
       // WhatsApp CRM: inbox + chat with resellers, marketers, suppliers
       { path: "whatsapp", element: <AdminWhatsAppCrm /> },
+      // WhatsApp message templates for leads, dropshippers and others
+      { path: "whatsapp/templates", element: <AdminWaTemplates /> },
       { path: "leads/manage", element: <AdminLeadManager /> },
       { path: "nursing", element: <AdminNursing /> },
       { path: "products", element: <AdminProducts /> },

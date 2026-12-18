@@ -9,15 +9,13 @@ import {
 import MediaPickerModal from "../../../../components/shared/MediaPickerModal";
 import ConfirmModal from "../../../../components/shared/ConfirmModal";
 import { imgBaseUrl } from "../../../../../config";
+import ProductVideosSection from "./ProductVideosSection";
 
 const MediaTab = ({ product, productId }) => {
   const [mediaOpen, setMediaOpen] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [thumbOpen, setThumbOpen] = useState(false);
   const [updatingThumb, setUpdatingThumb] = useState(false);
-  const [editingVideo, setEditingVideo] = useState(false);
-  const [videoLink, setVideoLink] = useState(product?.video_link || "");
-  const [updatingVideo, setUpdatingVideo] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletingImageId, setDeletingImageId] = useState(null);
 
@@ -36,19 +34,6 @@ const MediaTab = ({ product, productId }) => {
     } finally {
       setUpdatingThumb(false);
       setThumbOpen(false);
-    }
-  };
-
-  const handleVideoLinkSave = async () => {
-    setUpdatingVideo(true);
-    try {
-      await updateProduct({ id: productId, video_link: videoLink }).unwrap();
-      toast.success("ভিডিও লিংক আপডেট হয়েছে!");
-      setEditingVideo(false);
-    } catch (err) {
-      toast.error(err?.data?.message || "ভিডিও লিংক আপডেট ব্যর্থ হয়েছে!");
-    } finally {
-      setUpdatingVideo(false);
     }
   };
 
@@ -177,62 +162,8 @@ const MediaTab = ({ product, productId }) => {
         onClose={() => setDeleteTarget(null)}
       />
 
-      {/* Video */}
-      <div>
-        <div className="flex items-center gap-3 mb-3">
-          <h3 className="text-sm font-semibold text-gray-700">ভিডিও লিংক</h3>
-          {!editingVideo && (
-            <button
-              type="button"
-              className="text-xs text-blue-600 hover:underline border px-2 py-1 rounded"
-              onClick={() => {
-                setVideoLink(product?.video_link || "");
-                setEditingVideo(true);
-              }}
-            >
-              {product?.video_link ? "পরিবর্তন করুন" : "যোগ করুন"}
-            </button>
-          )}
-        </div>
-        {editingVideo ? (
-          <div className="flex items-center gap-2">
-            <input
-              type="url"
-              value={videoLink}
-              onChange={(e) => setVideoLink(e.target.value)}
-              placeholder="https://www.youtube.com/watch?v=..."
-              className="flex-1 text-sm border border-gray-300 rounded px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
-            <button
-              type="button"
-              onClick={handleVideoLinkSave}
-              disabled={updatingVideo}
-              className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 disabled:opacity-50"
-            >
-              {updatingVideo ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditingVideo(false)}
-              disabled={updatingVideo}
-              className="text-xs border px-3 py-1.5 rounded hover:bg-gray-50 disabled:opacity-50"
-            >
-              বাতিল
-            </button>
-          </div>
-        ) : product?.video_link ? (
-          <a
-            href={product.video_link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-blue-600 hover:underline break-all"
-          >
-            {product.video_link}
-          </a>
-        ) : (
-          <p className="text-sm text-gray-400">কোনো ভিডিও লিংক নেই।</p>
-        )}
-      </div>
+      {/* Videos: many per product (links or uploaded files, optional variant) */}
+      <ProductVideosSection product={product} productId={productId} />
     </div>
   );
 };
