@@ -87,6 +87,7 @@ import {
 import { getAdminBasePrice, getResellerSellingPrice } from "../../utils/pricing.utils";
 import { appendLocationToAddress } from "../../utils/address.utils";
 import CheckoutOrderGuide from "./CheckoutOrderGuide";
+import { track } from "../../utils/activityTracker";
 
 const safeArray = (v) => (Array.isArray(v) ? v : []);
 
@@ -264,6 +265,7 @@ const QuickOrderConfirmationView = ({
 
 	// Open Edit Modal
 	const handleOpenEdit = () => {
+		track("checkout.item_edit", { value: "customer info" });
 		setEditName(quickOrderData.customerName || "");
 		setEditPhone(quickOrderData.customerPhone || "");
 		setEditDivisionId(quickOrderData.divisionId ? String(quickOrderData.divisionId) : "");
@@ -411,6 +413,7 @@ const QuickOrderConfirmationView = ({
 
 	// Back to Edit: Returns to product/modal with state preserved
 	const handleBackToEdit = () => {
+		track("checkout.back_to_edit");
 		navigate(-1);
 	};
 
@@ -1144,6 +1147,7 @@ const StandardCartCheckoutView = ({
 	const grandTotal = subtotal - discount + deliveryCharge;
 
 	const handleUpdateQty = async (item, newQty) => {
+		track("checkout.item_edit", { subjectId: item.product_id, value: `qty ${newQty}` });
 		if (newQty < 1) return;
 		setProcessing((p) => ({ ...p, [item.id]: true }));
 		try {
@@ -1160,6 +1164,7 @@ const StandardCartCheckoutView = ({
 
 	const handleDeleteItem = async (item) => {
 		if (!window.confirm("Remove this item from cart?")) return;
+		track("checkout.item_remove", { subjectId: item.product_id });
 		setProcessing((p) => ({ ...p, [item.id]: true }));
 		try {
 			const res = await deleteCart(item.id);

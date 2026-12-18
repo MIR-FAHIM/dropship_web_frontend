@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useLazyGetCarryBeeTrackingQuery } from "../../../redux/features/delivery_company/carrybeeStoreApi";
 import { formatTrackingDate, getTrackingView, isValidConsignmentId, normalizeConsignmentId } from "../../../utils/deliveryTracking.utils";
 import "./OrderTracking.css";
+import { track } from "../../../utils/activityTracker";
 
 const OrderTracking = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -46,6 +47,7 @@ const OrderTracking = () => {
     }
     setValidation("");
     setCopied(false);
+    track("tracking.search");
     if (id === queryId) trackOrder(id);
     else setSearchParams({ consignment_id: id });
   };

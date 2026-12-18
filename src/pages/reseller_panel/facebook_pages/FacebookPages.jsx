@@ -12,6 +12,7 @@ import {
   useStartFacebookConnectMutation,
 } from "../../../redux/features/facebookConnect";
 import FacebookPostHistory from "./FacebookPostHistory";
+import { track } from "../../../utils/activityTracker";
 
 /**
  * Dropshipper panel → Facebook পেজ: connect a page with one click (Facebook login), choose pages,
@@ -120,6 +121,7 @@ function PageCard({ page, onReconnect, reconnecting }) {
   const needsReconnect = page.status === "needs_reconnect";
 
   const onCheck = async () => {
+    track("fbpage.check", { value: page.name });
     try {
       const res = await check(page.id).unwrap();
       res?.data?.status === "connected" ? toast.success("কানেকশন ঠিক আছে ✓") : toast.warning("পেজটি আবার কানেক্ট করতে হবে");
@@ -131,6 +133,7 @@ function PageCard({ page, onReconnect, reconnecting }) {
     if (!window.confirm(`"${page.name}" পেজটি ডিসকানেক্ট করবেন? এরপর এই পেজে Reseller Brain থেকে পোস্ট করা যাবে না।`)) return;
     try {
       await disconnect(page.id).unwrap();
+      track("fbpage.disconnect", { value: page.name });
       toast.success("পেজ ডিসকানেক্ট হয়েছে");
     } catch {
       toast.error("ডিসকানেক্ট করা যায়নি");
@@ -198,7 +201,7 @@ export default function FacebookPages() {
   };
 
   const ConnectButton = ({ label = "Facebook দিয়ে কানেক্ট করুন" }) => (
-    <button type="button" onClick={connect} disabled={starting || !configured}
+    <button type="button" onClick={() => { track("fbpage.connect_start"); connect(); }} disabled={starting || !configured}
       className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60" style={{ backgroundColor: FB_BLUE }}>
       {starting ? <Loader2 className="h-5 w-5 animate-spin" /> : <FbIcon />} {label}
     </button>
@@ -231,7 +234,7 @@ export default function FacebookPages() {
               <b>{brokenPages.map((p) => p.name).join(", ")}</b> পেজে এখন পোস্ট করা যাচ্ছে না। এক ক্লিকে আবার কানেক্ট করুন — আগের পোস্ট ও সেটিং সব থাকবে।
             </span>
           </p>
-          <button type="button" onClick={connect} disabled={starting || !configured}
+          <button type="button" onClick={() => { track("fbpage.connect_start"); connect(); }} disabled={starting || !configured}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60" style={{ backgroundColor: FB_BLUE }}>
             {starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FbIcon className="h-4 w-4" />} আবার কানেক্ট করুন
           </button>
@@ -272,7 +275,7 @@ export default function FacebookPages() {
             <ConnectButton label="আরেকটি পেজ যোগ করুন" />
           </div>
           <ul className="space-y-3">
-            {pages.map((p) => <PageCard key={p.id} page={p} onReconnect={connect} reconnecting={starting} />)}
+            {pages.map((p) => <PageCard key={p.id} page={p} onReconnect={() => { track("fbpage.reconnect", { value: p.name }); connect(); }} reconnecting={starting} />)}
           </ul>
         </section>
       )}

@@ -9,6 +9,7 @@ import { FaBoxOpen, FaChevronRight, FaMicrophone, FaSearch, FaTimes } from "reac
 import { imgBaseUrl } from "../../../../config";
 import InvoiceFlags from "../../../components/shared/InvoiceFlags";
 import LiveTrack, { consignmentOf } from "../../../components/shared/LiveTrack";
+import { track } from "../../../utils/activityTracker";
 
 // "Profit payout · Paid/Unpaid" badge opens that payout invoice.
 const PAYOUT_LINK = { dropshipper: (inv) => `/app/billing/payout-invoices?search=${encodeURIComponent(inv.invoice_number)}&open=1` };
@@ -162,7 +163,11 @@ const Order = () => {
         const value = (fields[key] || "").trim();
         if (value !== urlFields[key]) patch[key] = value;
       });
-      if (Object.keys(patch).length) update(patch);
+      if (Object.keys(patch).length) {
+        // Only which boxes were used, never the customer's name / phone.
+        track("orders.search", { value: Object.keys(patch).filter((k) => patch[k]).join(",") || "cleared" });
+        update(patch);
+      }
     }, 400);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -183,6 +188,7 @@ const Order = () => {
   const clearFilters = () => { clear(["per_page"]); setFields({}); setVoiceMessage(""); };
 
   const startVoiceSearch = () => {
+    track("orders.voice_search");
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setVoiceMessage("Voice search is not supported in this browser. You can type the search instead.");
@@ -267,7 +273,10 @@ const Order = () => {
             ))}
             <select
               value={status}
-              onChange={(event) => update({ status: event.target.value })}
+              onChange={(event) => {
+                track("orders.filter", { value: `status:${event.target.value || "all"}` });
+                update({ status: event.target.value });
+              }}
               aria-label="Order status"
               className={`col-span-2 lg:col-span-1 bg-white border border-gray-200 rounded-lg px-3 py-2.5 text-sm shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 ${status ? "text-gray-800" : "text-gray-500"}`}
             >
@@ -284,7 +293,10 @@ const Order = () => {
             <button
               key={value}
               type="button"
-              onClick={() => update(value === "custom" ? { period: value } : { period: value, date_from: "", date_to: "" })}
+              onClick={() => {
+                track("orders.filter", { value: `period:${value || "all"}` });
+                update(value === "custom" ? { period: value } : { period: value, date_from: "", date_to: "" });
+              }}
               className={`px-3 py-2 rounded-lg text-xs font-bold transition ${dateFilter === value ? "bg-indigo-600 text-white shadow-sm" : "bg-white border border-gray-200 text-gray-600 hover:border-indigo-300 hover:text-indigo-600"}`}
             >
               {label}
@@ -317,7 +329,10 @@ const Order = () => {
             counts={ordersData?.data?.journey_counts}
             section={section}
             stage={stage}
-            onChange={({ section: sec, stage: stg }) => update({ section: sec, stage: stg })}
+            onChange={({ section: sec, stage: stg }) => {
+              track("orders.filter", { value: `section:${sec || "all"}${stg ? `/${stg}` : ""}` });
+              update({ section: sec, stage: stg });
+            }}
           />
         </div>
 

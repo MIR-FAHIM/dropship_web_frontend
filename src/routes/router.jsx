@@ -113,6 +113,7 @@ import ErrorLog from "../pages/admin_panel/error_logs/ErrorLog";
 import LoginSuccessReport from "../pages/admin_panel/error_logs/LoginSuccessReport";
 import CheckoutAttemptsReport from "../pages/admin_panel/report/CheckoutAttemptsReport";
 import ActivityReport from "../pages/admin_panel/report/ActivityReport";
+import AdminDropshipperActivity from "../pages/admin_panel/report/AdminDropshipperActivity";
 import Notifications from "../pages/reseller_panel/notifications/Notifications";
 import AdminNotices from "../pages/admin_panel/notices/AdminNotices";
 import AdminAppVersions from "../pages/admin_panel/app_versions/AdminAppVersions";
@@ -307,6 +308,8 @@ export const router = createBrowserRouter([
       { path: "reports/login-success", element: <LoginSuccessReport /> },
       { path: "reports/checkout-attempts", element: <CheckoutAttemptsReport /> },
       { path: "reports/activity", element: <ActivityReport /> },
+      // Dropshipper panel activity: pages, buttons, funnel, who did what
+      { path: "reports/dropshipper-activity", element: <AdminDropshipperActivity /> },
       { path: "delivery/companies", element: <AdminDeliveryCompanies /> },
       { path: "delivery/companies/:id", element: <AdminDeliveryCompanyDetails /> },
       { path: "delivery/webhook-tester", element: <CarrybeeWebhookTester /> },

@@ -13,6 +13,7 @@ import {
 import { FaFacebook } from "react-icons/fa";
 import { useGetFeedPostsQuery } from "../../redux/features/feedPost";
 import FeedPostCard from "./components/FeedPostCard";
+import { track } from "../../utils/activityTracker";
 
 const Post = () => {
   const navigate = useNavigate();
@@ -35,6 +36,7 @@ const Post = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    if (searchTerm.trim()) track("content.search", { value: searchTerm.trim() });
     setActiveSearch(searchTerm.trim());
     setPage(1);
   };

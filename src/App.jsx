@@ -14,6 +14,7 @@ import { useGetUserDetailsQuery } from "./redux/features/user";
 import { getImpersonation } from "./utils/impersonation";
 import logo from "../src/assets/jayga-logo.png";
 import sLogo from "../src/assets/jayga-logo-without-label.png";
+import { trackPageView } from "./utils/activityTracker";
 
 const ACCOUNT_PATH = "/app/profile";
 
@@ -230,6 +231,11 @@ const App = () => {
 
   useEffect(() => {
     setMobileOpen(false);
+  }, [location.pathname]);
+
+  // Admin report "Dropshipper Activity": every page the dropshipper opens.
+  useEffect(() => {
+    trackPageView(location.pathname);
   }, [location.pathname]);
 
   useEffect(() => {

@@ -30,6 +30,7 @@ import {
   useRegeneratePartnerSecretMutation,
   useTestPartnerWebhookMutation,
 } from "../../../redux/features/partnerStore";
+import { track } from "../../../utils/activityTracker";
 
 export default function MyWebsitePage() {
   const { data: storeResponse, isLoading, isFetching, refetch } = useGetPartnerStoreQuery();
@@ -66,6 +67,7 @@ export default function MyWebsitePage() {
 
   const handleCopy = (text, fieldName) => {
     if (!text) return;
+    track("website.copy_key", { value: fieldName }); // the field name only, never the key itself
     navigator.clipboard.writeText(text);
     setCopiedField(fieldName);
     toast.success(`${fieldName} ক্লিপবোর্ডে কপি করা হয়েছে!`);
@@ -83,6 +85,7 @@ export default function MyWebsitePage() {
 
     try {
       const res = await savePartnerStore(formData).unwrap();
+      track("website.save");
       toast.success(res.message || "ওয়েবসাইট সেটিংস সফলভাবে সংরক্ষিত হয়েছে!");
     } catch (err) {
       const errMsg = err?.data?.message || "সংরক্ষণ করতে সমস্যা হয়েছে";
@@ -93,6 +96,7 @@ export default function MyWebsitePage() {
   const handleRegenerateSecretConfirm = async () => {
     try {
       const res = await regenerateSecret().unwrap();
+      track("website.regenerate_secret");
       setShowRegenerateModal(false);
       toast.success(res.message || "নতুন API Secret জেনারেট হয়েছে!");
     } catch (err) {
@@ -101,6 +105,7 @@ export default function MyWebsitePage() {
   };
 
   const handleTestWebhook = async () => {
+    track("website.test_webhook");
     if (!store?.webhook_url) {
       toast.error("আগে Webhook URL কনফিগার করে সেভ করুন");
       return;

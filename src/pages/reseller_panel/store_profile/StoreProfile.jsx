@@ -12,6 +12,7 @@ import {
 import StoreProductPagesTab from "./StoreProductPagesTab";
 import StoreOrdersTab from "./StoreOrdersTab";
 import PixelSettingsField from "./PixelSettingsField";
+import { track } from "../../../utils/activityTracker";
 
 const initialForm = {
   shop_name: "",
@@ -153,6 +154,7 @@ const StoreProfile = () => {
   }, [activeTab, searchParams]);
 
   const handleTabChange = (tab) => {
+    track("store.tab_change", { value: tab });
     setActiveTab(tab);
     setSearchParams(tab === "information" ? {} : { tab });
   };
@@ -195,6 +197,7 @@ const StoreProfile = () => {
       } else {
         await addProfile(payload).unwrap();
       }
+      track("store.profile_save", { value: profile?.id ? "update" : "create" });
       setSelectedLogoFile(null);
       setForm((prev) => ({ ...prev, facebook_capi_token: "", clear_facebook_capi_token: false }));
       toast.success("Store profile saved successfully");

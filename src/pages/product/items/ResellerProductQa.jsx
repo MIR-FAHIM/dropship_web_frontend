@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useGetProductAssistantQasByProductQuery } from "../../../redux/features/productAssistantQa";
+import { track } from "../../../utils/activityTracker";
 
 const getPlainTextFromHtml = (html) => {
   if (!html) return "";
@@ -64,6 +65,7 @@ const ResellerProductQa = ({ productId }) => {
   const handleCopy = async (key, text, successMsg) => {
     const safeText = String(text || "").trim();
     if (!safeText) return;
+    track("qa.copy_answer", { subjectId: productId });
 
     try {
       if (navigator?.clipboard?.writeText) {
@@ -87,6 +89,7 @@ const ResellerProductQa = ({ productId }) => {
   };
 
   const toggleAccordion = (id) => {
+    track("qa.expand", { subjectId: productId, value: id });
     setExpandedMap((prev) => ({
       ...prev,
       [id]: prev[id] === undefined ? false : !prev[id],

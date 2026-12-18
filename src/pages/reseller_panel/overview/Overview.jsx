@@ -1,7 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useButtonClickMutation } from "../../../redux/features/user";
 import { Outlet } from "react-router-dom";
 import { useGetResellerNoticesQuery } from "../../../redux/features/notice";
 import { formatNoticeDate, formatNoticeLabel, getNoticeList, noticePriorityClass } from "../../../utils/notice.utils";
@@ -13,6 +12,7 @@ import {
   FaBoxOpen, FaTrophy, FaRocket, FaBook, FaVideo,
   FaStore, FaChartBar, FaWallet, FaMoneyBillWave, FaHeadset,
 } from "react-icons/fa";
+import { track } from "../../../utils/activityTracker";
 
 const menuItems = [
   { name: "All Products", icon: <FaBoxOpen className="text-blue-600" />, route: "/app/all-product-category" },
@@ -63,7 +63,7 @@ const DashboardNoticeWidget = () => {
         <h3 className="text-xl font-semibold text-[#085041]">📢 {t("Notice Board")}</h3>
         <button
           type="button"
-          onClick={() => navigate("/app/notices")}
+          onClick={() => { track("home.shortcut", { value: "notice board" }); navigate("/app/notices"); }}
           className="rounded-full bg-[#CDEFE1] px-3 py-1.5 text-xs font-bold text-[#085041] hover:bg-[#BDEAD8]"
         >
           View All
@@ -140,7 +140,7 @@ const DashboardLeaderboardWidget = () => {
           </select>
           <button
             type="button"
-            onClick={() => navigate("/app/product-leaderboard")}
+            onClick={() => { track("home.shortcut", { value: "product leaderboard" }); navigate("/app/product-leaderboard"); }}
             className="rounded-full bg-blue-200/80 hover:bg-blue-300 px-2.5 py-1 text-xs font-bold text-blue-900 transition cursor-pointer"
             title="View Full Leaderboard"
           >
@@ -235,17 +235,9 @@ const Overview = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
-  const [trackButtonClick, { isButtonLoading: createLoading, error: createError }] = useButtonClickMutation();
+  // Home shortcuts go to the dropshipper activity log (admin report).
   const handleButtonClick = (buttonName) => {
-
-    trackButtonClick(buttonName)  // Call the mutation and pass the button name
-      .unwrap() // Unwrap the response or error
-      .then((response) => {
-        console.log("Button click tracked:", response);
-      })
-      .catch((error) => {
-        console.error("Error tracking button click:", error);
-      });
+    track("home.shortcut", { value: buttonName });
   };
 
   const handleNavigate = (route, button) => {
@@ -289,7 +281,7 @@ const Overview = () => {
                 <span className="flex-1 text-sm text-gray-700 leading-relaxed">
                   <span className="mr-1" aria-hidden="true">{item.icon}</span>
                   {item.text}{" "}
-                  <Link to={item.to} className="whitespace-nowrap font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
+                  <Link to={item.to} onClick={() => track("home.shortcut", { value: item.cta })} className="whitespace-nowrap font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
                     {item.cta} →
                   </Link>
                 </span>
@@ -348,21 +340,21 @@ const Overview = () => {
           <ul className="text-gray-700 text-sm space-y-3">
             <li className="leading-relaxed">
               <span>🔗 আপনার Facebook Page-এর সঙ্গে কাজ আরও সহজ করতে পেজগুলো সরাসরি ResellerBrain-এর সঙ্গে কানেক্ট করে নিন। তাহলে এখান থেকেই এক ক্লিকে পণ্যের ছবি ও বিবরণসহ পোস্ট করতে পারবেন। </span>
-              <Link to="/app/facebook-pages" className="font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
+              <Link to="/app/facebook-pages" onClick={() => track("home.shortcut", { value: "guide: facebook pages" })} className="font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
                 Facebook Page কানেক্ট করুন
               </Link>
               <span>।</span>
             </li>
             <li className="leading-relaxed">
               <span>📣 কীভাবে ভালো Facebook Content তৈরি করবেন বুঝতে, </span>
-              <Link to="/app/post" className="font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
+              <Link to="/app/post" onClick={() => track("home.shortcut", { value: "guide: content" })} className="font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
                 এই Facebook Content-গুলো দেখুন
               </Link>
               <span>।</span>
             </li>
             <li className="leading-relaxed">
               <span>🛍️ বিক্রি বাড়াতে ই-কমার্স ওয়েবসাইট অনেক উপকারী, আর দীর্ঘমেয়াদি ব্যবসা গড়তেও সহায়তা করে। অটোমেটেড ই-কমার্স কীভাবে পাবেন জানতে </span>
-              <Link to="/app/ecommerce-website" className="font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
+              <Link to="/app/ecommerce-website" onClick={() => track("home.shortcut", { value: "guide: ecommerce website" })} className="font-semibold text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
                 এখানে দেখুন
               </Link>
               <span>।</span>

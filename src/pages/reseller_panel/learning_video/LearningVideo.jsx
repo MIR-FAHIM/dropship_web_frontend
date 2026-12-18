@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { track } from "../../../utils/activityTracker";
 import { ExternalLink, PlayCircle } from "lucide-react";
 
 const VIDEOS = [
@@ -18,7 +19,27 @@ const VIDEOS = [
 
 const CHANNEL_URL = "https://www.youtube.com/@ResellerBrain";
 
-const LearningVideo = () => (
+/** Counts the first click into each YouTube player (the player itself is another site). */
+const useTrackVideoPlays = () => {
+  useEffect(() => {
+    const played = new Set();
+    const onBlur = () => {
+      setTimeout(() => {
+        const id = document.activeElement?.dataset?.videoId;
+        if (id && !played.has(id)) {
+          played.add(id);
+          track("learning.video_play", { value: id });
+        }
+      }, 0);
+    };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, []);
+};
+
+const LearningVideo = () => {
+  useTrackVideoPlays();
+  return (
   <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
     <header className="mb-6 flex flex-col gap-4 border-b border-gray-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
@@ -45,6 +66,7 @@ const LearningVideo = () => (
           <div className="aspect-video bg-gray-100">
             <iframe
               className="h-full w-full"
+              data-video-id={video.id}
               src={`https://www.youtube-nocookie.com/embed/${video.id}`}
               title={video.title}
               loading="lazy"
@@ -57,6 +79,7 @@ const LearningVideo = () => (
             <h2 className="text-sm font-semibold leading-6 text-gray-900">{video.title}</h2>
             <a
               href={`https://www.youtube.com/watch?v=${video.id}`}
+              onClick={() => track("learning.video_play", { value: `${video.id} (YouTube)` })}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:underline"
@@ -68,6 +91,7 @@ const LearningVideo = () => (
       ))}
     </section>
   </main>
-);
+  );
+};
 
 export default LearningVideo;

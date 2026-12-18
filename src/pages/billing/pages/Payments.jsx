@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Loader2, Wallet, Lock, CheckCircle2, PlusC
 import { toast } from "react-toastify";
 import { useGetResellerTransactionsQuery, useRequestWalletTopupMutation } from "../../../redux/features/accounting";
 import { getFromLocalstorage } from "../../../utils/localstorage.utils";
+import { track } from "../../../utils/activityTracker";
 
 const statusColors = {
   completed: "bg-green-100 text-green-700 border-green-200",
@@ -195,7 +196,7 @@ const Payments = () => {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={() => { setRechargeError(""); setShowRechargeModal(true); }}
+            onClick={() => { track("wallet.recharge_open"); setRechargeError(""); setShowRechargeModal(true); }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition"
           >
             <PlusCircle className="w-4 h-4" />

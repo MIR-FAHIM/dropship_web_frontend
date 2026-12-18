@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   CalendarDays,
@@ -11,6 +11,7 @@ import {
   History,
   KeyRound,
   Mail,
+  MousePointerClick,
   MapPin,
   Phone,
   ReceiptText,
@@ -25,6 +26,7 @@ import AdminResetPasswordCard from "./AdminResetPasswordCard";
 import PasswordLogTable from "./PasswordLogTable";
 import LoginAsDropshipperButton from "./LoginAsDropshipperButton";
 import DropshipperSupportTicketsTab from "./DropshipperSupportTicketsTab";
+import DropshipperActivityTab from "./DropshipperActivityTab";
 import ProductClicksBadge from "../../../components/shared/ProductClicksBadge";
 import ConvertToLeadButton from "./ConvertToLeadButton";
 import DropshipperAdminSwitches from "./DropshipperAdminSwitches";
@@ -57,7 +59,9 @@ const labelType = (value) =>
 
 const AdminDropshipperDetails = () => {
   const { id } = useParams();
-  const [activeTab, setActiveTab] = useState("profile");
+  const [searchParams] = useSearchParams();
+  // ?tab=activity opens a tab directly (used by the Dropshipper Activity report).
+  const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "profile");
   const [page, setPage] = useState(1);
 
   const { data: detailsResponse, isLoading: profileLoading, isError: profileError } =
@@ -154,6 +158,7 @@ const AdminDropshipperDetails = () => {
             { key: "profile", label: "Profile", Icon: UserRound },
             { key: "transactions", label: "All Transactions", Icon: ReceiptText },
             { key: "orders", label: "Orders", Icon: ClipboardList },
+            { key: "activity", label: "Activity", Icon: MousePointerClick },
             { key: "support", label: "Support Tickets", Icon: Headset },
             { key: "password", label: "Password", Icon: KeyRound },
           ].map(({ key, label, Icon }) => (
@@ -320,6 +325,8 @@ const AdminDropshipperDetails = () => {
             />
           </div>
         </section>
+      ) : activeTab === "activity" ? (
+        <DropshipperActivityTab dropshipperId={id} />
       ) : activeTab === "support" ? (
         <DropshipperSupportTicketsTab dropshipperId={id} />
       ) : activeTab === "password" ? (

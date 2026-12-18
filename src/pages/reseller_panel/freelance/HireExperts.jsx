@@ -5,6 +5,7 @@ import { BriefcaseBusiness, ExternalLink, Loader2, Search, X } from "lucide-reac
 import { toast } from "sonner";
 import { useGetFreelancerQuery, useGetFreelancersQuery, useRequestHireMutation } from "../../../redux/features/freelance";
 import { Avatar, SKILLS, Stars, Verified, fmtDateTime, money, skillLabel } from "../../../components/freelance/freelanceData";
+import { track } from "../../../utils/activityTracker";
 
 /**
  * Dropshipper panel → Hire Experts (/app/hire-experts).
@@ -25,6 +26,7 @@ function HireForm({ freelancer, onDone }) {
     e.preventDefault();
     try {
       const res = await hire({ freelancer_id: freelancer.id, ...form, budget_note: form.budget_note || undefined }).unwrap();
+      track("experts.hire_request", { subjectId: freelancer.id });
       toast.success("হায়ার রিকোয়েস্ট পাঠানো হয়েছে! ফ্রিল্যান্সার গ্রহণ করলে নোটিফিকেশন পাবেন।");
       onDone();
       navigate(`/app/my-hires?open=${res?.data?.id || ""}`);
@@ -192,7 +194,7 @@ export default function HireExperts() {
                     <p className="mt-2 line-clamp-3 flex-1 text-xs text-gray-600">{f.bio}</p>
                     <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
                       <span className="text-xs text-gray-600">{cheapest != null ? <>শুরু <b className="text-gray-900">{money(cheapest)}</b></> : "দাম আলোচনা সাপেক্ষে"}</span>
-                      <button type="button" onClick={() => setOpenId(f.id)} className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">প্রোফাইল ও হায়ার</button>
+                      <button type="button" onClick={() => { track("experts.profile_open", { subjectId: f.id }); setOpenId(f.id); }} className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">প্রোফাইল ও হায়ার</button>
                     </div>
                   </article>
                 );

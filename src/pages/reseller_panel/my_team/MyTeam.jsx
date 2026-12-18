@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { BadgeCheck, CheckCircle2, Copy, Loader2, Lock, Share2, UserPlus, Users } from "lucide-react";
 import { useGetMySellerTeamMembersQuery, useGetMySellerTeamQuery } from "../../../redux/features/sellerTeam";
+import { track } from "../../../utils/activityTracker";
 
 /**
  * Dropshipper panel → আমার টিম (Passive Income phase 1).
@@ -44,6 +45,7 @@ function Progress({ done, need }) {
 function CodeCard({ code }) {
   const link = `${window.location.origin}/register?ref=${code}`;
   const share = async () => {
+    track("team.share");
     const text = `ResellerBrain-এ ফ্রি রেজিস্ট্রেশন করে রিসেলিং শুরু করুন। আমার সেলার কোড: ${code}\n${link}`;
     if (navigator.share) {
       try {
@@ -62,7 +64,7 @@ function CodeCard({ code }) {
       <p className="mt-3 text-xs text-slate-500">আপনার সেলার কোড</p>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <span className="rounded-xl bg-slate-900 px-4 py-2 font-mono text-2xl font-black tracking-widest text-white">{code}</span>
-        <button type="button" onClick={() => copy(code, "কোড")} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+        <button type="button" onClick={() => { track("team.copy_link", { value: "code" }); copy(code, "কোড"); }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
           <Copy className="h-3.5 w-3.5" /> কোড কপি
         </button>
       </div>
@@ -70,7 +72,7 @@ function CodeCard({ code }) {
         <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
           <Share2 className="h-4 w-4" /> রেজিস্ট্রেশন লিংক শেয়ার করুন
         </button>
-        <button type="button" onClick={() => copy(link, "লিংক")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <button type="button" onClick={() => { track("team.copy_link", { value: "link" }); copy(link, "লিংক"); }} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
           <Copy className="h-4 w-4" /> লিংক কপি
         </button>
       </div>

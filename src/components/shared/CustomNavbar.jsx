@@ -23,6 +23,7 @@ const SOCIAL_LINKS = [
 import { useGetCartQuery } from "../../redux/features/cart"; 
 import { useGetUserBalanceQuery } from "../../redux/features/order"; 
 import NotificationBell from "./NotificationBell";
+import { flushActivity, track } from "../../utils/activityTracker";
 
 const CustomNavbar = ({ onMenuToggle }) => {
   const userId = localStorage.getItem("userId") || 1;
@@ -60,6 +61,8 @@ const CustomNavbar = ({ onMenuToggle }) => {
   }, [balance]);
 
   const handleLogout = () => {
+    track("auth.logout");
+    flushActivity(); // send now, while the login token still exists
     dispatch(setToken({ token: null }));
   };
 

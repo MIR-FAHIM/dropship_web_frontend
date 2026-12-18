@@ -12,6 +12,7 @@ import { useAcceptMarketerReferralMutation, usePreviewMarketerReferralMutation }
 const isReferralCode = (value) => /^RB-/i.test(value.trim());
 import { Handshake } from "lucide-react";
 import { toast } from "sonner";
+import { track } from "../../../utils/activityTracker";
 
 const MarketerPartnership = () => {
   const [searchParams] = useSearchParams();
@@ -53,6 +54,7 @@ const MarketerPartnership = () => {
   };
   const handlePreview = (e) => {
     e.preventDefault();
+    track("partnership.preview");
     runPreview(code);
   };
 
@@ -78,6 +80,7 @@ const MarketerPartnership = () => {
       } else {
         await acceptInv({ code: code.trim(), consent: true, consent_version: consentVersion }).unwrap();
       }
+      track("partnership.accept");
       toast.success("মার্কেটার পার্টনারশিপ সফলভাবে গ্রহণ করা হয়েছে");
       setPreview(null);
       setCode("");
@@ -91,6 +94,7 @@ const MarketerPartnership = () => {
   const handleEnd = async () => {
     try {
       await endRel({ id: relationship.id }).unwrap();
+      track("partnership.end");
       toast.success("পার্টনারশিপ শেষ করা হয়েছে");
       setConfirmEnd(false);
       refetchRel();

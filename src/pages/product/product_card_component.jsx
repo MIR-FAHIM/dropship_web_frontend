@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useCreateCartMutation } from "../../redux/features/cart";
 import ResellerPriceModal from "./components/quick_order_reseller_price";
 import { getAdminBasePrice } from "../../utils/pricing.utils";
+import { track } from "../../utils/activityTracker";
 
 const defaultImageUrl =
 	"https://images.unsplash.com/photo-1518770660439-4636190af475?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80";
@@ -165,6 +166,7 @@ const ProductCard = ({
 						user_id: userId,
 						product_id: product.id,
 					}).unwrap();
+					track("product.favourite_add", { subjectId: product.id });
 
 					const wishId =
 						res?.data?.id ?? res?.id ?? res?.data?.data?.id ?? null;
@@ -194,6 +196,7 @@ const ProductCard = ({
 					wishItemId = map?.[String(product.id)] ?? product.id;
 				}
 				const res = await deleteWishProduct(wishItemId).unwrap();
+				track("product.favourite_remove", { subjectId: product.id });
 
 				const current = safeArray(readJson("wishlist", []));
 				const next = current.filter((x) => String(x) !== String(product.id));
@@ -287,9 +290,10 @@ const ProductCard = ({
 
 	const handleQuickOrder = useCallback(
 		(e) => {
+			track("product.quick_order_open", { subjectId: product?.id });
 			openModal("quickOrder", e);
 		},
-		[openModal]
+		[openModal, product?.id]
 	);
 
 	// Long-press (500ms) → show overlay; quick tap → let onClick navigate

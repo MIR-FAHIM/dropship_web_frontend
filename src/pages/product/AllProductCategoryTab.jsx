@@ -7,6 +7,7 @@ import ProductCard from "./product_card_component";
 import Pagination from "../../components/shared/Pagination";
 import TabHeading from "../../components/shared/TabHeading";
 import WeeklyProductRecommendation from "../reseller_panel/components/WeeklyProductRecommendation";
+import { track } from "../../utils/activityTracker";
 
 /**
  * All products, with search + category chips.
@@ -38,6 +39,8 @@ const AllProductCategoryTab = ({ featuredOnly = false }) => {
 		if (searchInput.trim() === search) return;
 
 		const timer = setTimeout(() => {
+			const q = searchInput.trim();
+			if (q.length >= 2) track("catalog.search", { value: q });
 			setSearchParams((prev) => {
 				const next = new URLSearchParams(prev);
 				const trimmed = searchInput.trim();
@@ -90,6 +93,7 @@ const AllProductCategoryTab = ({ featuredOnly = false }) => {
 	};
 
 	const handleCategorySelect = (categoryId) => {
+		track("catalog.category_select", categoryId ? { subjectId: categoryId } : { value: "all" });
 		setSearchInput("");
 		setSearchParams((prev) => {
 			const next = new URLSearchParams(prev);

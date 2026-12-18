@@ -6,6 +6,7 @@ import {
   useEditSupportTicketMutation,
 } from '../../../redux/features/support';
 import { useListOrdersByUserQuery } from '../../../redux/features/order';
+import { track } from "../../../utils/activityTracker";
 
 const supportTypes = [
   { value: 'order',   label: 'Order Issue' },
@@ -210,6 +211,7 @@ const SupportTicket = () => {
     if (!editDesc.trim()) return;
     try {
       await editTicket({ id: viewTicket.id, description: editDesc.trim() }).unwrap();
+      track("support.ticket_edit", { subjectId: viewTicket.id });
       showToast('Ticket updated successfully.');
       setViewTicket(null);
     } catch {

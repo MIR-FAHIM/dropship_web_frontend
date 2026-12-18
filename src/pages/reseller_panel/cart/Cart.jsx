@@ -5,6 +5,7 @@ import { useGetCartQuery, useDeleteCartMutation, useUpdateCartMutation, useAddNo
 import { imgBaseUrl } from "../../../../config";
 import { getFromLocalstorage } from "../../../utils/localstorage.utils";
 import { getAdminBasePrice, getResellerSellingPrice } from "../../../utils/pricing.utils";
+import { track } from "../../../utils/activityTracker";
 
 const money = (n) => `৳${Number(n || 0).toLocaleString()}`;
 
@@ -44,15 +45,18 @@ const CartPage = () => {
   const profitMargin = subtotal > 0 ? ((resellerProfit / subtotal) * 100).toFixed(1) : 0;
 
   const handleDelete = (itemId) => {
+    track("cart.item_remove", { value: itemId });
     deleteCart(itemId).unwrap().then(() => refetch()).catch(() => alert("Error deleting item"));
   };
 
   const handleIncrease = (item) => {
+    track("cart.qty_change", { subjectId: item.product_id, value: "+1" });
     updateCart({ itemId: item.id, qty: item.qty + 1 }).unwrap().then(() => refetch()).catch(() => alert("Error updating quantity"));
   };
 
   const handleDecrease = (item) => {
     if (item.qty <= 1) return;
+    track("cart.qty_change", { subjectId: item.product_id, value: "-1" });
     updateCart({ itemId: item.id, qty: item.qty - 1 }).unwrap().then(() => refetch()).catch(() => alert("Error updating quantity"));
   };
 
@@ -61,6 +65,7 @@ const CartPage = () => {
   };
 
   const handleSaveNote = async (itemId) => {
+    track("cart.note_save", { value: itemId });
     setSavingNote((prev) => ({ ...prev, [itemId]: true }));
     try {
       await addNote({ itemId, note: notes[itemId] ?? "" }).unwrap();

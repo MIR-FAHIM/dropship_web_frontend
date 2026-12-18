@@ -8,6 +8,7 @@ import {
   useUpdateUserBankAccountMutation,
   useDeleteUserBankAccountMutation,
 } from "../../../redux/features/accounting";
+import { track } from "../../../utils/activityTracker";
 
 const EMPTY = { payment_method_id: "", bank_name: "", acc_name: "", account_no: "", branch: "", route: "" };
 const field = "w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#158E72] focus:border-transparent";
@@ -78,6 +79,7 @@ const AddPaymentAccount = () => {
     };
     try {
       const res = editingId ? await updateAccount({ id: editingId, ...body }).unwrap() : await addAccount(body).unwrap();
+      track(editingId ? "payment_account.edit" : "payment_account.add", { value: body?.bank_name || body?.method });
       toast.success(res?.message || (editingId ? "অ্যাকাউন্ট আপডেট হয়েছে" : "অ্যাকাউন্ট যোগ হয়েছে"));
       reset();
     } catch (err) {
@@ -91,6 +93,7 @@ const AddPaymentAccount = () => {
     if (!window.confirm(`${acc.bank_name} (${acc.account_no}) অ্যাকাউন্টটি মুছে ফেলবেন?`)) return;
     try {
       const res = await deleteAccount(acc.id).unwrap();
+      track("payment_account.delete", { value: acc.bank_name });
       toast.success(res?.message || "মুছে ফেলা হয়েছে");
       if (editingId === acc.id) reset();
     } catch (err) {

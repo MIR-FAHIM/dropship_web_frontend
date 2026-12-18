@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AlertCircle, Loader2, RefreshCw, Trophy } from "lucide-react";
 import { useGetProductClicksLeaderboardQuery } from "../../../redux/features/report";
 import { getLeaderboardDateRange, validateLeaderboardDates } from "../../../utils/productLeaderboard.utils";
+import { track } from "../../../utils/activityTracker";
 
 const periods = [
   { id: "today", label: "Today" },
@@ -34,6 +35,7 @@ const ProductLeaderBoard = () => {
   const errorMessage = error?.data?.message || (apiError && currentData.status !== "success" ? currentData.message : "") || "Unable to load the product leaderboard. Please try again.";
 
   const changePeriod = (nextPeriod) => {
+    track("leaderboard.period_change", { value: nextPeriod });
     setPeriod(nextPeriod);
     setValidation("");
     if (nextPeriod === "custom") {
@@ -48,6 +50,7 @@ const ProductLeaderBoard = () => {
     const message = validateLeaderboardDates(customDates);
     setValidation(message);
     if (message) return;
+    track("leaderboard.custom_date", { value: `${customDates.start_date} - ${customDates.end_date}` });
     if (customDates.start_date === dateRange.start_date && customDates.end_date === dateRange.end_date) refetch();
     else setDateRange({ ...customDates });
   };

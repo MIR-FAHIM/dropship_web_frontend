@@ -10,6 +10,7 @@ import {
 } from "react-icons/fa";
 import { Truck, Copy, Check, Search, ArrowRight, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { track } from "../../../utils/activityTracker";
 
 /* ── helpers ── */
 const money = (n) => `৳${Number(n || 0).toLocaleString()}`;
@@ -126,6 +127,7 @@ const OrderDetailsPage = () => {
     : Math.max(0, Math.round((requiredDeposit - walletForDeposit) * 100) / 100);
   const pendingRecharge = shortfallInfo?.pending_recharge || null;
   const openPayAdvance = () => {
+    track("order.pay_advance_open", { subjectId: id });
     setAdvancePayMethod(rechargeNeeded > 0 ? "mfs" : "wallet");
     setShowPayAdvanceModal(true);
   };
@@ -144,6 +146,7 @@ const OrderDetailsPage = () => {
   const handleCopyConsignment = async (e) => {
     e?.stopPropagation?.();
     if (!consignmentId) return;
+    track("order.copy_consignment", { subjectId: id });
     try {
       await navigator.clipboard.writeText(consignmentId);
       setCopiedConsignment(true);
@@ -157,6 +160,7 @@ const OrderDetailsPage = () => {
   const handleTrackOrder = (e) => {
     e?.stopPropagation?.();
     if (!consignmentId) return;
+    track("order.track_click", { subjectId: id });
     navigate(`/app/track-order?consignment_id=${encodeURIComponent(consignmentId)}`);
   };
 

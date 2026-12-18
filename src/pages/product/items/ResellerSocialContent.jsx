@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useGetSocialMediaTextByProductQuery } from "../../../redux/features/socialMediaText";
+import { track } from "../../../utils/activityTracker";
 
 const PLATFORM_FILTERS = [
   { value: "all", label: "All Platforms" },
@@ -89,6 +90,7 @@ const ResellerSocialContent = ({ productId }) => {
   const handleCopy = async (key, text, label) => {
     const safeText = String(text || "").trim();
     if (!safeText) return;
+    track("social.copy_caption", { subjectId: productId, value: selectedPlatform });
 
     try {
       if (navigator?.clipboard?.writeText) {
@@ -163,7 +165,10 @@ const ResellerSocialContent = ({ productId }) => {
             <button
               key={f.value}
               type="button"
-              onClick={() => setSelectedPlatform(f.value)}
+              onClick={() => {
+                track("social.platform_switch", { subjectId: productId, value: f.value });
+                setSelectedPlatform(f.value);
+              }}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer border ${
                 isSelected
                   ? "bg-blue-600 text-white border-blue-600 shadow-sm"
@@ -309,7 +314,10 @@ const ResellerSocialContent = ({ productId }) => {
                 <div className="flex items-center gap-1 bg-gray-200 p-1 rounded-lg">
                   <button
                     type="button"
-                    onClick={() => setPreviewDevice("desktop")}
+                    onClick={() => {
+                      track("social.preview_device", { subjectId: productId, value: "desktop" });
+                      setPreviewDevice("desktop");
+                    }}
                     className={`p-1.5 rounded-md text-xs transition cursor-pointer ${
                       previewDevice === "desktop"
                         ? "bg-white text-gray-800 shadow-2xs font-bold"
@@ -321,7 +329,10 @@ const ResellerSocialContent = ({ productId }) => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPreviewDevice("mobile")}
+                    onClick={() => {
+                      track("social.preview_device", { subjectId: productId, value: "mobile" });
+                      setPreviewDevice("mobile");
+                    }}
                     className={`p-1.5 rounded-md text-xs transition cursor-pointer ${
                       previewDevice === "mobile"
                         ? "bg-white text-gray-800 shadow-2xs font-bold"

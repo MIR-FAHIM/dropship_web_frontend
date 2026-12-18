@@ -12,6 +12,7 @@ import {
 import { PageHeading, Pagination, StateMessage } from "../partnerWorkspace";
 import { field, panel, primary } from "../partnerWorkspaceData";
 import { useNumber, usePartnerPrefs } from "../partnerPrefs";
+import { track } from "../../../utils/activityTracker";
 
 /**
  * Partner Portal F4 — Product Sourcing Request (the demo's "Submit Product Sourcing Request"
@@ -102,6 +103,7 @@ function RequestForm({ clients, audience }) {
     });
     try {
       await submit(fd).unwrap();
+      if (audience === "dropshipper") track("sourcing.submit"); // dropshipper activity report only
       toast.success(t("Product requirement submitted! The sourcing team has been alerted.", "প্রোডাক্ট রিকোয়ারমেন্ট জমা হয়েছে! সোর্সিং টিমকে জানানো হয়েছে।"));
       setForm(EMPTY);
       setFile(null);

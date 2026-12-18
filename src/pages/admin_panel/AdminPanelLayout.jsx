@@ -290,6 +290,12 @@ const adminMenuLinks = [
         icon: <Activity className="w-4 h-4" />,
       },
       {
+        // Dropshipper panel: pages visited, buttons clicked, funnel, who did what
+        path: "/admin-panel/reports/dropshipper-activity",
+        label: "ড্রপশিপার অ্যাক্টিভিটি",
+        icon: <MousePointerClick className="w-4 h-4" />,
+      },
+      {
         path: "/admin-panel/product/clicks",
         label: "Product Clicks Report",
         icon: <Building2 className="w-4 h-4" />,

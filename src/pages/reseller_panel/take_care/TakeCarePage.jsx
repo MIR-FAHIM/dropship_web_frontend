@@ -5,6 +5,7 @@ import { CheckCircle2, Circle, HeartHandshake, Loader2, Plus, X } from "lucide-r
 import { useGetMyTakeCareQuery, useSubmitTakeCareFormMutation, useUpdateTakeCareTasksMutation } from "../../../redux/features/nursing";
 import TakeCareForm from "../../../components/takecare/TakeCareForm";
 import TakeCareMessageTemplates from "./TakeCareMessageTemplates";
+import { track } from "../../../utils/activityTracker";
 
 const field = "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#158E72] focus:border-transparent";
 
@@ -42,6 +43,7 @@ const Tasks = ({ c }) => {
   const submit = async (body) => {
     try {
       const res = await save(body).unwrap();
+      track("takecare.task_update");
       toast.success(res?.message || "সেভ হয়েছে");
     } catch (err) {
       toast.error(err?.data?.message || "সেভ করা যায়নি");
@@ -155,6 +157,7 @@ const TakeCarePage = () => {
             submitting={submitting}
             onSubmit={async (answers) => {
               const res = await submitForm(answers).unwrap();
+              track("takecare.submit");
               toast.success(res?.message || "ধন্যবাদ!");
               setEditing(false);
             }}

@@ -22,6 +22,8 @@ import WhatsAppFloatingButton from "../../../components/shared/WhatsAppFloatingB
 import { htmlToPlainText } from "../../../utils/text.utils";
 import PostToFacebookModal from "./PostToFacebookModal";
 import ProductStarBadge from "../../../components/shared/ProductStarBadge";
+import ProductVideos, { getProductVideos } from "./ProductVideos";
+import { track } from "../../../utils/activityTracker";
 
 const getStoreProfile = (response) => {
   const data = response?.data;
@@ -118,7 +120,14 @@ const ProductDetails = () => {
     }
   };
 
+  // Product tabs: also counted for the admin activity report.
+  const openTab = (tab) => {
+    setActiveTab(tab);
+    track("product.tab_open", { subjectId: id, value: tab });
+  };
+
   const handleDownloadAssets = async (productData, fallbackImageUrl) => {
+    track("product.download_assets", { subjectId: productData?.id || id });
     const safeName = String(productData?.name || productData?.product_name || "product")
       .replace(/\s+/g, "_")
       .replace(/[^a-zA-Z0-9_-]/g, "");
@@ -160,6 +169,32 @@ const ProductDetails = () => {
   };
   
   const product = detail?.data;
+
+  // Which parts of the page the dropshipper actually scrolled to (once per section per visit).
+  useEffect(() => {
+    if (!product?.id || typeof IntersectionObserver === "undefined") return undefined;
+    const sections = { "product-videos-section": "videos", "product-description-section": "description", "product-tabs-section": "tabs" };
+    const seen = new Set();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const name = sections[entry.target.id];
+          if (entry.isIntersecting && name && !seen.has(name)) {
+            seen.add(name);
+            track("product.section_seen", { subjectId: product.id, value: name });
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.3 }
+    );
+    Object.keys(sections).forEach((elId) => {
+      const el = document.getElementById(elId);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [product?.id]);
+
   const vendorId = product?.vendor_id || product?.vendor?.id || product?.shop?.vendor_id || product?.shop?.id;
   const currentProductPage = createdProductPage || product?.reseller_product_page || null;
   const productPageSlug = currentProductPage?.slug || "";
@@ -241,6 +276,7 @@ const ProductDetails = () => {
           product_id: Number(id),
           user_id: Number(userId),
         }).unwrap();
+        track("product.favourite_add", { subjectId: id });
 
         const wishId = res?.data?.id ?? res?.id ?? res?.data?.data?.id ?? null;
         if (wishId) {
@@ -279,6 +315,7 @@ const ProductDetails = () => {
         }
 
         const res = await deleteWishProduct(wishItemId).unwrap();
+        track("product.favourite_remove", { subjectId: id });
 
         try {
           const current = JSON.parse(localStorage.getItem("wishlist") || "[]");
@@ -515,7 +552,10 @@ const ProductDetails = () => {
               type="button"
               className="action-btn"
               style={{ backgroundColor: "#1877F2", color: "#ffffff", borderColor: "#1877F2" }}
-              onClick={() => setFbPostOpen(true)}
+              onClick={() => {
+                track("facebook.post_open", { subjectId: id });
+                setFbPostOpen(true);
+              }}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07" /></svg>
               Facebook-এ পোস্ট করুন
@@ -532,36 +572,28 @@ const ProductDetails = () => {
             <button
               type="button"
               className="action-btn secondary"
-              onClick={() => handleCopyText(product?.name)}
+              onClick={() => {
+                track("product.copy_title", { subjectId: id });
+                handleCopyText(product?.name);
+              }}
             >
               {t("product_details.copy_title")}
             </button>
             <button
               type="button"
               className="action-btn secondary"
-              onClick={() => handleCopyText(product?.description, true)}
+              onClick={() => { track("product.copy_description", { subjectId: id }); handleCopyText(product?.description, true); }}
             >
               {t("product_details.copy_description")}
             </button>
-            {product?.video_link && (
-              <div style={{ marginTop: "8px", display: "flex", alignItems: "center", gap: "8px", background: "#f1f5f9", borderRadius: "8px", padding: "8px 12px" }}>
-                <a
-                  href={product.video_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ fontSize: "12px", color: "#2563eb", wordBreak: "break-all", flex: 1 }}
-                >
-                  {product.video_link}
-                </a>
-                <button
-                  type="button"
-                  className="action-btn secondary"
-                  style={{ whiteSpace: "nowrap", flexShrink: 0 }}
-                  onClick={() => handleCopyText(product.video_link)}
-                >
-                 Copy
-                </button>
-              </div>
+            {getProductVideos(product).length > 0 && (
+              <button
+                type="button"
+                className="action-btn secondary"
+                onClick={() => scrollToSection("product-videos-section")}
+              >
+                🎬 প্রোডাক্ট ভিডিও দেখুন ({getProductVideos(product).length})
+              </button>
             )}
           </div>
 
@@ -610,7 +642,7 @@ const ProductDetails = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveTab("social_content");
+                      openTab("social_content");
                       scrollToSection("product-tabs-section");
                     }}
                     style={{ background: "none", border: "none", padding: 0, color: "#2563eb", textDecoration: "underline", fontWeight: 600, cursor: "pointer", display: "inline" }}
@@ -629,7 +661,7 @@ const ProductDetails = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveTab("qa_assistant");
+                      openTab("qa_assistant");
                       scrollToSection("product-tabs-section");
                     }}
                     style={{ background: "none", border: "none", padding: 0, color: "#2563eb", textDecoration: "underline", fontWeight: 600, cursor: "pointer", display: "inline" }}
@@ -807,12 +839,13 @@ const ProductDetails = () => {
                           <button
                             key={attr.id}
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              if (!isSelected) track("product.variant_select", { subjectId: id, value: `${attrName}: ${attr.value?.value ?? attr.attribute_value_id}` });
                               setSelectedAttributes((prev) => ({
                                 ...prev,
                                 [attrName]: isSelected ? undefined : attr.attribute_value_id,
-                              }))
-                            }
+                              }));
+                            }}
                             style={{
                               padding: isColor ? "4px" : "4px 14px",
                               borderRadius: isColor ? "50%" : "6px",
@@ -852,7 +885,10 @@ const ProductDetails = () => {
 
             <button
               type="button"
-              onClick={() => setQuickOrderOpen(true)}
+              onClick={() => {
+                track("product.quick_order_open", { subjectId: id });
+                setQuickOrderOpen(true);
+              }}
               className="primary-btn"
               style={{
                 width: "100%",
@@ -987,23 +1023,8 @@ const ProductDetails = () => {
         </div>
       </div>
 
-      <div className="reseller-steps">
-        <div className="step-card">
-          <span className="step-number">01</span>
-          <h3>{t("product_details.step1_title")}</h3>
-          <p>{t("product_details.step1_desc")}</p>
-        </div>
-        <div className="step-card">
-          <span className="step-number">02</span>
-          <h3>{t("product_details.step2_title")}</h3>
-          <p>{t("product_details.step2_desc")}</p>
-        </div>
-        <div className="step-card">
-          <span className="step-number">03</span>
-          <h3>{t("product_details.step3_title")}</h3>
-          <p>{t("product_details.step3_desc")}</p>
-        </div>
-      </div>
+      {/* Product videos: links (YouTube, Facebook ...) and video files, main video first */}
+      <ProductVideos product={product} />
 
       {/* Product Description Section */}
       <div className="product-description" id="product-description-section">
@@ -1013,7 +1034,7 @@ const ProductDetails = () => {
             type="button"
             className="action-btn secondary"
             style={{ fontSize: "12px", padding: "6px 14px", height: "auto" }}
-            onClick={() => handleCopyText(product?.description, true)}
+            onClick={() => { track("product.copy_description", { subjectId: id }); handleCopyText(product?.description, true); }}
           >
             {t("product_details.copy_description")}
           </button>
@@ -1026,25 +1047,25 @@ const ProductDetails = () => {
         <div className="tabs">
           <button
             className={`tab ${activeTab === "images" ? "active" : ""}`}
-            onClick={() => setActiveTab("images")}
+            onClick={() => openTab("images")}
           >
             {t("product_details.image_assets")}
           </button>
           <button
             className={`tab ${activeTab === "details" ? "active" : ""}`}
-            onClick={() => setActiveTab("details")}
+            onClick={() => openTab("details")}
           >
             {t("product_details.details")}
           </button>
           <button
             className={`tab ${activeTab === "social_content" ? "active" : ""}`}
-            onClick={() => setActiveTab("social_content")}
+            onClick={() => openTab("social_content")}
           >
             Social Content / মার্কেটিং
           </button>
           <button
             className={`tab ${activeTab === "qa_assistant" ? "active" : ""}`}
-            onClick={() => setActiveTab("qa_assistant")}
+            onClick={() => openTab("qa_assistant")}
           >
             Product Q&A / প্রশ্নোত্তর
           </button>

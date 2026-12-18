@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useGetFavProductsQuery } from "../../../redux/features/product"; // Assuming this query is defined in your redux slice
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { track } from "../../../utils/activityTracker";
 
 const queries = [
     "List products with a winning rate of 90% or higher.",
@@ -31,6 +32,7 @@ const goToProductDetail = (id)=>{
     navigate(`/productdetails/${id}`);
 };
   const handleQueryClick = (query) => {
+    track("assistant.query_click", { value: query });
     setActiveQuery(query);
     // Simulate fetching data based on query (you can modify this to trigger actual data fetching based on the query)
     console.log(`Fetching products for: ${query}`);

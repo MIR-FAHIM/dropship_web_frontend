@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useDropshipperHireActionMutation, useGetMyHireQuery, useGetMyHiresQuery } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
 import { StatusPill, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
+import { track } from "../../../utils/activityTracker";
 
 /** Dropshipper panel → My Hires (/app/my-hires): jobs with freelancers, updates, complete + review. */
 
@@ -16,6 +17,7 @@ function ReviewBox({ id }) {
   const send = async () => {
     try {
       await act({ id, action: "review", rating, review: review.trim() || undefined }).unwrap();
+      track("hires.rate", { subjectId: id, value: rating });
       toast.success("রিভিউ দেওয়ার জন্য ধন্যবাদ!");
     } catch (err) {
       toast.error(err?.data?.message || "রিভিউ দেওয়া যায়নি।");
@@ -47,6 +49,7 @@ function HireDetail({ id, onBack }) {
   const run = async (action, body = {}, done) => {
     try {
       await act({ id, action, ...body }).unwrap();
+      track(action === "updates" ? "hires.message_send" : "hires.status_change", { subjectId: id, value: action });
       if (done) toast.success(done);
     } catch (err) {
       toast.error(err?.data?.message || "সমস্যা হয়েছে।");

@@ -4,6 +4,7 @@ import { ArrowLeft, Eye, Loader2, Receipt, Search, X } from "lucide-react";
 import useUrlFilters from "../../../hooks/useUrlFilters";
 import { useGetPayoutInvoiceQuery, useListPayoutInvoicesQuery } from "../../../redux/features/dropshipperPayout";
 import PayoutInvoiceDocument, { METHOD_LABELS, PayoutStatusPill, bdt, fmtDateTime } from "../../../components/shared/PayoutInvoiceDocument";
+import { track } from "../../../utils/activityTracker";
 
 /* eslint-disable react/prop-types */
 const InvoiceDialog = ({ invoiceId, onClose }) => {
@@ -148,7 +149,7 @@ const PayoutInvoices = () => {
               invoices.map((inv) => (
                 <tr key={inv.id} className="border-t border-gray-100 hover:bg-gray-50">
                   <td className="px-4 py-3">
-                    <button type="button" onClick={() => setViewId(inv.id)} className="font-mono text-xs font-semibold text-blue-600 hover:underline">{inv.invoice_number}</button>
+                    <button type="button" onClick={() => { track("payout.invoice_view", { subjectId: inv.id }); setViewId(inv.id); }} className="font-mono text-xs font-semibold text-blue-600 hover:underline">{inv.invoice_number}</button>
                     <p className="text-[11px] text-gray-400">{fmtDateTime(inv.paid_at || inv.created_at)}</p>
                   </td>
                   <td className="px-4 py-3 text-xs">{inv.orders_count}টি</td>
@@ -163,7 +164,7 @@ const PayoutInvoices = () => {
                   </td>
                   <td className="px-4 py-3"><PayoutStatusPill status={inv.status} /></td>
                   <td className="px-4 py-3 text-right">
-                    <button type="button" onClick={() => setViewId(inv.id)} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600 hover:bg-blue-100">
+                    <button type="button" onClick={() => { track("payout.invoice_view", { subjectId: inv.id }); setViewId(inv.id); }} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600 hover:bg-blue-100">
                       <Eye className="h-3.5 w-3.5" /> দেখুন
                     </button>
                   </td>

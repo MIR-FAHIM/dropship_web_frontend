@@ -8,6 +8,7 @@ import {
   useMarkAllNotificationsReadMutation,
   useReadUnreadNotificationMutation,
 } from "../../../redux/features/notification";
+import { track } from "../../../utils/activityTracker";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100";
@@ -130,6 +131,7 @@ const Notifications = () => {
   };
 
   const handleToggle = async (item) => {
+    track("notification.click", { subjectId: item?.id });
     try {
       await toggleReadUnread({
         notificationId: item.id,

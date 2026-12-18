@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, CalendarClock, Check, CheckCircle2, ExternalLink, Loader2, Send, X } from "lucide-react";
 import { useGetFacebookPostDraftQuery, usePublishProductToFacebookMutation } from "../../../redux/features/facebookConnect";
+import { track } from "../../../utils/activityTracker";
 
 /**
  * Product page → "Facebook-এ পোস্ট করুন": choose page(s), your price, caption, photos (one post with up to 10),
@@ -109,6 +110,7 @@ export default function PostToFacebookModal({ productId, onClose }) {
     if (when === "schedule") body.scheduled_at = new Date(scheduleAt).toISOString();
     try {
       const res = await publish({ productId, body }).unwrap();
+      track("facebook.post_publish", { subjectId: productId, value: `${pageIds.length} page${pageIds.length > 1 ? "s" : ""}${when === "schedule" ? ", scheduled" : ""}` });
       setResults(res?.data?.results || []);
       toast.success(res?.message || "পোস্ট হয়েছে");
     } catch (e) {
