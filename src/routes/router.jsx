@@ -136,55 +136,64 @@ import MarketerInvitations from "../pages/marketer_panel/invitations/MarketerInv
 import MarketerProfile from "../pages/marketer_panel/MarketerProfile";
 // route generator func
 import { routeGenerator } from "../utils/routeGenerator";
+import Seo from "../seo/Seo";
+
+// Public pages: title, meta tags and schema.org data from src/seo/seoData.js
+const withSeo = (path, element) => (
+  <>
+    <Seo path={path} />
+    {element}
+  </>
+);
 
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <HomePage />,
+    element: withSeo("/", <HomePage />),
   },
   {
     path: "/picnic-registration",
-    element: <PicnicRegistration />,
+    element: withSeo("/picnic-registration", <PicnicRegistration />),
   },
   {
     path: "/registered-members",
-    element: <RegisteredMembersTable />,
+    element: withSeo("/registered-members", <RegisteredMembersTable />),
   },
   {
     path: "/all-product-category",
-    element: <AllProductCategoryTab />,
+    element: withSeo("/all-product-category", <AllProductCategoryTab />),
   },
   {
     path: "/product-assistant",
-    element: <ProductAssistantPage />,
+    element: withSeo("/product-assistant", <ProductAssistantPage />),
   },
   {
     path: "/contact-us",
-    element: <ContactPage />,
+    element: withSeo("/contact-us", <ContactPage />),
   },
   {
     path: "/about-us",
-    element: <AboutUs />,
+    element: withSeo("/about-us", <AboutUs />),
   },  {
     path: "/passive-income",
-    element: <PassiveIncomePage />,
+    element: withSeo("/passive-income", <PassiveIncomePage />),
   },
   {
     path: "/privacy-policy",
-    element: <PrivacyPolicyPage />,
+    element: withSeo("/privacy-policy", <PrivacyPolicyPage />),
   },
   {
     // Public: Meta app "Data deletion instructions URL" and the deletion status link.
     path: "/data-deletion",
-    element: <DataDeletionPage />,
+    element: withSeo("/data-deletion", <DataDeletionPage />),
   },
   {
     path: "/terms-and-conditions",
-    element: <TermsAndConditions />,
+    element: withSeo("/terms-and-conditions", <TermsAndConditions />),
   },
   {
     path: "/supplier-terms-and-conditions",
-    element: <SupplierTermsAndConditions />,
+    element: withSeo("/supplier-terms-and-conditions", <SupplierTermsAndConditions />),
   },
   {
     path: "/products-home/:id",
@@ -192,23 +201,23 @@ export const router = createBrowserRouter([
   },
   {
     path: "/software-offer",
-    element: <SoftwareSell />,
+    element: withSeo("/software-offer", <SoftwareSell />),
   },
   {
     path: "/vendor",
-    element: <VendorLanding />,
+    element: withSeo("/vendor", <VendorLanding />),
   },
   {
     path: "/admin-login",
-    element: <AdminLogin />,
+    element: withSeo("/admin-login", <AdminLogin />),
   },
   {
     path: "/vendor-login",
-    element: <VendorLogin />,
+    element: withSeo("/vendor-login", <VendorLogin />),
   },
   {
     path: "/vendor-register",
-    element: <VendorRegister />,
+    element: withSeo("/vendor-register", <VendorRegister />),
   },
   {
     path: "/vendor-panel",
@@ -375,30 +384,30 @@ export const router = createBrowserRouter([
   },
   {
     path: "/login",
-    element: <Login />,
+    element: withSeo("/login", <Login />),
   },
   {
     // Marketer (Partner) landing: what partners get + Login / Register (like /vendor for suppliers)
     path: "/partner",
-    element: <PartnerLanding />,
+    element: withSeo("/partner", <PartnerLanding />),
   },
   {
     // Partner Portal F8: public partner (marketer) sign-up
     path: "/partner/register",
-    element: <PartnerRegister />,
+    element: withSeo("/partner/register", <PartnerRegister />),
   },
   {
     path: "/forgot-password",
-    element: <ForgotPassword />,
+    element: withSeo("/forgot-password", <ForgotPassword />),
   },
 
   {
     path: "/register",
-    element: <RegisterPage />,
+    element: withSeo("/register", <RegisterPage />),
   },
   {
     path: "/dropshipper-register",
-    element: <RegisterPage />,
+    element: withSeo("/dropshipper-register", <RegisterPage />),
   },
 
   {

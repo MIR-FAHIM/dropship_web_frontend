@@ -1,7 +1,37 @@
+# Built into dist/ from public/.htaccess — edit it there.
+
+# Bangla text in robots.txt, llms.txt and the sitemap must be read as UTF-8.
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+  AddCharset UTF-8 .html .txt .xml .json
+  AddType "text/plain; charset=UTF-8" .txt
+</IfModule>
+
+# Pages change on every deploy (assets in /assets/ have hashed names and can be cached).
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
 
   RewriteEngine On
   RewriteBase /
+
+  # SEO / AI search: public pages saved as ready-made HTML by scripts/prerender.mjs.
+  #   /                         -> /prerendered/index.html
+  #   /about-us                 -> /prerendered/about-us.html
+  #   /products-detail-home/494 -> /prerendered/products-detail-home/494.html
+  # Anything not saved there falls through to the normal app below.
+  RewriteCond %{DOCUMENT_ROOT}/prerendered/index.html -f
+  RewriteRule ^$ /prerendered/index.html [L]
+
+  RewriteCond %{REQUEST_URI} !^/prerendered/
+  RewriteCond %{DOCUMENT_ROOT}/prerendered/$1.html -f
+  RewriteRule ^(.+?)/?$ /prerendered/$1.html [L]
+
+  # The app (single-page React): every other path loads index.html.
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

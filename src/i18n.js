@@ -67,7 +67,7 @@ const resources = {
          
           "question_2": {
             "ques": "What is the delivery charge?",
-            "ans": "The delivery charge within Dhaka is 70 BDT, outside Dhaka it's 120 BDT. If the product quantity is higher or the weight is more, the delivery charge may increase by 10 to 30 BDT."
+            "ans": "The delivery charge within Dhaka is 70 BDT, outside Dhaka it's 130 BDT. If the product quantity is higher or the weight is more, the delivery charge may increase by 10 to 30 BDT."
           },
           
           "question_3": {
@@ -254,7 +254,7 @@ const resources = {
           },
           
           "question_2": {
-            "ans":  "ডেলিভারি চার্জ ঢাকার মধ্যে ৭০ টাকা ঢাকার বাইরে ১২০ টাকা। প্রোডাক্টের সংখ্যা বেশি হলে অথবা ওজন বেশি হলে ডেলিভারি চার্জ অতিরিক্ত হিসেবে ১০ থেকে ৩০ টাকা পর্যন্ত বাড়তে পারে।",
+            "ans":  "ডেলিভারি চার্জ ঢাকার মধ্যে ৭০ টাকা ঢাকার বাইরে ১৩০ টাকা। প্রোডাক্টের সংখ্যা বেশি হলে অথবা ওজন বেশি হলে ডেলিভারি চার্জ অতিরিক্ত হিসেবে ১০ থেকে ৩০ টাকা পর্যন্ত বাড়তে পারে।",
             
             "ques": "ডেলিভারি চার্জ কত?"
           },

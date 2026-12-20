@@ -15,6 +15,7 @@ import TrendingWinningProducts from "./TrendingWinningProducts";
 // import GrowthEcosystem from "./GrowthEcosystem"; // hidden for now, see below
 import GrowthToolkit from "../../components/shared/GrowthToolkit";
 import ResellerJourney from "../reseller_panel/overview/ResellerJourney";
+import FaqSection from "../../components/seo/FaqSection";
 
 const globalStyles = `
   @keyframes float {
@@ -117,6 +118,7 @@ const HomePage = () => {
                                 <a href="#how-it-works" className="hover:text-blue-600 transition-colors">কিভাবে কাজ করে</a>
                                 <a href="#features"     className="hover:text-blue-600 transition-colors">সুবিধাসমূহ</a>
                                 <a href="#testimonials" className="hover:text-blue-600 transition-colors">সফলতার গল্প</a>
+                                <a href="#faq"          className="hover:text-blue-600 transition-colors">সাধারণ জিজ্ঞাসা</a>
                                 <Link to="/about-us"    className="hover:text-blue-600 transition-colors">আমাদের সম্পর্কে</Link>
                             </div>
 
@@ -145,6 +147,7 @@ const HomePage = () => {
                             <a href="#how-it-works" className="block text-gray-700 py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>কিভাবে কাজ করে</a>
                             <a href="#features"     className="block text-gray-700 py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>সুবিধাসমূহ</a>
                             <a href="#testimonials" className="block text-gray-700 py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>সফলতার গল্প</a>
+                            <a href="#faq"          className="block text-gray-700 py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>সাধারণ জিজ্ঞাসা</a>
                             <Link to="/about-us" className="block text-gray-700 py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>আমাদের সম্পর্কে</Link>
                             <div className="flex gap-2 pt-1">
                                 <button onClick={() => { handleChangeLanguage("en"); setMobileMenuOpen(false); }} className="flex-1 bg-gray-100 py-2 rounded-lg text-sm font-semibold">EN</button>
@@ -433,6 +436,9 @@ const HomePage = () => {
                         </div>
                     </div>
                 </section>
+
+                {/* FAQ: same questions as the FAQPage schema in src/seo/seoData.js */}
+                <FaqSection subtitle="রিসেলিং, ডেলিভারি চার্জ ও প্রফিট নিয়ে নতুনদের সবচেয়ে বেশি জিজ্ঞাসিত প্রশ্ন।" />
 
                 {/* FINAL CTA */}
                 <section className="py-24 text-white relative overflow-hidden" style={{ background: "linear-gradient(135deg, #0f172a 0%, #0d1b4b 50%, #0f172a 100%)" }}>
