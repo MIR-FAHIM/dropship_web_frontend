@@ -1,61 +1,98 @@
 /* eslint-disable react/prop-types */
-import { Banknote, CheckCircle2, CircleDashed, Clock, PackageCheck, Scale, Truck, Undo2, XCircle } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  Banknote,
+  CheckCircle2,
+  CircleDashed,
+  Clock,
+  HandCoins,
+  Send,
+  Truck,
+  Undo2,
+  XCircle,
+} from "lucide-react";
 
 /**
- * Order details → আর্থিক অংশীদারিত্ব ও সেটেলমেন্ট: the order's money story, step by step, following CarryBee.
- *  1 Delivery (customer pays CarryBee) → 2 CarryBee pays the account → 3 Who gets what →
- *  4 Settlements (vendor invoice, dropshipper payout) → 5 Admin's final income.
+ * Order details → money card, top part: where the order's money stands, in plain steps.
+ *  Summary (who ends up with what) → ① customer pays CarryBee → ② CarryBee pays the account →
+ *  ③ who will give whom (vendor invoice, dropshipper profit, advance back).
  * Money direction is always "X will give to Y" (never "owe").
  */
 const tk = (n) => `৳${Number(Math.abs(n || 0)).toLocaleString("en-BD", { maximumFractionDigits: 2 })}`;
+const signedTk = (n) => `${Number(n) < 0 ? "−" : ""}${tk(n)}`;
+const day = (v) => {
+  if (!v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
 
 const DELIVERED = [6, 10, 13, 9];
 const CANCELLED = [7];
 const RETURNED = [8, 11];
 const RETURNING = [12];
 
-const STATE = {
-  done: { icon: CheckCircle2, ring: "border-emerald-300 bg-emerald-50", dot: "bg-emerald-500", text: "text-emerald-800", label: "সম্পন্ন" },
-  now: { icon: Clock, ring: "border-amber-300 bg-amber-50", dot: "bg-amber-500", text: "text-amber-900", label: "এখন এখানে" },
-  wait: { icon: CircleDashed, ring: "border-gray-200 bg-gray-50", dot: "bg-gray-300", text: "text-gray-500", label: "অপেক্ষায়" },
-  stop: { icon: XCircle, ring: "border-rose-300 bg-rose-50", dot: "bg-rose-500", text: "text-rose-800", label: "বন্ধ" },
+const BADGE = {
+  done: { Icon: CheckCircle2, cls: "bg-emerald-50 text-emerald-700 border-emerald-200", label: "সম্পন্ন" },
+  now: { Icon: Clock, cls: "bg-amber-50 text-amber-800 border-amber-200", label: "বাকি" },
+  wait: { Icon: CircleDashed, cls: "bg-gray-50 text-gray-500 border-gray-200", label: "অপেক্ষায়" },
+  stop: { Icon: XCircle, cls: "bg-rose-50 text-rose-700 border-rose-200", label: "বন্ধ" },
 };
 
-const Step = ({ n, title, state, icon: Icon, children }) => {
-  const s = STATE[state];
+const Badge = ({ state, label }) => {
+  const b = BADGE[state];
   return (
-    <li className="relative pl-9">
-      <span className={`absolute left-0 top-1 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold text-white ${s.dot}`}>{n}</span>
-      <div className={`rounded-xl border p-3 ${s.ring}`}>
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 text-xs font-bold text-gray-900"><Icon className="h-4 w-4 text-gray-700" /> {title}</span>
-          <span className={`inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold ${s.text}`}>
-            <s.icon className="h-3 w-3" /> {s.label}
-          </span>
-        </div>
-        <div className="space-y-1 text-[11px] text-gray-700">{children}</div>
-      </div>
-    </li>
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${b.cls}`}>
+      <b.Icon className="h-3 w-3" /> {label || b.label}
+    </span>
   );
 };
 
-const Flow = ({ from, to, amount, done, note }) => (
-  <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${done ? "border-emerald-200 bg-white" : "border-gray-200 bg-white"}`}>
-    <span className="text-[11px] text-gray-800">
-      <b>{from}</b> → <b>{to}</b> দেবে {note && <span className="text-gray-500">({note})</span>}
-    </span>
-    <span className="flex items-center gap-1.5">
-      <span className="font-mono text-xs font-bold text-gray-900">{tk(amount)}</span>
-      {done ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <Clock className="h-3.5 w-3.5 text-amber-600" />}
-    </span>
+const Tile = ({ label, value, tone = "text-gray-900", hint }) => (
+  <div className="rounded-xl border border-gray-200 bg-white px-3 py-2.5">
+    <div className="text-[11px] text-gray-500">{label}</div>
+    <div className={`mt-0.5 font-mono text-lg font-extrabold leading-tight ${tone}`}>{value}</div>
+    {hint && <div className="mt-0.5 text-[10px] leading-snug text-gray-400">{hint}</div>}
   </div>
 );
 
-export default function OrderMoneyStory({ order, b, server }) {
+const StepCard = ({ n, title, state, Icon, children }) => (
+  <div className={`flex-1 rounded-xl border p-3.5 ${state === "done" ? "border-emerald-200 bg-emerald-50/40" : state === "stop" ? "border-rose-200 bg-rose-50/40" : "border-gray-200 bg-white"}`}>
+    <div className="mb-2 flex items-start justify-between gap-2">
+      <span className="flex items-center gap-2 text-xs font-bold text-gray-900">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-[10px] text-white">{n}</span>
+        <Icon className="h-4 w-4 text-gray-600" /> {title}
+      </span>
+      <Badge state={state} />
+    </div>
+    <div className="space-y-1 text-xs leading-relaxed text-gray-700">{children}</div>
+  </div>
+);
+
+/** One "X will give Y" line of the settlement list. */
+const Transfer = ({ from, to, amount, note, state, stateLabel, action }) => (
+  <li className="px-3.5 py-3">
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-gray-900">
+        {from} <ArrowRight className="h-3.5 w-3.5 text-gray-400" /> {to}
+      </div>
+      <span className="shrink-0 font-mono text-base font-extrabold text-gray-900">{tk(amount)}</span>
+    </div>
+    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+      <span className="text-[11px] text-gray-500">{note}</span>
+      <span className="flex items-center gap-2">
+        <Badge state={state} label={stateLabel} />
+        {action}
+      </span>
+    </div>
+  </li>
+);
+
+export default function OrderMoneyStory({ order, b, server, onPayDropshipper }) {
   const status = Number(order?.status?.id ?? order?.status);
   const own = Boolean(b?.supplier?.has_own_delivery_account ?? b?.has_own_delivery_account);
   const vendorName = b?.supplier?.shop_name || b?.vendor_name || order?.vendor?.shop_name || "ভেন্ডর";
-  const accountName = own ? `${vendorName}-এর নিজস্ব CarryBee অ্যাকাউন্ট` : "প্ল্যাটফর্মের CarryBee অ্যাকাউন্ট";
+  const accountName = own ? `${vendorName}-এর CarryBee অ্যাকাউন্ট` : "প্ল্যাটফর্মের CarryBee অ্যাকাউন্ট";
 
   const collected = Number(b?.courier?.collectable_amount || 0);
   const delFee = Number(b?.courier?.delivery_fee || 0);
@@ -83,127 +120,229 @@ export default function OrderMoneyStory({ order, b, server }) {
   const penalty = server?.return_penalty;
   const advance = b?.advance || server?.advance || {};
   const advanceApproved = advance?.status === "approved" && Number(advance?.amount) > 0;
+  const advanceBack = order?.advance_refund_transaction || order?.advanceRefundTransaction || null;
 
   const delivered = DELIVERED.includes(status);
   const cancelled = CANCELLED.includes(status);
   const returned = RETURNED.includes(status);
   const returning = RETURNING.includes(status);
   const completed = status === 9 || (carrybeePaid && vendorSettled && dropSettled);
+  const payerName = { admin: "অ্যাডমিন", vendor: "ভেন্ডর", dropshipper: "ড্রপশিপার" }[penalty?.payer];
 
-  // One-line headline of where the money is right now.
+  // One sentence: where the money is right now and what is left to do.
+  const pending = [
+    !vendorSettled && (own ? `${vendorName} অ্যাডমিনকে ${tk(vendorGives)} দেবে` : `অ্যাডমিন ${vendorName}-কে ${tk(vendorKeeps)} দেবে`),
+    !dropSettled && dropProfit > 0 && `ড্রপশিপারকে ${tk(dropProfit)} লাভ দিতে হবে`,
+  ].filter(Boolean);
   let headline;
-  if (cancelled) headline = "অর্ডার বাতিল — কোনো টাকার লেনদেন নেই।";
-  else if (returned) headline = penalty ? `পার্সেল ফেরত এসেছে — CarryBee রিটার্ন চার্জ ${tk(penalty.amount)} কেটেছে${penalty.payer ? "" : " (কে দেবে ঠিক হয়নি)"}।` : "পার্সেল ফেরত এসেছে — CarryBee-র রিটার্ন চার্জ CarryBee ইনভয়েস আসলে দেখা যাবে।";
-  else if (returning) headline = "পার্সেল ফেরত আসছে — টাকা সংগ্রহ হয়নি।";
-  else if (!delivered) headline = "এখনো ডেলিভারি হয়নি — কাস্টমার এখনো টাকা দেয়নি।";
-  else if (!carrybeePaid) headline = `ডেলিভারি হয়েছে, কাস্টমার ${tk(collected)} দিয়েছে — কিন্তু CarryBee এখনো টাকা দেয়নি। টাকা এখন CarryBee-র কাছে, তাই সেটেলমেন্ট অপেক্ষায়।`;
-  else if (completed) headline = `সব সেটেলমেন্ট শেষ — অ্যাডমিনের চূড়ান্ত আয় ${adminIncome < 0 ? "−" : ""}${tk(adminIncome)}।`;
-  else headline = `CarryBee টাকা দিয়েছে ${accountName}-এ — এখন ${[!vendorSettled && "ভেন্ডর ইনভয়েস", !dropSettled && "ড্রপশিপার পেআউট"].filter(Boolean).join(" ও ")} বাকি।`;
+  let tone = "amber";
+  if (cancelled) {
+    headline = "অর্ডার বাতিল — কোনো টাকার লেনদেন নেই।";
+    tone = "rose";
+  } else if (returned) {
+    headline = penalty
+      ? `পার্সেল ফেরত এসেছে। CarryBee রিটার্ন চার্জ ${tk(penalty.amount)} কেটেছে — ${payerName ? `${payerName} দেবে।` : "কে দেবে এখনো ঠিক হয়নি।"}`
+      : "পার্সেল ফেরত এসেছে। রিটার্ন চার্জ CarryBee ইনভয়েস এলে দেখা যাবে।";
+    tone = "rose";
+  } else if (returning) {
+    headline = "পার্সেল ফেরত আসছে — কাস্টমার টাকা দেননি।";
+  } else if (!delivered) {
+    headline = "এখনো ডেলিভারি হয়নি — কাস্টমার টাকা দিলে হিসাব শুরু হবে।";
+    tone = "gray";
+  } else if (!carrybeePaid) {
+    headline = "ডেলিভারি হয়েছে, টাকা এখন CarryBee-র কাছে। CarryBee টাকা দিলে সেটেলমেন্ট শুরু হবে।";
+  } else if (completed || pending.length === 0) {
+    headline = `সব লেনদেন শেষ। অ্যাডমিনের চূড়ান্ত আয় ${signedTk(adminIncome)}।`;
+    tone = "emerald";
+  } else {
+    headline = `CarryBee টাকা দিয়েছে। এখন বাকি: ${pending.join(" এবং ")}।`;
+  }
 
-  const deliveryState = cancelled ? "stop" : delivered || returned ? "done" : "now";
-  const carrybeeState = cancelled ? "stop" : !delivered && !returned ? "wait" : carrybeePaid || returned ? "done" : "now";
-  const settleState = cancelled ? "stop" : !carrybeePaid ? "wait" : vendorSettled && dropSettled ? "done" : "now";
-  const finalState = cancelled ? "stop" : completed ? "done" : "wait";
+  const toneCls = {
+    amber: "border-amber-200 bg-amber-50 text-amber-900",
+    rose: "border-rose-200 bg-rose-50 text-rose-900",
+    emerald: "border-emerald-200 bg-emerald-50 text-emerald-900",
+    gray: "border-gray-200 bg-gray-50 text-gray-700",
+  }[tone];
+
+  const step1 = cancelled ? "stop" : delivered || returned ? "done" : "now";
+  const step2 = cancelled ? "stop" : !delivered && !returned ? "wait" : carrybeePaid || returned ? "done" : "now";
+  const showSplit = delivered && !cancelled && !returned && !returning;
 
   return (
-    <div className="mx-5 my-4 rounded-xl border border-slate-200 bg-white p-4">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-bold text-gray-900">টাকার গল্প — CarryBee সেটেলমেন্ট অনুযায়ী</h3>
-          <p className="text-[11px] text-gray-500">{accountName} · CarryBee যেখানে টাকা দেয়, সেখান থেকেই ভাগাভাগি শুরু হয়</p>
-        </div>
+    <div className="space-y-5 px-5 py-4">
+      {/* Where things stand */}
+      <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm font-semibold ${toneCls}`}>
+        <span>{headline}</span>
         {reconciled ? (
-          <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">CarryBee ইনভয়েসের সাথে মেলানো ✓ {cbInvoice}</span>
+          <span className="rounded-full border border-emerald-300 bg-white/70 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">CarryBee ইনভয়েসের সাথে মেলানো ✓</span>
         ) : carrybeePaid ? (
-          <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">CarryBee ইনভয়েসের সাথে এখনো মেলানো হয়নি — হিসাব আনুমানিক</span>
+          <span className="rounded-full border border-amber-300 bg-white/70 px-2 py-0.5 text-[10px] font-semibold text-amber-900">CarryBee ইনভয়েস মেলানো হয়নি — হিসাব আনুমানিক</span>
         ) : null}
       </div>
 
-      <div className={`mb-3 rounded-lg border px-3 py-2 text-xs font-semibold ${completed ? "border-emerald-200 bg-emerald-50 text-emerald-900" : cancelled || returned ? "border-rose-200 bg-rose-50 text-rose-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
-        {headline}
-      </div>
+      {/* Who ends up with what */}
+      {showSplit && (
+        <section>
+          <h3 className="mb-2 text-xs font-bold text-gray-700">কাস্টমারের {tk(collected)} কে কত পেল</h3>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            <Tile label={`সাপ্লায়ার (${vendorName})`} value={tk(vendorKeeps)} hint="পণ্যের পাইকারি দাম" />
+            <Tile
+              label="CarryBee চার্জ"
+              value={tk(fees)}
+              tone="text-rose-700"
+              hint={extraFee > 0 ? `ডেলিভারি ${tk(delFee)} + COD ${tk(codFee)} + এক্সচেঞ্জ ${tk(extraFee)}` : `ডেলিভারি ${tk(delFee)} + COD ${tk(codFee)}`}
+            />
+            <Tile label="ড্রপশিপারের লাভ" value={tk(dropProfit)} tone="text-emerald-700" hint={order?.user?.name || b?.dropshipper?.name} />
+            <Tile
+              label="অ্যাডমিনের আয়"
+              value={signedTk(adminIncome)}
+              tone={adminIncome < 0 ? "text-rose-700" : "text-indigo-700"}
+              hint={extraFee > 0 ? `এক্সচেঞ্জ খরচ ${tk(extraFee - extraCollected)} অ্যাডমিন বহন করছে` : "পণ্য কমিশন + ডেলিভারি মার্জিন"}
+            />
+          </div>
+        </section>
+      )}
 
-      <ol className="space-y-2.5">
-        <Step n={1} title="ডেলিভারি — কাস্টমার CarryBee-কে টাকা দেয়" state={deliveryState} icon={returned || returning ? Undo2 : Truck}>
-          {delivered ? (
-            <p>কাস্টমার CarryBee রাইডারকে <b>{tk(collected)}</b> ক্যাশ দিয়েছেন (COD)।</p>
-          ) : returned || returning ? (
-            <p>পার্সেল ফেরত — কাস্টমার টাকা দেননি।</p>
-          ) : cancelled ? (
-            <p>অর্ডার বাতিল।</p>
-          ) : (
-            <p>পার্সেল এখনো পথে — ডেলিভারি হলে কাস্টমার <b>{tk(collected)}</b> দেবেন।</p>
-          )}
-          {advanceApproved && (
-            <p className="text-gray-600">ড্রপশিপার আগেই <b>{tk(advance.amount)}</b> জামানত (advance, {advance.payment_method || "—"}) প্ল্যাটফর্মকে দিয়েছেন — ডেলিভারি সম্পন্ন হলে এটা তাকে ফেরত দেওয়া হয়।</p>
-          )}
-        </Step>
+      {/* Payment flow */}
+      <section>
+        <h3 className="mb-2 text-xs font-bold text-gray-700">টাকা কীভাবে আসে ও যায়</h3>
+        <div className="flex flex-col items-stretch gap-2 md:flex-row">
+          <StepCard n={1} title="কাস্টমার → CarryBee" state={step1} Icon={returned || returning ? Undo2 : Truck}>
+            {delivered ? (
+              <p>কাস্টমার ডেলিভারির সময় <b>{tk(collected)}</b> ক্যাশ দিয়েছেন।</p>
+            ) : returned || returning ? (
+              <p>পার্সেল ফেরত — কাস্টমার টাকা দেননি।</p>
+            ) : cancelled ? (
+              <p>অর্ডার বাতিল।</p>
+            ) : (
+              <p>পার্সেল পথে। ডেলিভারি হলে কাস্টমার <b>{tk(collected)}</b> দেবেন।</p>
+            )}
+          </StepCard>
 
-        <Step n={2} title="CarryBee পেমেন্ট — CarryBee ফি কেটে অ্যাকাউন্টে টাকা দেয়" state={carrybeeState} icon={Banknote}>
-          {returned ? (
-            penalty ? (
-              <p>CarryBee রিটার্ন চার্জ <b className="text-rose-700">{tk(penalty.amount)}</b> {accountName} থেকে কেটেছে। কে দেবে: <b>{penalty.payer === "admin" ? "অ্যাডমিন" : penalty.payer === "vendor" ? "ভেন্ডর" : penalty.payer === "dropshipper" ? "ড্রপশিপার" : "ঠিক হয়নি — Match payouts পেজে ঠিক করুন"}</b></p>
-            ) : <p>রিটার্ন চার্জ CarryBee ইনভয়েস sync হলে দেখা যাবে।</p>
-          ) : carrybeePaid ? (
-            <p>CarryBee {cbInvoice ? <>ইনভয়েস <b className="font-mono">{cbInvoice}</b>-এ</> : ""} <b>{tk(collected)}</b> থেকে ফি <b className="text-rose-700">{tk(fees)}</b> (ডেলিভারি {tk(delFee)} + COD {tk(codFee)}) কেটে <b className="text-emerald-700">{tk(net)}</b> {accountName}-এ দিয়েছে।</p>
-          ) : delivered ? (
-            <p>টাকা এখন <b>CarryBee-র কাছে</b>। CarryBee ফি আনুমানিক <b className="text-rose-700">{tk(fees)}</b> (ডেলিভারি {tk(delFee)} + COD {tk(codFee)}) কেটে প্রায় <b>{tk(net)}</b> {accountName}-এ দেবে। চূড়ান্ত ফি CarryBee ইনভয়েসে আসবে।</p>
-          ) : (
-            <p>ডেলিভারির পরে CarryBee পেমেন্ট করবে।</p>
-          )}
-        </Step>
+          <div className="flex items-center justify-center text-gray-300">
+            <ArrowRight className="hidden h-5 w-5 md:block" />
+            <ArrowDown className="h-5 w-5 md:hidden" />
+          </div>
 
-        {!cancelled && !returned && !returning && (
-          <Step n={3} title="ভাগাভাগি — কে কত পাবে" state={carrybeePaid ? "done" : delivered ? "now" : "wait"} icon={Scale}>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              <div className="rounded-lg border border-gray-200 bg-white px-2 py-1"><div className="text-[10px] text-gray-500">ভেন্ডর রাখবে (পাইকারি)</div><div className="font-bold text-gray-900">{tk(vendorKeeps)}</div></div>
-              <div className="rounded-lg border border-gray-200 bg-white px-2 py-1"><div className="text-[10px] text-gray-500">CarryBee ফি</div><div className="font-bold text-rose-700">{tk(fees)}</div></div>
-              <div className="rounded-lg border border-gray-200 bg-white px-2 py-1"><div className="text-[10px] text-gray-500">ড্রপশিপার লাভ</div><div className="font-bold text-emerald-700">{tk(dropProfit)}</div></div>
-              <div className="rounded-lg border border-gray-200 bg-white px-2 py-1"><div className="text-[10px] text-gray-500">অ্যাডমিন আয়</div><div className={`font-bold ${adminIncome < 0 ? "text-rose-700" : "text-indigo-700"}`}>{adminIncome < 0 ? "−" : ""}{tk(adminIncome)}</div></div>
-            </div>
-            <p className="text-[10px] text-gray-500">যোগফল = কাস্টমারের {tk(collected)}। {carrybeePaid ? "" : "CarryBee ইনভয়েস আসলে ফি বদলাতে পারে, তখন হিসাব নিজে থেকে ঠিক হবে।"}</p>
-          </Step>
-        )}
+          <StepCard n={2} title={`CarryBee → ${own ? vendorName : "প্ল্যাটফর্ম"}`} state={step2} Icon={Banknote}>
+            {returned ? (
+              penalty ? (
+                <p>
+                  রিটার্ন চার্জ <b className="text-rose-700">{tk(penalty.amount)}</b> {accountName} থেকে কেটেছে। দেবে:{" "}
+                  <b>{payerName || "ঠিক হয়নি — Match payouts পেজে ঠিক করুন"}</b>
+                </p>
+              ) : (
+                <p>রিটার্ন চার্জ CarryBee ইনভয়েস এলে দেখা যাবে।</p>
+              )
+            ) : carrybeePaid ? (
+              <>
+                <p>
+                  <b>{tk(collected + extraCollected)}</b> থেকে চার্জ <b className="text-rose-700">{tk(fees)}</b> কেটে{" "}
+                  <b className="text-emerald-700">{tk(net)}</b> দিয়েছে।
+                </p>
+                <p className="text-[11px] text-gray-500">
+                  {accountName}
+                  {cbInvoice ? ` · ইনভয়েস ${cbInvoice}` : ""}
+                  {day(order?.carrybee_paid_at) ? ` · ${day(order.carrybee_paid_at)}` : ""}
+                </p>
+              </>
+            ) : delivered ? (
+              <p>
+                টাকা এখন CarryBee-র কাছে। আনুমানিক <b className="text-rose-700">{tk(fees)}</b> চার্জ কেটে প্রায় <b>{tk(net)}</b> {accountName}-এ দেবে।
+              </p>
+            ) : (
+              <p>ডেলিভারির পরে CarryBee টাকা দেবে।</p>
+            )}
+          </StepCard>
+        </div>
+      </section>
 
-        {!cancelled && (
-          <Step n={returned || returning ? 3 : 4} title="সেটেলমেন্ট — কে কাকে দেবে" state={settleState} icon={PackageCheck}>
-            {!carrybeePaid && !returned && <p className="text-gray-600">CarryBee টাকা দেওয়ার পর এই লেনদেনগুলো শুরু হবে:</p>}
+      {/* Who will give whom */}
+      {!cancelled && !returning && (
+        <section className="overflow-hidden rounded-xl border border-gray-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-gray-50 px-3.5 py-2.5">
+            <h3 className="flex items-center gap-2 text-xs font-bold text-gray-900">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-[10px] text-white">3</span>
+              <HandCoins className="h-4 w-4 text-gray-600" /> সেটেলমেন্ট — কে কাকে দেবে
+            </h3>
+            {!carrybeePaid && !returned && <span className="text-[11px] text-gray-500">CarryBee টাকা দেওয়ার পর শুরু হবে</span>}
+          </div>
+          <ul className="divide-y divide-gray-100 bg-white">
             {returned ? (
               penalty?.payer && penalty.payer !== "vendor" && own ? (
-                <Flow from={penalty.payer === "admin" ? "অ্যাডমিন" : "অ্যাডমিন (ড্রপশিপার থেকে নিয়ে)"} to="ভেন্ডর" amount={penalty.amount} done={vendorSettled} note="CarryBee রিটার্ন চার্জ ভেন্ডরের অ্যাকাউন্ট থেকে কেটেছে" />
-              ) : <p>{penalty?.payer === "vendor" ? "ভেন্ডর নিজেই রিটার্ন চার্জ বহন করবে — কোনো লেনদেন নেই।" : "রিটার্ন চার্জ কে দেবে ঠিক হলে লেনদেন দেখা যাবে।"}</p>
-            ) : own ? (
-              <Flow from="ভেন্ডর" to="অ্যাডমিন" amount={vendorGives} done={vendorSettled}
-                note={vendorInvoiceNo ? `ইনভয়েস ${vendorInvoiceNo}` : `CarryBee-র ${tk(net)} থেকে পাইকারি ${tk(vendorKeeps)} রেখে বাকিটা`} />
+                <Transfer
+                  from={penalty.payer === "admin" ? "অ্যাডমিন" : "অ্যাডমিন (ড্রপশিপার থেকে নিয়ে)"}
+                  to={vendorName}
+                  amount={penalty.amount}
+                  note="CarryBee রিটার্ন চার্জ ভেন্ডরের অ্যাকাউন্ট থেকে কেটেছে"
+                  state={vendorSettled ? "done" : "now"}
+                />
+              ) : (
+                <li className="px-3.5 py-3 text-xs text-gray-600">
+                  {penalty?.payer === "vendor" ? "ভেন্ডর নিজেই রিটার্ন চার্জ বহন করবে — কোনো লেনদেন নেই।" : "রিটার্ন চার্জ কে দেবে ঠিক হলে লেনদেন দেখা যাবে।"}
+                </li>
+              )
             ) : (
-              <Flow from="অ্যাডমিন" to="ভেন্ডর" amount={vendorKeeps} done={vendorSettled} note={vendorInvoiceNo ? `ইনভয়েস ${vendorInvoiceNo}` : "পাইকারি মূল্য"} />
+              <>
+                {own ? (
+                  <Transfer
+                    from={vendorName}
+                    to="অ্যাডমিন"
+                    amount={vendorGives}
+                    note={vendorInvoiceNo ? `ইনভয়েস ${vendorInvoiceNo}` : `CarryBee-র ${tk(net)} থেকে পাইকারি ${tk(vendorKeeps)} রেখে বাকিটা`}
+                    state={vendorSettled ? "done" : carrybeePaid ? "now" : "wait"}
+                    stateLabel={vendorSettled ? `পেয়েছি${day(supSet?.settled_at) ? ` · ${day(supSet.settled_at)}` : ""}` : undefined}
+                  />
+                ) : (
+                  <Transfer
+                    from="অ্যাডমিন"
+                    to={vendorName}
+                    amount={vendorKeeps}
+                    note={vendorInvoiceNo ? `ইনভয়েস ${vendorInvoiceNo}` : "পণ্যের পাইকারি দাম"}
+                    state={vendorSettled ? "done" : carrybeePaid ? "now" : "wait"}
+                    stateLabel={vendorSettled ? `দেওয়া হয়েছে${day(supSet?.settled_at) ? ` · ${day(supSet.settled_at)}` : ""}` : undefined}
+                  />
+                )}
+                {dropProfit > 0 ? (
+                  <Transfer
+                    from="অ্যাডমিন"
+                    to={`ড্রপশিপার${order?.user?.name ? ` (${order.user.name})` : ""}`}
+                    amount={dropSettled && dropSet ? Number(dropSet.settleable_amount ?? dropSet.net_payable_amount) : dropProfit}
+                    note="এই অর্ডারের লাভ"
+                    state={dropSettled ? "done" : carrybeePaid ? "now" : "wait"}
+                    stateLabel={dropSettled ? `দেওয়া হয়েছে${day(dropSet?.settled_at) ? ` · ${day(dropSet.settled_at)}` : ""}` : undefined}
+                    action={
+                      !dropSettled && carrybeePaid && onPayDropshipper ? (
+                        <button
+                          type="button"
+                          onClick={onPayDropshipper}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
+                          style={{ backgroundColor: "#059669", color: "#ffffff" }}
+                        >
+                          <Send className="h-3 w-3" /> লাভ দিন
+                        </button>
+                      ) : null
+                    }
+                  />
+                ) : (
+                  <li className="px-3.5 py-3 text-xs text-gray-600">ড্রপশিপারের এই অর্ডারে কোনো লাভ নেই (কাস্টমারের দাম = অ্যাডমিন মূল্য + ডেলিভারি চার্জ)।</li>
+                )}
+                {(advanceApproved || advanceBack) && (
+                  <Transfer
+                    from="অ্যাডমিন"
+                    to="ড্রপশিপারের ওয়ালেট"
+                    amount={advanceBack?.amount ?? advance.amount}
+                    note="অগ্রিম জামানত ফেরত — ডেলিভারি হলে নিজে থেকে ফেরত যায়"
+                    state={advanceBack ? "done" : carrybeePaid ? "now" : "wait"}
+                    stateLabel={advanceBack ? `ফেরত দেওয়া হয়েছে${day(advanceBack.created_at) ? ` · ${day(advanceBack.created_at)}` : ""}` : undefined}
+                  />
+                )}
+              </>
             )}
-            {!returned && dropProfit > 0 && (
-              <Flow from="অ্যাডমিন" to="ড্রপশিপার" amount={dropSet?.status === "settled" ? Number(dropSet.settleable_amount) : dropProfit} done={dropSettled}
-                note={dropSettled ? "লাভ পরিশোধ হয়েছে" : "লাভ"} />
-            )}
-            {!returned && advanceApproved && (
-              <Flow from="অ্যাডমিন" to="ড্রপশিপার" amount={advance.amount} done={carrybeePaid} note="জামানত ফেরত — ওয়ালেটে" />
-            )}
-            {!returned && dropProfit === 0 && (
-              <p className="text-gray-600">ড্রপশিপারের এই অর্ডারে কোনো লাভ নেই (কাস্টমারের দাম = অ্যাডমিন মূল্য + ডেলিভারি চার্জ)।</p>
-            )}
-          </Step>
-        )}
-
-        {!cancelled && !returning && (
-          <Step n={returned ? 4 : 5} title="অ্যাডমিনের চূড়ান্ত আয়" state={finalState} icon={CheckCircle2}>
-            {returned ? (
-              <p>এই অর্ডারে আয় নেই{penalty?.payer === "admin" ? <> — অ্যাডমিন রিটার্ন চার্জ <b className="text-rose-700">{tk(penalty.amount)}</b> বহন করছে।</> : "।"}</p>
-            ) : (
-              <p>
-                অ্যাডমিন আয় <b className={adminIncome < 0 ? "text-rose-700" : "text-indigo-700"}>{adminIncome < 0 ? "−" : ""}{tk(adminIncome)}</b>{" "}
-                {completed ? "— চূড়ান্ত (ভেন্ডর ও ড্রপশিপার দুজনেরই সেটেলমেন্ট শেষ)।" : "— এখনো চূড়ান্ত নয়; CarryBee পেমেন্ট, ভেন্ডর ইনভয়েস ও ড্রপশিপার পেআউট শেষ হলে চূড়ান্ত হবে।"}
-              </p>
-            )}
-          </Step>
-        )}
-      </ol>
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

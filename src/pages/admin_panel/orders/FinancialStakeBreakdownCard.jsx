@@ -19,6 +19,7 @@ import {
   Check,
   ArrowRight,
   RotateCcw,
+  ChevronDown,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import DropshipperPayoutReview from "./DropshipperPayoutReview";
@@ -38,6 +39,8 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
   const [isEditing, setIsEditing] = useState(false);
   const [copiedConsignment, setCopiedConsignment] = useState(false);
   const [showDisburseModal, setShowDisburseModal] = useState(false);
+  // The per-party breakdown, parcel table and balance check are folded away by default.
+  const [showDetails, setShowDetails] = useState(false);
   // Admin must confirm they reviewed balance / withdraws / advances before paying.
   const [payoutReviewConfirmed, setPayoutReviewConfirmed] = useState(false);
   useEffect(() => {
@@ -460,13 +463,13 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
           </div>
           <div>
             <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
-              আর্থিক অংশীদারিত্ব ও সেটেলমেন্ট ব্রেকডাউন
+              অর্ডারের টাকার হিসাব
               <span className="text-[11px] font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full border border-gray-200">
                 Order #{order.order_number}
               </span>
             </h2>
             <p className="text-xs text-gray-500">
-              CarryBee ডেলিভারি ও COD ফি সমন্বিত বাস্তব ক্যাশ ফ্লো এবং লাইভ হিসাব
+              কাস্টমারের টাকা কোথা থেকে কোথায় যায়, আর কে কাকে কত দেবে
             </p>
           </div>
         </div>
@@ -529,8 +532,41 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
       </div>
 
       {/* The order's money story, step by step, following CarryBee's settlement */}
-      <OrderMoneyStory order={order} b={b} server={serverBreakdownData?.data} />
+      <OrderMoneyStory order={order} b={b} server={serverBreakdownData?.data} onPayDropshipper={() => setShowDisburseModal(true)} />
 
+      {/* Admin Note Input while Editing */}
+      {isEditing && (
+        <div className="mx-5 mb-4 p-3 bg-amber-50/80 border border-amber-200 rounded-xl flex flex-wrap items-center gap-3 text-xs">
+          <span className="font-bold text-amber-900 flex items-center gap-1.5 shrink-0">
+            <Edit3 className="w-4 h-4 text-amber-600" />
+            অ্যাডমিন নোট / সমন্বয়ের কারণ:
+          </span>
+          <input
+            type="text"
+            placeholder="e.g. অর্ডার বাতিল করা হয়েছে / COD ও স্টেক শূন্য করা হয়েছে"
+            value={editForm.admin_note || ""}
+            onChange={(e) => setEditForm((prev) => ({ ...prev, admin_note: e.target.value }))}
+            className="flex-1 min-w-[240px] px-2.5 py-1 text-xs border border-amber-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium"
+          />
+        </div>
+      )}
+
+      {/* Full breakdown per party, CarryBee parcels and balance check (opens by itself while editing) */}
+      <div className="mx-5 mb-4 border-t border-gray-100 pt-3">
+        <button
+          type="button"
+          onClick={() => setShowDetails((v) => !v)}
+          disabled={isEditing}
+          aria-expanded={showDetails || isEditing}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-default disabled:opacity-70"
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${showDetails || isEditing ? "rotate-180" : ""}`} />
+          {showDetails || isEditing ? "বিস্তারিত হিসাব লুকান" : "বিস্তারিত হিসাব দেখুন — প্রতিটি পক্ষ, CarryBee পার্সেল ও ব্যালেন্স চেক"}
+        </button>
+      </div>
+
+      {(showDetails || isEditing) && (
+      <div>
       {/* Auto-balancing dynamic status banner */}
       <div
         className={`mx-5 mb-4 px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between ${
@@ -572,24 +608,7 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
         </span>
       </div>
 
-      {/* Admin Note Input while Editing */}
-      {isEditing && (
-        <div className="mx-5 mb-4 p-3 bg-amber-50/80 border border-amber-200 rounded-xl flex flex-wrap items-center gap-3 text-xs">
-          <span className="font-bold text-amber-900 flex items-center gap-1.5 shrink-0">
-            <Edit3 className="w-4 h-4 text-amber-600" />
-            অ্যাডমিন নোট / সমন্বয়ের কারণ:
-          </span>
-          <input
-            type="text"
-            placeholder="e.g. অর্ডার বাতিল করা হয়েছে / COD ও স্টেক শূন্য করা হয়েছে"
-            value={editForm.admin_note || ""}
-            onChange={(e) => setEditForm((prev) => ({ ...prev, admin_note: e.target.value }))}
-            className="flex-1 min-w-[240px] px-2.5 py-1 text-xs border border-amber-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium"
-          />
-        </div>
-      )}
-
-      <div className="mx-5 mb-2 text-xs font-bold text-gray-700">বিস্তারিত হিসাব — প্রতিটি পক্ষের অংশ</div>
+      <div className="mx-5 mb-2 text-xs font-bold text-gray-700">প্রতিটি পক্ষের হিসাব</div>
       {/* 4-Stakes Detailed Grid */}
       <div className="p-5 pt-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Stake 1: Courier CarryBee */}
@@ -1026,6 +1045,9 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
               : "অগ্রিম যাচাই প্রক্রিয়াধীন"}
           </span>
         </div>
+      )}
+
+      </div>
       )}
 
       {/* Direct Profit Disbursement Modal */}
