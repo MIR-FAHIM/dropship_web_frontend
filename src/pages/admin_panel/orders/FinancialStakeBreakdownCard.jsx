@@ -23,6 +23,7 @@ import {
 import { toast } from "react-toastify";
 import DropshipperPayoutReview from "./DropshipperPayoutReview";
 import OrderMoneyStory from "./OrderMoneyStory";
+import CarrybeeChargesSection from "./CarrybeeChargesSection";
 import {
   calculateOrderStakeBreakdown,
   formatBDT,
@@ -113,8 +114,11 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
       codFee = Math.round(collectable * 0.01 * 100) / 100;
     }
 
-    const totalCourierFee = Math.round((deliveryFee + codFee) * 100) / 100;
-    const netDisbursed = Math.round((collectable - totalCourierFee) * 100) / 100;
+    // Exchange parcel / return trip charges on top of the original delivery (platform carries them).
+    const extraParcelFee = Number(serverData?.courier?.extra_parcel_fee ?? 0);
+    const extraParcelCollected = Number(serverData?.courier?.extra_parcel_collected ?? 0);
+    const totalCourierFee = Math.round((deliveryFee + codFee + extraParcelFee) * 100) / 100;
+    const netDisbursed = Math.round((collectable + extraParcelCollected - totalCourierFee) * 100) / 100;
 
     const vendor = order?.vendor || order?.items?.[0]?.shop || {};
     const hasOwnDeliveryAccount = Boolean(
@@ -174,6 +178,8 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
         collectable_amount: collectable,
         delivery_fee: deliveryFee,
         cod_fee: codFee,
+        extra_parcel_fee: extraParcelFee,
+        extra_parcel_collected: extraParcelCollected,
         total_fee: totalCourierFee,
         total_courier_fee: totalCourierFee,
         net_to_supplier: netDisbursed,
@@ -688,6 +694,12 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
                   </span>
                 )}
               </div>
+              {!isEditing && Number(b.courier?.extra_parcel_fee || 0) > 0 && (
+                <div className="flex justify-between text-red-600">
+                  <span>এক্সচেঞ্জ / রিটার্ন পার্সেল চার্জ:</span>
+                  <span className="font-mono font-semibold">−{formatBDT(b.courier?.extra_parcel_fee)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-gray-700 font-medium pt-1 border-t border-dashed">
                 <span>মোট কুরিয়ার চার্জ (কাটতি):</span>
                 <span className="font-mono text-red-600 font-bold">
@@ -961,6 +973,14 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
               <div className="p-2 bg-indigo-50/70 rounded-lg text-[11px] text-indigo-800 leading-tight">
                 ডেলিভারি চার্জ {formatBDT(b.dropshipper?.customer_shipping_fee)} − কুরিয়ার ফি {formatBDT(b.courier?.delivery_fee)} = {formatBDT(b.platform?.shipping_margin)} প্ল্যাটফর্মের শিপিং লাভ।
               </div>
+              {!isEditing && Number(b.platform?.extra_parcel_cost || 0) !== 0 && (
+                <div className="flex justify-between text-red-700">
+                  <span>এক্সচেঞ্জ খরচ (প্ল্যাটফর্ম বহন করে):</span>
+                  <span className="font-mono font-semibold">
+                    {Number(b.platform.extra_parcel_cost) > 0 ? "−" : "+"}{formatBDT(Math.abs(Number(b.platform.extra_parcel_cost)))}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -972,11 +992,22 @@ export default function FinancialStakeBreakdownCard({ order, refetchOrder }) {
               {formatBDT(b.platform?.net_profit)}
             </span>
             <span className="text-[10px] text-indigo-700 block mt-1">
-              (পণ্য মার্জিন {formatBDT(b.platform?.product_margin)} + শিপিং মার্জিন {formatBDT(b.platform?.shipping_margin)})
+              (পণ্য মার্জিন {formatBDT(b.platform?.product_margin)} + শিপিং মার্জিন {formatBDT(b.platform?.shipping_margin)}
+              {!isEditing && Number(b.platform?.extra_parcel_cost || 0) !== 0 && <> − এক্সচেঞ্জ খরচ {formatBDT(b.platform?.extra_parcel_cost)}</>})
             </span>
           </div>
         </div>
       </div>
+
+      {/* Every parcel CarryBee charged (delivery, exchange, return trip), from its invoices */}
+      {(serverBreakdownData?.data?.carrybee?.lines?.length > 0 || b.consignment_id) && (
+        <CarrybeeChargesSection
+          carrybee={serverBreakdownData?.data?.carrybee}
+          orderConsignmentId={serverBreakdownData?.data?.carrybee?.main_consignment_id ?? b.consignment_id}
+          shopName={serverBreakdownData?.data?.vendor_name ?? b.supplier?.shop_name}
+          ownAccount={Boolean(serverBreakdownData?.data?.has_own_delivery_account ?? b.supplier?.has_own_delivery_account)}
+        />
+      )}
 
       {/* Advance Payment Reconciliation Info */}
       {b.advance?.amount > 0 && (

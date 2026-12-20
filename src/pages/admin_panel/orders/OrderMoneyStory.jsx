@@ -60,8 +60,11 @@ export default function OrderMoneyStory({ order, b, server }) {
   const collected = Number(b?.courier?.collectable_amount || 0);
   const delFee = Number(b?.courier?.delivery_fee || 0);
   const codFee = Number(b?.courier?.cod_fee || 0);
-  const fees = Math.round((delFee + codFee) * 100) / 100;
-  const net = Math.round((collected - fees) * 100) / 100;
+  // Exchange parcel / return trip charges CarryBee billed on top of the original delivery.
+  const extraFee = Number(b?.courier?.extra_parcel_fee || 0);
+  const extraCollected = Number(b?.courier?.extra_parcel_collected || 0);
+  const fees = Math.round((delFee + codFee + extraFee) * 100) / 100;
+  const net = Math.round((collected + extraCollected - fees) * 100) / 100;
   const vendorKeeps = Number(b?.supplier?.vendor_price || 0);
   const dropProfit = Math.max(0, Number(b?.dropshipper?.profit || 0));
   const vendorGives = Number(server?.supplier?.supplier_owes_platform ?? b?.supplier?.supplier_owes_platform ?? 0);
