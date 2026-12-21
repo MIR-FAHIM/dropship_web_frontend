@@ -23,6 +23,13 @@ listByProductAttributes: builder.query({
     method: "GET",
   }),
 }),
+    // { id, attribute_value_id?, stock?, is_active? } — the value cannot change once orders use the variant.
+    updateProductAttribute: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/product-attributes/update/${id}`, method: "PUT", body }),
+    }),
+    deleteProductAttribute: builder.mutation({
+      query: (id) => ({ url: `/product-attributes/delete/${id}`, method: "DELETE" }),
+    }),
 
   }),
 });
@@ -31,6 +38,8 @@ export const {
   useCreateProductAttributeMutation,
   useListProductAttributesQuery,
   useListByProductAttributesQuery,
+  useUpdateProductAttributeMutation,
+  useDeleteProductAttributeMutation,
 } = productAttributeApi;
 
 export default productAttributeApi;
