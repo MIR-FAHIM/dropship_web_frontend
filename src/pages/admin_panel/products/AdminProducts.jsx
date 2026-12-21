@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Copy, Package, Plus, Search, Trash2, Eye, Loader2, MousePointerClick, Star } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
@@ -19,11 +19,22 @@ const AdminProducts = () => {
   const [vendorSearch, setVendorSearch] = useState("");
   const [selectedVendorId, setSelectedVendorId] = useState("");
   const [focusOnly, setFocusOnly] = useState(false);
+  // Search runs on the server over all products (name, product code / SKU like p495v63, slug,
+  // category, brand), sent a moment after typing stops.
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   // admin_view: focus products (admin_fav) first + content checklist pending count per product.
   const productListParams = {
     page: currentPage,
     admin_view: 1,
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
     ...(focusOnly ? { admin_fav: 1 } : {}),
     ...(selectedVendorId ? { vendor_id: selectedVendorId } : {}),
   };
@@ -92,7 +103,6 @@ const AdminProducts = () => {
   const totalPages = data?.data?.last_page || 1;
 
   const filtered = products.filter((p) =>
-    p.name?.toLowerCase().includes(searchTerm.toLowerCase()) &&
     (p.vendor?.shop_name ?? "").toLowerCase().includes(vendorSearch.toLowerCase())
   );
 
@@ -139,7 +149,7 @@ const AdminProducts = () => {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="পণ্য খুঁজুন..."
+              placeholder="নাম বা কোড (যেমন p495v63)..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent w-full sm:w-64"

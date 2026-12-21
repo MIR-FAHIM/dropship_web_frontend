@@ -39,8 +39,11 @@ const productApi = baseApi.injectEndpoints({
         // Admin list: admin_view = focus products first + content pending count; admin_fav = focus only.
         const adminView = typeof args === "object" ? args.admin_view : undefined;
         const adminFav = typeof args === "object" ? args.admin_fav : undefined;
+        // Searches name, SKU / product code (e.g. p495v63), slug, category and brand on the server.
+        const search = typeof args === "object" ? args.search?.trim() : undefined;
         const params = {
           page,
+          ...(search ? { search } : {}),
           ...(vendorId ? { vendor_id: vendorId } : {}),
           ...(adminView ? { admin_view: 1 } : {}),
           ...(adminFav ? { admin_fav: 1 } : {}),
