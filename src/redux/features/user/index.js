@@ -78,6 +78,17 @@ const userApi = baseApi.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
+    // Remove a dropshipper: what they have + whether it is a full delete or an account close.
+    getDropshipperRemovalCheck: builder.query({
+      query: (id) => ({ url: `/users/dropshippers/${id}/removal-check`, method: "GET" }),
+      keepUnusedDataFor: 0,
+    }),
+    // { id, confirm_text, reason }
+    removeDropshipper: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/users/dropshippers/${id}/remove`, method: "POST", body }),
+      invalidatesTags: ["User"],
+    }),
+
     userUnban: builder.mutation({
       query: (id) => ({
         url: API_ENDPOINTS.users.unban.path.replace('{id}', id),
@@ -164,6 +175,8 @@ export const {
   useEditUserProfileMutation,
   useUserBanMutation,
   useUserUnbanMutation,
+  useGetDropshipperRemovalCheckQuery,
+  useRemoveDropshipperMutation,
   useChangeOwnPasswordMutation,
   useSetEmployeeStatusMutation,
   useSetDropshipperFlagsMutation,

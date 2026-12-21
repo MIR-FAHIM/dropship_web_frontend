@@ -26,6 +26,7 @@ import {
   Pencil,
   Eye,
   MousePointerClick,
+  Trash2,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -41,6 +42,7 @@ import WaTemplateSendModal from "../../../components/shared/WaTemplateSendModal"
 import { toast } from "react-toastify";
 import { FaWhatsapp } from "react-icons/fa";
 import EditDropshipperModal from "./EditDropshipperModal";
+import RemoveDropshipperModal from "./RemoveDropshipperModal";
 import DropshipperLink from "../../../components/shared/DropshipperLink";
 import VerifiedBadge from "../../../components/shared/VerifiedBadge";
 
@@ -110,6 +112,8 @@ const AdminDropshippers = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const inactiveOnly = searchParams.get("inactive") === "1";
   const [banUserId, setBanUserId] = useState(null);
+  // Dropshipper picked for "মুছুন" (remove) — opens the confirmation modal.
+  const [removingUser, setRemovingUser] = useState(null);
 
   // Construct active query parameters
   const queryParams = useMemo(() => {
@@ -917,6 +921,14 @@ const AdminDropshippers = () => {
                           </Link>
                           <button type="button" onClick={() => setEditingUser(user)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-50"><Pencil className="h-3.5 w-3.5" /> সম্পাদনা</button>
                           <ConvertToLeadButton user={user} leadId={user.lead_id} leadStatus={user.lead_status} />
+                          <button
+                            type="button"
+                            onClick={() => setRemovingUser(user)}
+                            title="ড্রপশিপার মুছে ফেলুন"
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" /> মুছুন
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -984,6 +996,7 @@ const AdminDropshippers = () => {
         )}
       </div>
       {editingUser && <EditDropshipperModal user={editingUser} onClose={() => setEditingUser(null)} />}
+      {removingUser && <RemoveDropshipperModal user={removingUser} onClose={() => setRemovingUser(null)} />}
       <WaTemplateSendModal
         open={Boolean(waUser)}
         onClose={() => setWaUser(null)}
