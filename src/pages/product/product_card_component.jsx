@@ -366,21 +366,24 @@ const ProductCard = ({
 					className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
 				/>
 
-				{/* Badges */}
-				<div className="absolute top-2 left-2 flex flex-col gap-1">
-					{discountLabel && (
-						<span className="flex items-center gap-0.5 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight">
-							<Tag className="w-2.5 h-2.5 flex-shrink-0" /> {discountLabel}
+				{/* Badges: stock on the left, product star on the right (drops below if there is no room) */}
+				<div className="absolute inset-x-2 top-2 flex flex-wrap items-start justify-between gap-1">
+					<div className="flex flex-col items-start gap-1">
+						{discountLabel && (
+							<span className="flex items-center gap-0.5 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight">
+								<Tag className="w-2.5 h-2.5 flex-shrink-0" /> {discountLabel}
+							</span>
+						)}
+						<span className={`text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight
+							${outOfStock ? "bg-gray-700 text-white" : "bg-green-500 text-white"}`}>
+							{outOfStock ? "Out of stock" : "In stock"}
 						</span>
-					)}
-					<span className={`text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight
-						${outOfStock ? "bg-gray-700 text-white" : "bg-green-500 text-white"}`}>
-						{outOfStock ? "Out of stock" : "In stock"}
-					</span>
+					</div>
+					<span className="ml-auto flex rounded-full shadow-sm"><ProductStarBadge product={product} /></span>
 				</div>
 
 				{/* Quick-action overlay — desktop hover only */}
-				<div className="absolute top-2 right-2 hidden sm:flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+				<div className="absolute top-10 right-2 hidden sm:flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
 
 
 
@@ -411,9 +414,13 @@ const ProductCard = ({
 					)}
 				</div>
 
-				<p className="text-xs font-bold text-gray-800 leading-snug line-clamp-2 min-h-[2.5rem]">
-					{product?.name || "Unnamed product"}
-				</p>
+				{/* The wrapper takes the spare height, so prices line up across a row. Sizing the
+				    clamped text itself would let a slice of the next line show. */}
+				<div className="flex-1">
+					<p className="text-xs font-bold text-gray-800 leading-snug line-clamp-4 break-words" title={product?.name}>
+						{product?.name || "Unnamed product"}
+					</p>
+				</div>
 
 				<div className="flex items-baseline justify-between gap-1.5">
 					<div className="flex items-baseline gap-1.5">
@@ -431,10 +438,6 @@ const ProductCard = ({
 							{product.sku}
 						</span>
 					)}
-				</div>
-
-				<div className="flex items-center">
-					<ProductStarBadge product={product} />
 				</div>
 
 				{/* Bottom action bar */}

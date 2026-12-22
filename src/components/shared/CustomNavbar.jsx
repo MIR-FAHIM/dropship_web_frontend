@@ -83,6 +83,23 @@ const CustomNavbar = ({ onMenuToggle }) => {
     setShowBalance(!showBalance); // Toggle balance visibility
   };
 
+  const languageSwitcher = (
+    <div className="flex items-center gap-1">
+      <button
+        onClick={() => handleChangeLanguage('en')}
+        className="bg-blue-500 text-white px-2 py-1 rounded-md text-xs lg:text-sm"
+      >
+        EN
+      </button>
+      <button
+        onClick={() => handleChangeLanguage('bd')}
+        className="bg-green-500 text-white px-2 py-1 rounded-md text-xs lg:text-sm"
+      >
+        বাং
+      </button>
+    </div>
+  );
+
   return (
     <>
     <Navbar className="sticky top-0 z-[499] max-w-full rounded-none h-[60px] lg:h-[80px] bg-opacity-100 bg-white px-0 opacity-100">
@@ -159,26 +176,13 @@ const CustomNavbar = ({ onMenuToggle }) => {
          
          
 
-          {/* Language switcher */}
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => handleChangeLanguage('en')}
-              className="bg-blue-500 text-white px-2 py-1 rounded-md text-xs lg:text-sm"
-            >
-              EN
-            </button>
-            <button
-              onClick={() => handleChangeLanguage('bd')}
-              className="bg-green-500 text-white px-2 py-1 rounded-md text-xs lg:text-sm"
-            >
-              বাং
-            </button>
-          </div>
+          {/* Language switcher (phones: in the strip below, the bar has no room) */}
+          <div className="hidden sm:block">{languageSwitcher}</div>
 
           {/* Mobile logout button */}
           <Button
             onClick={() => handleLogout()}
-            className="lg:hidden text-xs px-2 py-1"
+            className="lg:hidden shrink-0 text-xs px-2 py-1"
             size="sm"
           >
             Logout
@@ -197,7 +201,7 @@ const CustomNavbar = ({ onMenuToggle }) => {
         <FaWallet className="text-sm" />
         {showBalance ? "Hide balance" : "Balance"}
       </button>
-      <span className="text-sm font-bold text-gray-800">
+      <span className="min-w-0 flex-1 truncate text-right text-sm font-bold text-gray-800">
         {isLoadingBal
           ? "Loading…"
           : errorBal
@@ -206,6 +210,7 @@ const CustomNavbar = ({ onMenuToggle }) => {
               ? `৳${Number(balance?.data?.balance?.balance ?? 0).toLocaleString("en-US")}`
               : "৳ ••••"}
       </span>
+      <div className="shrink-0 sm:hidden">{languageSwitcher}</div>
     </div>
     </>
   );

@@ -45,14 +45,21 @@ const NotificationBell = ({ viewAllPath, buttonClassName = "" }) => {
   const latest = getPage(data).data || [];
   const unreadCount = Number(getPayload(data).summary?.unread_count || 0);
 
-  // Close when clicking anywhere else.
+  // Close when clicking anywhere else, or with Escape.
   useEffect(() => {
     if (!open) return undefined;
     const onClick = (e) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
     };
+    const onKey = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   const handleClick = async (notification) => {
@@ -94,9 +101,11 @@ const NotificationBell = ({ viewAllPath, buttonClassName = "" }) => {
         )}
       </button>
 
+      {/* Small screens: pinned to the screen edges, because the bell is not at the right edge
+          and a panel hanging from it runs off the left. Large screens: hangs from the bell. */}
       {open && (
-        <div className="absolute right-0 top-12 z-[800] w-[min(92vw,380px)] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
-          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+        <div className="fixed inset-x-3 top-[66px] z-[800] ml-auto flex max-h-[calc(100dvh-84px)] max-w-[400px] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-2xl lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:max-h-[min(520px,calc(100dvh-100px))] lg:w-[380px]">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
             <div>
               <p className="text-sm font-bold text-gray-900">Notifications</p>
               <p className="text-xs text-gray-500">{unreadCount} unread</p>
@@ -105,13 +114,13 @@ const NotificationBell = ({ viewAllPath, buttonClassName = "" }) => {
               type="button"
               onClick={handleMarkAll}
               disabled={markingAll || unreadCount === 0}
-              className="text-xs font-semibold text-blue-600 disabled:text-gray-400"
+              className="shrink-0 rounded-md px-2 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 disabled:text-gray-400 disabled:hover:bg-transparent"
             >
               Mark all read
             </button>
           </div>
 
-          <div className="max-h-[360px] overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {isLoading ? (
               <div className="px-4 py-8 text-center text-sm text-gray-500">Loading notifications...</div>
             ) : latest.length === 0 ? (
@@ -119,6 +128,7 @@ const NotificationBell = ({ viewAllPath, buttonClassName = "" }) => {
             ) : (
               latest.map((notification) => {
                 const isSeen = Boolean(notification.is_seen);
+                const tags = [...new Set([notification.type, notification.module].filter(Boolean))];
                 return (
                   <button
                     key={notification.id}
@@ -126,16 +136,15 @@ const NotificationBell = ({ viewAllPath, buttonClassName = "" }) => {
                     onClick={() => handleClick(notification)}
                     disabled={toggling}
                     className={`block w-full border-b border-gray-100 px-4 py-3 text-left last:border-b-0 ${
-                      isSeen ? "bg-white hover:bg-gray-50" : "bg-blue-50 hover:bg-blue-100"
+                      isSeen ? "bg-white hover:bg-gray-50" : "bg-blue-50/60 hover:bg-blue-50"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-gray-900">{notification.title || "Notification"}</p>
-                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-600">{notification.subtitle || notification.message || "-"}</p>
-                        <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-gray-500">
-                          {notification.type && <span className="rounded bg-gray-100 px-1.5 py-0.5">Type: {notification.type}</span>}
-                          {notification.module && <span className="rounded bg-gray-100 px-1.5 py-0.5">Module: {notification.module}</span>}
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-bold text-gray-900">{notification.title || "Notification"}</p>
+                        <p className="mt-1 line-clamp-3 break-words text-xs leading-5 text-gray-600">{notification.subtitle || notification.message || "-"}</p>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-gray-500">
+                          {tags.map((tag) => <span key={tag} className="rounded bg-gray-100 px-1.5 py-0.5 capitalize">{String(tag).replace(/_/g, " ")}</span>)}
                           <span>{formatTime(notification.created_at)}</span>
                         </div>
                       </div>
@@ -153,7 +162,7 @@ const NotificationBell = ({ viewAllPath, buttonClassName = "" }) => {
               setOpen(false);
               navigate(viewAllPath);
             }}
-            className="block w-full border-t border-gray-100 px-4 py-3 text-center text-sm font-bold text-blue-600 hover:bg-blue-50"
+            className="block w-full shrink-0 border-t border-gray-100 px-4 py-3 text-center text-sm font-bold text-blue-600 hover:bg-blue-50"
           >
             View all notifications
           </button>

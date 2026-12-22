@@ -13,6 +13,7 @@
 }
 
 .product-image-column {
+  min-width: 0;
   text-align: left;
   box-sizing: border-box;
 }
@@ -24,9 +25,13 @@
   padding: 12px;
 }
 
+/* Fixed square frame: any photo size or shape fits inside, uncropped. */
 .product-image {
+  display: block;
   width: 100%;
-  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #fff;
   border-radius: 12px;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
@@ -64,6 +69,7 @@
 }
 
 .product-info-column {
+  min-width: 0;
   box-sizing: border-box;
 }
 
@@ -357,7 +363,7 @@
 
 .product-description img {
   max-width: 100%;
-  height: auto;
+  height: auto !important; /* pasted descriptions carry inline sizes */
 }
 
 .product-tabs {
@@ -403,9 +409,8 @@
 
 .images-tab-content {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr); /* main photo, then the gallery */
   gap: 20px;
-  justify-items: center;
   margin-top: 20px;
 }
 
@@ -420,41 +425,34 @@
   width: 200px;
   max-width: 200px;
   height: 200px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
   margin-bottom: 10px;
 }
 
 /* Responsive adjustments for different screen sizes */
 @media (max-width: 1200px) {
-  .images-tab-content {
-    grid-template-columns: repeat(3, 1fr); /* 3 columns on medium screens */
+  .product-title-row {
+    flex-wrap: wrap;
+    gap: 12px;
   }
 }
 
 @media (max-width: 768px) {
   .images-tab-content {
-    grid-template-columns: repeat(2, 1fr); /* 2 columns on smaller screens */
-  }
-
-  .product-title-row {
-    flex-wrap: wrap;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .product-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); /* plain 1fr grows to the photo's full width */
   }
 
   .product-meta-grid,
   .price-stats,
   .reseller-steps {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 480px) {
-  .images-tab-content {
-    grid-template-columns: 1fr; /* 1 column on very small screens */
   }
 }
 .strategy-tab-content {
