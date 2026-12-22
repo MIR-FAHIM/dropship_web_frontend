@@ -1,16 +1,20 @@
 import React, { useEffect } from "react";
 import PropTypes from "prop-types";
 import { Navigate, useLocation } from "react-router-dom";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useCheckAdminQuery } from "../redux/features/auth";
-import { logout } from "../redux/slices/authSlice";
+import { logout, useCurrentToken } from "../redux/slices/authSlice";
 import { getFromLocalstorage, removeFromLocalstorage } from "../utils/localstorage.utils";
+import { useSessionGuard } from "./useSessionGuard";
 
 const AdminRoute = ({ children }) => {
   const dispatch = useDispatch();
   const location = useLocation();
+  useSelector(useCurrentToken); // re-render on logout
+  // No API check here: the admin check below runs on every load, and admin pages use the token.
+  useSessionGuard(null);
 
   const token = getFromLocalstorage("token");
   const userId = getFromLocalstorage("userId");
@@ -23,29 +27,27 @@ const AdminRoute = ({ children }) => {
     isFetching,
     isError,
     error,
+    refetch,
   } = useCheckAdminQuery(undefined, {
     skip: !hasCredentials,
     refetchOnMountOrArgChange: true,
   });
 
-  const isUnauthorized =
-    !hasCredentials ||
-    isError ||
-    (data && data?.status !== "success") ||
-    (data && !data?.data?.is_admin);
+  // A rejected token or a non-admin account is signed out in baseApi. Any other error (offline,
+  // server problem) says nothing about the login, so it must not sign the admin out.
+  const isUnauthorized = data && (data.status !== "success" || !data.data?.is_admin);
 
   useEffect(() => {
-    if (hasCredentials && (isError || (data && !data?.data?.is_admin))) {
+    if (hasCredentials && isUnauthorized) {
       removeFromLocalstorage("token");
       removeFromLocalstorage("userId");
       dispatch(logout());
 
       const msg =
-        error?.data?.message ||
         "অ্যাডমিন অনুমতি নেই। অনুগ্রহ করে অ্যাডমিন একাউন্টে লগইন করুন।";
       toast.error(msg, { id: "admin-auth-denied", duration: 3000 });
     }
-  }, [hasCredentials, isError, data, error, dispatch]);
+  }, [hasCredentials, isUnauthorized, dispatch]);
 
   if (!hasCredentials) {
     return <Navigate to="/admin-login" replace state={{ from: location }} />;
@@ -70,6 +72,26 @@ const AdminRoute = ({ children }) => {
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>Verifying admin credentials...</span>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
+        <div role="alert" className="bg-gray-800 border border-gray-700 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl space-y-4">
+          <h3 className="text-white font-bold text-base">সার্ভারের সাথে সংযোগ করা যাচ্ছে না</h3>
+          <p className="text-gray-400 text-xs">
+            {error?.data?.message || "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন। আপনি লগইন অবস্থায় আছেন।"}
+          </p>
+          <button
+            type="button"
+            onClick={refetch}
+            className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+          >
+            <RefreshCw className="w-4 h-4" /> আবার চেষ্টা করুন
+          </button>
         </div>
       </div>
     );

@@ -46,57 +46,61 @@ const baseQueryWithAuth = async (args, api, extraOptions) => {
     errorData?.message === "Token user not found" ||
     errorData?.message === "Unauthenticated";
 
-  const isForbiddenAdmin =
-    result?.error?.status === 403 &&
-    (errorData?.message === "Unauthorized: Admin access required" ||
-     errorData?.message === "Your account is deactivated or banned");
+  // The token works, but this account may not use the panel. Only these two mean "sign out":
+  // an "Admin access required" from any other endpoint is a missing permission for one page.
+  const isBanned = result?.error?.status === 403 && errorData?.message === BANNED_MESSAGE;
+  const isNotAdmin = result?.error?.status === 403 && api.endpoint === "checkAdmin";
 
-  if (isUnauthorized || isForbiddenAdmin) {
-    if (window.location.pathname.startsWith("/admin-panel")) {
-      ["token", "userId", "user", PERSISTED_AUTH_KEY].forEach(removeFromLocalstorage);
-      window.location.href = "/admin-login";
-      return result;
-    }
-
-    // Dropshipper / vendor / marketer panels: a token that the API rejects (expired after
-    // 30 days, revoked by a password reset or by an admin, account banned) used to leave
-    // pages stuck on "Error loading ...". Sign out and send them to login with a message.
-    // Also when no token was sent at all while inside a panel (token removed in another tab).
+  if (isUnauthorized || isBanned || isNotAdmin) {
+    // A token that the API rejects (expired after 30 days, revoked by a password reset or by an
+    // admin, account banned): sign out and send them to login with a message. Also when no token
+    // was sent at all while inside a panel (token removed in another tab).
     // Public pages that call the API without a login are left alone.
     const path = window.location.pathname;
-    const inPanel = ["/app", "/vendor-panel", "/marketer-panel"].some((p) => path === p || path.startsWith(`${p}/`));
+    const inPanel = PANELS.some((p) => path === p || path.startsWith(`${p}/`));
     const authEndpoint = !noAuthEndpoints.includes(api.endpoint);
     if (authEndpoint && (getFromLocalstorage("token") || inPanel)) {
-      signOutToLogin(errorData?.message);
+      signOutToLogin({ banned: isBanned, notAdmin: isNotAdmin && !isBanned });
+      // The login page is loading. Never answer, so the page being left does not flash
+      // "Error loading ..." or start its own redirect (which would use up the login message).
+      return new Promise(() => {});
     }
-    return result;
   }
 
   return result;
 };
 
+const BANNED_MESSAGE = "Your account is deactivated or banned";
+const PANELS = ["/app", "/vendor-panel", "/marketer-panel", "/admin-panel"];
+
+const loginPathFor = (path) => {
+  if (path.startsWith("/admin-panel")) return "/admin-login";
+  if (path.startsWith("/vendor-panel") || path.startsWith("/vendor/")) return "/vendor-login";
+  return "/login";
+};
+
 let signingOut = false;
 
 /** Clear the stored login and go to the right login page (once, even if many requests fail). */
-const signOutToLogin = (serverMessage) => {
+const signOutToLogin = ({ banned, notAdmin }) => {
   if (signingOut) return;
   signingOut = true;
 
   const path = window.location.pathname;
-  const isVendor = path.startsWith("/vendor-panel") || path.startsWith("/vendor/");
-  const loginPath = isVendor ? "/vendor-login" : "/login";
-  const banned = serverMessage === "Your account is deactivated or banned";
+  const loginPath = loginPathFor(path);
+
+  let message = "আপনার লগইনের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে আবার লগইন করুন।";
+  if (banned) message = "আপনার অ্যাকাউন্ট নিষ্ক্রিয় বা ব্লক করা হয়েছে। সাহায্যের জন্য সাপোর্টে যোগাযোগ করুন।";
+  else if (notAdmin) message = "অ্যাডমিন অনুমতি নেই। অনুগ্রহ করে অ্যাডমিন একাউন্টে লগইন করুন।";
 
   setAuthNotice({
-    message: banned
-      ? "আপনার অ্যাকাউন্ট নিষ্ক্রিয় বা ব্লক করা হয়েছে। সাহায্যের জন্য সাপোর্টে যোগাযোগ করুন।"
-      : "আপনার লগইনের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে আবার লগইন করুন।",
+    message,
     // After logging in again, come back to the same page (with its filters).
     from: banned || path === loginPath ? null : path + window.location.search,
   });
 
   // persist:auth too, or the saved Redux state brings the old token back after the reload.
-  ["token", "userId", "user", PERSISTED_AUTH_KEY].forEach(removeFromLocalstorage);
+  ["token", "userId", "user", "vendorUser", PERSISTED_AUTH_KEY].forEach(removeFromLocalstorage);
   // Full page load: also clears every cached API response of the old login.
   window.location.replace(loginPath);
 };

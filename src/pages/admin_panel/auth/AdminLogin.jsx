@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { LogIn, Eye, EyeOff, ArrowRight, ShieldCheck } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useLoginMutation } from "../../../redux/features/auth";
@@ -7,6 +7,7 @@ import { useDispatch } from "react-redux";
 import { setToken } from "../../../redux/slices/authSlice";
 import { toast } from "sonner";
 import AccountActivationModal from "../../../components/shared/AccountActivationModal";
+import { clearAuthNotice, readAuthNotice } from "../../../utils/authNotice";
 
 const isActivationRequired = (dataOrMsg) => {
   if (!dataOrMsg) return false;
@@ -34,6 +35,9 @@ const AdminLogin = () => {
   const [loginFunc, { isLoading }] = useLoginMutation();
   const [activationModalOpen, setActivationModalOpen] = useState(false);
   const [activationMessage, setActivationMessage] = useState("");
+  // Set when the API signed this admin out (expired / revoked login).
+  const [authNotice] = useState(() => readAuthNotice());
+  useEffect(() => { clearAuthNotice(); }, []);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -72,7 +76,9 @@ const AdminLogin = () => {
       saveToLocalstorage("userId", res.data.user.id);
       toast.success(res?.message || "Admin login successful!");
 
-      const target = location.state?.from?.pathname || "/admin-panel";
+      const from = location.state?.from;
+      const backTo = from ? from.pathname + (from.search || "") : authNotice?.from;
+      const target = backTo?.startsWith("/admin-panel") ? backTo : "/admin-panel";
       navigate(target, { replace: true });
     } catch (err) {
       const errorData = err?.data || err;
@@ -115,6 +121,11 @@ const AdminLogin = () => {
           </div>
 
           {/* Form */}
+          {authNotice?.message && (
+            <p role="alert" lang="bn" className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+              {authNotice.message}
+            </p>
+          )}
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Email */}
             <div>

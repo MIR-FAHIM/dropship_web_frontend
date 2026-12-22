@@ -37,6 +37,7 @@ import VendorOrders from "../pages/vendor/vendor_panel/VendorOrders";
 import VendorProductOrderHistory from "../pages/vendor/vendor_panel/VendorProductOrderHistory";
 import OrderTracking from "../pages/reseller_panel/orders/OrderTracking";
 import VendorHistoryRoute from "./VendorHistoryRoute";
+import VendorRoute from "./VendorRoute";
 import AdminRoute from "./AdminRoute";
 import VendorOrderDetails from "../pages/vendor/vendor_panel/VendorOrderDetails";
 import VendorAccounting from "../pages/vendor/vendor_panel/VendorAccounting";
@@ -221,7 +222,11 @@ export const router = createBrowserRouter([
   },
   {
     path: "/vendor-panel",
-    element: <VendorPanelLayout />,
+    element: (
+      <VendorRoute>
+        <VendorPanelLayout />
+      </VendorRoute>
+    ),
     errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <VendorDashboard /> },

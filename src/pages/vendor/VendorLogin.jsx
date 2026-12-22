@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ShieldCheck, Eye, EyeOff, ArrowRight } from "lucide-react";
-import { useNavigate, Link } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { useVendorLoginMutation } from "../../redux/features/vendor_api";
 import { saveToLocalstorage } from "../../utils/localstorage.utils";
 import { useDispatch } from "react-redux";
@@ -10,6 +10,7 @@ import { clearAuthNotice, readAuthNotice } from "../../utils/authNotice";
 
 const VendorLogin = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const dispatch = useDispatch();
   const [showPassword, setShowPassword] = useState(false);
   const [agreedToPolicy, setAgreedToPolicy] = useState(false);
@@ -33,7 +34,8 @@ const VendorLogin = () => {
       saveToLocalstorage("vendorUser", JSON.stringify(res.data.user));
       toast.success(res?.message || "লগইন সফল হয়েছে!");
             if (res.data.user.user_type === "vendor") {
-         navigate(authNotice?.from?.startsWith("/vendor-panel") ? authNotice.from : "/vendor-panel");
+         const backTo = state?.from ? state.from.pathname + (state.from.search || "") : authNotice?.from;
+         navigate(backTo?.startsWith("/vendor-panel") ? backTo : "/vendor-panel");
       } else {
         navigate("/");
       }

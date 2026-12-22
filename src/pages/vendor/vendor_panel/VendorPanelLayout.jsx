@@ -1,9 +1,12 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
+import { useDispatch } from "react-redux";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { getOrdersSection, HISTORY_PATH } from "../../../utils/vendorOrderHistory.utils";
 import VendorInvoiceSearch from "./VendorInvoiceSearch";
 import NotificationBell from "../../../components/shared/NotificationBell";
+import { logout } from "../../../redux/slices/authSlice";
+import { removeFromLocalstorage } from "../../../utils/localstorage.utils";
 import {
   LayoutDashboard,
   Package,
@@ -78,10 +81,17 @@ const VendorPanelLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { pathname } = useLocation();
   const ordersSection = getOrdersSection(pathname);
   const [ordersMenu, setOrdersMenu] = useState({ path: pathname, open: Boolean(ordersSection) });
   const ordersExpanded = ordersMenu.path === pathname ? ordersMenu.open : Boolean(ordersSection);
+
+  const handleLogout = () => {
+    dispatch(logout());
+    removeFromLocalstorage("vendorUser");
+    navigate("/vendor-login", { replace: true });
+  };
 
   const SidebarContent = ({ isMobile = false }) => (
     <div className="flex flex-col h-full">
@@ -162,7 +172,7 @@ const VendorPanelLayout = () => {
       {/* Logout */}
       <div className="p-3 border-t border-gray-700">
         <button
-          onClick={() => navigate("/vendor-login")}
+          onClick={handleLogout}
           className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-red-600/20 hover:text-red-400 transition-colors ${
             !sidebarOpen && !isMobile ? "justify-center" : ""
           }`}

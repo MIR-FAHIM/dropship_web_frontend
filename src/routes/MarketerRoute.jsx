@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { logout, setToken, useCurrentToken } from "../redux/slices/authSlice";
 import { getFromLocalstorage } from "../utils/localstorage.utils";
 import { toast } from "sonner";
+import { useSessionGuard } from "./useSessionGuard";
 
 const MarketerRoute = ({ children }) => {
   const dispatch = useDispatch();
@@ -11,17 +12,20 @@ const MarketerRoute = ({ children }) => {
   const reduxToken = useSelector(useCurrentToken);
   const localToken = getFromLocalstorage("token");
   const localUser = getFromLocalstorage("user");
+  const localUserId = getFromLocalstorage("userId");
+  useSessionGuard("marketer");
 
   // Rehydrate Redux from localStorage if needed
   if (!reduxToken && localToken) {
     dispatch(setToken({
       token: localToken,
-      userId: getFromLocalstorage("userId"),
+      userId: localUserId,
       user: localUser,
     }));
   }
 
-  if (!reduxToken && !localToken) {
+  // Only the localStorage token is sent to the API; one left in the saved Redux state is no login.
+  if (!localToken || !localUserId) {
     toast.error("অনুগ্রহ করে লগইন করুন", { id: "auth-login-required", duration: 2000 });
     dispatch(logout());
     return <Navigate to="/login" state={{ from: location }} replace />;

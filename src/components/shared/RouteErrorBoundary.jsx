@@ -1,10 +1,13 @@
 import React from "react";
 import { useRouteError, useNavigate } from "react-router-dom";
 import { AlertTriangle, RotateCcw, Home } from "lucide-react";
+import { useSessionGuard } from "../../routes/useSessionGuard";
 
 const RouteErrorBoundary = () => {
   const error = useRouteError();
   const navigate = useNavigate();
+  // This screen replaces the whole panel, its login check included.
+  useSessionGuard(window.location.pathname.startsWith("/marketer-panel") ? "marketer" : "user");
 
   console.error("Route error caught by RouteErrorBoundary:", error);
 
