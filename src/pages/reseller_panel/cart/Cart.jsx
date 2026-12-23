@@ -11,7 +11,8 @@ const money = (n) => `৳${Number(n || 0).toLocaleString()}`;
 
 const CartPage = () => {
   const navigate = useNavigate();
-  const { data: cartList, error, isLoading, refetch } = useGetCartQuery(getFromLocalstorage("userId") || 1);
+  const userId = getFromLocalstorage("userId");
+  const { data: cartList, error, isLoading, refetch } = useGetCartQuery(userId, { skip: !userId });
   const [deleteCart, { isLoading: isDeleting }] = useDeleteCartMutation();
   const [updateCart, { isLoading: isUpdating }] = useUpdateCartMutation();
   const [addNote] = useAddNoteMutation();

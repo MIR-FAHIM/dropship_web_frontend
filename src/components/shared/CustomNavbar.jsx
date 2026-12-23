@@ -26,8 +26,8 @@ import NotificationBell from "./NotificationBell";
 import { flushActivity, track } from "../../utils/activityTracker";
 
 const CustomNavbar = ({ onMenuToggle }) => {
-  const userId = localStorage.getItem("userId") || 1;
-  const { data: balance, error: errorBal, isLoading: isLoadingBal } = useGetUserBalanceQuery(userId); // Fetch balance for user with ID 1
+  const userId = localStorage.getItem("userId");
+  const { data: balance, error: errorBal, isLoading: isLoadingBal } = useGetUserBalanceQuery(userId, { skip: !userId });
   const [cartCount, setCartCounts] = useState(0); // Initialize the cart count
   const [showBalance, setShowBalance] = useState(false); // State to track visibility of balance
   const dispatch = useDispatch();
@@ -35,7 +35,7 @@ const CustomNavbar = ({ onMenuToggle }) => {
   const navigate = useNavigate();
 
 
-  const { data, refetch } = useGetCartQuery(userId);
+  const { data, refetch } = useGetCartQuery(userId, { skip: !userId });
   // UseEffect to handle setting the cart count when data changes
   useEffect(() => {
     if (data) {
@@ -45,7 +45,7 @@ const CustomNavbar = ({ onMenuToggle }) => {
 
   useEffect(() => {
     const handleCartUpdated = () => {
-      refetch();
+      if (userId) refetch();
     };
 
     window.addEventListener("cart-updated", handleCartUpdated);
@@ -53,7 +53,7 @@ const CustomNavbar = ({ onMenuToggle }) => {
     return () => {
       window.removeEventListener("cart-updated", handleCartUpdated);
     };
-  }, [refetch]);
+  }, [refetch, userId]);
 
   useEffect(() => {
   
@@ -72,7 +72,7 @@ const CustomNavbar = ({ onMenuToggle }) => {
   };
 
   const goToCart = async () => {
-    await refetch(); // Refetch cart data to ensure it's up-to-date
+    if (userId) await refetch(); // Refetch cart data to ensure it's up-to-date
     if ((data?.data?.total_items || 0) > 0) {
       navigate("/app/cart"); // Navigate to the cart page if cart has items
     } else {

@@ -171,7 +171,8 @@ GuestProductPreview.propTypes = {
 
 export default function ProductDetailsHomePage() {
   const { id } = useParams();
-  const { currentData, isFetching, isError, error, refetch } = useGetProductDetailsQuery(id);
+  // Own cache entry ({ id }, not id): visitors get no price, so it must not be reused after they log in.
+  const { currentData, isFetching, isError, error, refetch } = useGetProductDetailsQuery({ id });
   const product = currentData?.data;
 
   useEffect(() => {

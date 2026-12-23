@@ -1,21 +1,24 @@
 import React, {useEffect} from 'react';
 import { useNavigate, useLocation } from 'react-router-dom'; // If you're using react-router for navigation
-import { useGetCartQuery, useDeleteCartMutation, useUpdateCartMutation } from "../../../redux/features/cart";
+import { useGetCartQuery } from "../../../redux/features/cart";
+import { getFromLocalstorage } from "../../../utils/localstorage.utils";
 
 const SuccessPage = () => {
 const navigate = useNavigate();
 const location = useLocation();
 const order = location.state?.order;
-const { data: cartList, error, isLoading, refetch } = useGetCartQuery(1);
+// The signed-in user's own cart, so the cart count is right after the order.
+const userId = getFromLocalstorage("userId");
+const { refetch } = useGetCartQuery(userId, { skip: !userId });
   const handleGoHome = () => {
-    refetch();
+    if (userId) refetch();
     // Navigate back to the homepage or orders list page
     navigate('/');
   };
   useEffect(() => {
     // Refetch cart data whenever the page is loaded
-    refetch();
-  }, [refetch]); 
+    if (userId) refetch();
+  }, [refetch, userId]); 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-6xl mx-auto bg-white shadow-lg rounded-lg p-6">

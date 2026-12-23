@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { useGetFavProductsQuery } from "../../../redux/features/product"; // Assuming this query is defined in your redux slice
+import { useGetFavProductsQuery } from "../../../redux/features/product";
+import { getFromLocalstorage } from "../../../utils/localstorage.utils";
+import ProductCard from "../../product/product_card_component";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { track } from "../../../utils/activityTracker";
@@ -16,8 +18,10 @@ const ProductAssistantPage = ({ questionId }) => {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activeQuery, setActiveQuery] = useState(null);
   const navigate = useNavigate();
-  // Fetching assistant products based on questionId from the API
-  const { data: products, isLoading, isError, error } = useGetFavProductsQuery(1);
+  // The signed-in user's own favourites; visitors without a login see the questions only.
+  const userId = getFromLocalstorage("userId");
+  const { data: products, isLoading, isError, error } = useGetFavProductsQuery(userId, { skip: !userId });
+  const items = products?.items ?? [];
 
   // Handle the loading state
   if (isLoading) {
@@ -78,48 +82,11 @@ const goToProductDetail = (id)=>{
 
         {/* Grid Layout for Products */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {products?.data.map((product) => (
-            <div
-              key={product.product_id}
-              onClick={() => goToProductDetail(product.product_id)}
-
-              className="group relative cursor-pointer rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-all"
-            >
-              {/* Product Image */}
-              <div className="h-60 bg-gray-200">
-                <img
-                  src={product.product.main_image_url}
-                  alt={product.product.product_name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-
-              {/* Product Info Section */}
-              <div className="p-3 bg-white">
-                <h3 className="text-sm font-semibold text-gray-800">{product.product.product_name}</h3>
-                <div className="text-xs text-gray-500">{product.product.price}</div>
-
-                {/* Divider */}
-                <div className="border-t border-gray-200 my-2"></div>
-
-                {/* Stock, Winning Rate, and Verified Info */}
-                <div className="flex justify-between items-center text-xs text-gray-600">
-                  <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full">
-                    {product.product.stock} in stock
-                  </span>
-                  <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full">
-                    {product.product.winning_rate} Winning Rate
-                  </span>
-                </div>
-
-               
-              
-
-               
-               
-              </div>
-            </div>
-          ))}
+          {items.map((item) => {
+            const product = item?.product;
+            if (!product?.id) return null;
+            return <ProductCard key={item.id} product={product} onClick={() => goToProductDetail(product.id)} />;
+          })}
         </div>
 
         {/* Selected Product Panel */}

@@ -76,6 +76,7 @@ const TakeCareForm = ({ initial, onSubmit, submitting, submitLabel = "জমা 
   const [touched, setTouched] = useState(false);
   const formRef = useRef(null);
   const shownStep = useRef(step);
+  const stepChangedAt = useRef(0);
 
   const set = (key, value) => {
     if (!touched) {
@@ -93,6 +94,7 @@ const TakeCareForm = ({ initial, onSubmit, submitting, submitLabel = "জমা 
   useEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
+    stepChangedAt.current = Date.now();
     formRef.current?.scrollIntoView({ block: "start" });
   }, [step]);
 
@@ -131,8 +133,10 @@ const TakeCareForm = ({ initial, onSubmit, submitting, submitLabel = "জমা 
     if (!err) setStep((s) => s + 1);
   };
 
-  const submit = async (e) => {
-    e.preventDefault();
+  // Only the "submit" button on the last step sends the form.
+  const submit = async () => {
+    // The second tap of a double tap on "next" lands on this button: not a decision to send.
+    if (submitting || Date.now() - stepChangedAt.current < 600) return;
     for (let s = 0; s < 3; s++) {
       const err = stepErrors(s);
       if (err) {
@@ -158,7 +162,7 @@ const TakeCareForm = ({ initial, onSubmit, submitting, submitLabel = "জমা 
   };
 
   return (
-    <form ref={formRef} onSubmit={submit} className="scroll-mt-20 space-y-4">
+    <form ref={formRef} onSubmit={(e) => e.preventDefault()} className="scroll-mt-20 space-y-4">
       {showRestored && (
         <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
           আপনার আগের উত্তরগুলো সেভ করা আছে। যেখানে থেমেছিলেন, সেখান থেকে শুরু করুন।
@@ -286,11 +290,12 @@ const TakeCareForm = ({ initial, onSubmit, submitting, submitLabel = "জমা 
           ← আগের ধাপ
         </button>
         {step < 2 ? (
-          <button type="button" onClick={next} className="rounded-lg bg-[#158E72] px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700">
+          <button key="next" type="button" onClick={next} className="rounded-lg bg-[#158E72] px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700">
             পরের ধাপ →
           </button>
         ) : (
-          <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 rounded-lg bg-[#158E72] px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
+          // type="button" on purpose: as a submit button it took over the click on "next" and sent the form.
+          <button key="send" type="button" onClick={submit} disabled={submitting} className="inline-flex items-center gap-2 rounded-lg bg-[#158E72] px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />} {submitLabel}
           </button>
         )}
