@@ -9,7 +9,7 @@ import { HiOutlineClipboardDocumentCheck } from "react-icons/hi2";
 import { IoCalendarOutline, IoCloseOutline } from "react-icons/io5";
 import { LuArchive } from "react-icons/lu";
 import { MdOutlineWarehouse } from "react-icons/md";
-import { Bell, BriefcaseBusiness, ChevronDown, ChevronRight, Facebook, Globe, Handshake, Heart, HeartHandshake, HomeIcon, KeyRound, Megaphone, PackageSearch, PanelLeftClose, PanelLeftOpen, Phone, ShoppingBag, Store, TrendingUp, Trophy, Truck, Users } from "lucide-react";
+import { Bell, Bot, BriefcaseBusiness, ChevronDown, ChevronRight, Facebook, Globe, Handshake, Heart, HeartHandshake, HomeIcon, KeyRound, Megaphone, PackageSearch, PanelLeftClose, PanelLeftOpen, Phone, ShoppingBag, Store, TrendingUp, Trophy, Truck, Users } from "lucide-react";
 import { useGetUserDetailsQuery } from "./redux/features/user";
 import { getImpersonation } from "./utils/impersonation";
 import logo from "../src/assets/jayga-logo.png";
@@ -156,6 +156,11 @@ const menuSections = [
         path: "/app/facebook-pages",
         label: "Facebook Page",
         icon: <Facebook />,
+      },
+      {
+        path: "/app/claude-ai",
+        label: "Claude AI",
+        icon: <Bot />,
       },
       {
         path: "/app/my-website",

@@ -9,6 +9,7 @@ import PrivateRoute from "./PrivateRoute";
 import MarketerRoute from "./MarketerRoute";
 import { pagePaths } from "./pages.routes";
 import FacebookPages from "../pages/reseller_panel/facebook_pages/FacebookPages";
+import ClaudeAi from "../pages/reseller_panel/claude_ai/ClaudeAi";
 import MyTeam from "../pages/reseller_panel/my_team/MyTeam";
 import HomePage from "../pages/home_page/home_page";
 import PrivacyPolicyPage from "../pages/privacy_policy/privacy_policy";
@@ -377,6 +378,8 @@ export const router = createBrowserRouter([
       ...pagePaths,
       // One-click Facebook page connect (Facebook sends dropshippers back here after login).
       { path: "facebook-pages", element: <FacebookPages /> },
+      // Connect their own Claude account and start questions
+      { path: "claude-ai", element: <ClaudeAi /> },
       { path: "my-team", element: <MyTeam /> },
       // Nursing funnel: the dropshipper's Take Care form and progress
       { path: "take-care", element: <TakeCarePage /> },

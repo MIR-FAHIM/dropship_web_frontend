@@ -46,6 +46,7 @@ const PAGE_LABELS = {
   "/app/withdraw": "Withdraw",
   "/app/store-profile": "My Store",
   "/app/facebook-pages": "Facebook Page",
+  "/app/claude-ai": "Claude AI",
   "/app/my-website": "My Website (API)",
   "/app/ecommerce-website": "Get Ecommerce Website",
   "/app/notifications": "Notifications",
