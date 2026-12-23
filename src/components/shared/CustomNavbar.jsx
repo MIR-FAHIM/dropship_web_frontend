@@ -2,12 +2,13 @@
 import { useState, useEffect } from "react";
 import { Navbar, IconButton, Button } from "@material-tailwind/react";
 import { Bars3Icon } from "@heroicons/react/24/outline";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { setToken } from "../../redux/slices/authSlice";
 import { useTranslation } from "react-i18next";
 import { FaWallet } from "react-icons/fa";
 import { FaShoppingCart, FaWhatsapp, FaFacebookF, FaYoutube } from "react-icons/fa";
+import { SiClaude } from "react-icons/si";
 
 // ResellerBrain's own channels, shown as icons in the top bar.
 const SOCIAL_LINKS = [
@@ -142,9 +143,9 @@ const CustomNavbar = ({ onMenuToggle }) => {
         </div>
 
         {/* Right side items - always visible */}
-        <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-          {/* WhatsApp / Facebook / YouTube */}
-          <div className="flex items-center gap-1 sm:gap-1.5">
+        <div className="flex items-center gap-1 min-[360px]:gap-2 sm:gap-3 ml-auto">
+          {/* WhatsApp / Facebook / YouTube, then our own Claude AI page */}
+          <div className="flex items-center gap-0.5 min-[360px]:gap-1 sm:gap-1.5">
             {SOCIAL_LINKS.map(({ label, href, Icon, className }) => (
               <a
                 key={label}
@@ -158,6 +159,14 @@ const CustomNavbar = ({ onMenuToggle }) => {
                 <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </a>
             ))}
+            <Link
+              to="/app/claude-ai"
+              title="Claude AI"
+              aria-label="Claude AI"
+              className="flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#D97757] text-white shadow-sm transition hover:scale-105 hover:bg-[#c6613f]"
+            >
+              <SiClaude className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Link>
           </div>
 
           {/* Notification bell */}
