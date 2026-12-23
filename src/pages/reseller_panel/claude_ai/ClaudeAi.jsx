@@ -1,8 +1,10 @@
 /* eslint-disable react/prop-types */
+import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, BarChart3, Bot, CheckCircle2, Copy, ExternalLink, Loader2, Lock, Package, PenLine, Search, ShieldCheck, Truck, Unplug, Wallet } from "lucide-react";
+import { AlertTriangle, BarChart3, Bot, CheckCircle2, Copy, ExternalLink, Loader2, Lock, Monitor, Package, PenLine, Search, ShieldCheck, Smartphone, Truck, Unplug, Wallet } from "lucide-react";
 import { useDisconnectClaudeMutation, useGetClaudeConnectionQuery } from "../../../redux/features/claudeConnect";
 import { track } from "../../../utils/activityTracker";
+import PhoneSteps from "./PhoneSteps";
 
 /**
  * Dropshipper panel → Claude AI: connect their own Claude account to ResellerBrain and start questions.
@@ -41,8 +43,24 @@ const Step = ({ no, title, children }) => (
   </li>
 );
 
+const DEVICES = [
+  { key: "phone", label: "মোবাইল অ্যাপ", icon: Smartphone },
+  { key: "computer", label: "কম্পিউটার / ব্রাউজার", icon: Monitor },
+];
+
 function SetupSteps({ address }) {
+  const [device, setDevice] = useState(() => (window.matchMedia("(max-width: 767px)").matches ? "phone" : "computer"));
+
   return (
+    <>
+    <div className="mb-5 flex gap-1 rounded-xl bg-gray-100 p-1">
+      {DEVICES.map(({ key, label, icon: Icon }) => (
+        <button key={key} type="button" aria-pressed={device === key} onClick={() => setDevice(key)}
+          className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold ${device === key ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
+          <Icon className="h-4 w-4 shrink-0" /> {label}
+        </button>
+      ))}
+    </div>
     <ol className="space-y-5">
       <Step no="১" title="এই ঠিকানাটি কপি করুন">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -53,6 +71,8 @@ function SetupSteps({ address }) {
           </button>
         </div>
       </Step>
+      {device === "phone" ? <PhoneSteps Step={Step} /> : (
+      <>
       <Step no="২" title="Claude-এ ঠিকানাটি যোগ করুন">
         <p><b>Add</b> → <b>Add custom connector</b> চাপুন, ঠিকানাটি পেস্ট করে <b>Continue</b> দিন। নাম চাইলে <b>ResellerBrain</b> লিখুন। বাকি সব যেমন আছে রেখে <b>Add</b> চাপুন।</p>
         <a href={CONNECTORS_URL} target="_blank" rel="noopener noreferrer" onClick={() => track("claude.open", { value: "setup" })}
@@ -63,7 +83,10 @@ function SetupSteps({ address }) {
       <Step no="৩" title="লগইন করে অনুমতি দিন">
         <p><b>Connect</b> চাপলে ResellerBrain-এর লগইন পেজ আসবে। আপনার মোবাইল নম্বর ও পাসওয়ার্ড দিন। শেষ হলে এই পেজে ফিরে আসুন, এখানে &quot;যুক্ত আছে&quot; দেখাবে।</p>
       </Step>
+      </>
+      )}
     </ol>
+    </>
   );
 }
 
@@ -151,7 +174,7 @@ export default function ClaudeAi() {
             </section>
           ) : (
             <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <h2 className="mb-4 text-base font-bold text-gray-900">৩ ধাপে যুক্ত করুন</h2>
+              <h2 className="mb-4 text-base font-bold text-gray-900">যেভাবে যুক্ত করবেন</h2>
               <SetupSteps address={info.address} />
             </section>
           )}
@@ -169,7 +192,7 @@ export default function ClaudeAi() {
             <h2 className="flex items-center gap-2 font-bold text-gray-900"><ShieldCheck className="h-4 w-4" /> জেনে রাখুন</h2>
             <ul className="mt-2 list-disc space-y-1.5 pl-5">
               <li>আপনার নিজের Claude অ্যাকাউন্ট লাগবে। ফ্রি অ্যাকাউন্টেও চলে, তবে ব্যবহারের সীমা আছে এবং একটির বেশি custom connector যোগ করা যায় না।</li>
-              <li>প্রথমবার যুক্ত করতে ব্রাউজার ব্যবহার করুন।</li>
+              <li>ছবিগুলো Android অ্যাপের। আপনার ফোনে বা অ্যাপের নতুন ভার্সনে দেখতে একটু আলাদা হতে পারে।</li>
               <li>Claude শুধু দেখতে পারে। অর্ডার দিতে, টাকা তুলতে বা কিছু বদলাতে পারে না।</li>
               <li>আপনার অর্ডারের কাস্টমারের নাম ও জেলা Claude দেখতে পায়, ফোন নম্বর ও ঠিকানা নয়।</li>
               <li>পাসওয়ার্ড বদলালে সংযোগ বন্ধ হয়ে যাবে, আবার যুক্ত করতে হবে।</li>
