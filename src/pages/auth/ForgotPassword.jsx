@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import TakeCareWelcome from "../../components/takecare/TakeCareWelcome";
+import { pendingTakeCare } from "../../utils/takeCareLink";
 import { toast } from "sonner";
 import { useForgotPasswordMutation, useResetPasswordMutation } from "../../redux/features/auth";
 
@@ -30,6 +32,7 @@ const formatTime = (seconds) => {
 };
 
 const ForgotPassword = () => {
+  const [forTakeCare] = useState(() => Boolean(pendingTakeCare()));
   const navigate = useNavigate();
   const location = useLocation();
   const initialEmail = location.state?.email || "";
@@ -173,6 +176,8 @@ const ForgotPassword = () => {
           </h1>
           <p className="mt-2 text-sm text-gray-500">Reset your password with email OTP verification</p>
         </div>
+
+        {forTakeCare && <TakeCareWelcome variant="reset" className="mb-4" />}
 
         <div className="rounded-2xl border border-gray-100 bg-white p-8 shadow-lg">
           <div className="mb-6 flex items-center gap-3">

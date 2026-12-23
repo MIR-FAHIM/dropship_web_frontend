@@ -28,6 +28,8 @@ import {
   useGetUpazilasQuery,
 } from "../../redux/features/address";
 import { toast } from "sonner";
+import TakeCareWelcome from "../../components/takecare/TakeCareWelcome";
+import { pendingTakeCare } from "../../utils/takeCareLink";
 
 const DEFAULT_SUPPORT_NUMBER = "01941606310";
 const CLEAN_WHATSAPP_NUMBER = "8801941606310";
@@ -42,6 +44,7 @@ const getCollection = (response) => {
 const RegisterPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [forTakeCare] = useState(() => Boolean(pendingTakeCare()));
   // Form inputs
   const [formData, setFormData] = useState({
     // Passive Income: a seller's code (from a share link ?ref=RS-XXXXXX, or typed) puts you in their team.
@@ -376,6 +379,8 @@ const RegisterPage = () => {
             আমাদের প্ল্যাটফর্মে ড্রপশিপার হিসেবে যুক্ত হয়ে শূন্য ইনভেস্টমেন্টে আপনার অনলাইন ব্যবসা শুরু করুন
           </p>
         </div>
+
+        {forTakeCare && <TakeCareWelcome variant="register" className="mb-5" />}
 
         {/* Form Container Card */}
         <div className="bg-white rounded-3xl shadow-xl shadow-emerald-950/5 border border-emerald-100/80 p-6 sm:p-10">
@@ -947,6 +952,14 @@ const RegisterPage = () => {
                   </div>
                 </div>
               </div>
+              )}
+
+              {forTakeCare && (
+                <p lang="bn" className="mb-5 rounded-2xl border border-pink-200 bg-pink-50 px-4 py-3 text-xs font-semibold leading-relaxed text-pink-900">
+                  {autoApproved
+                    ? "এখন লগইন করলেই Take Care ফর্মটি খুলে যাবে।"
+                    : "অ্যাকাউন্ট সক্রিয় হওয়ার পর লগইন করলেই Take Care ফর্মটি খুলে যাবে।"}
+                </p>
               )}
 
               {/* User Summary Card */}

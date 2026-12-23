@@ -42,6 +42,38 @@ const CaseCard = ({ c, onOpen }) => (
   </button>
 );
 
+/** How far people who opened the Take Care link got (last 30 days, one browser counts once). */
+const TakeCareLinkFunnel = ({ link }) => {
+  const lostAtLogin = link.opened_logged_out - link.logged_in_after_login_page;
+  const steps = [
+    { label: "Opened the link", value: link.opened, sub: `${link.opened_logged_out} had to log in` },
+    { label: "Logged in", value: link.logged_in, sub: `${lostAtLogin} left at login` },
+    { label: "Started the form", value: link.form_started, sub: `${link.already_submitted} had sent it before` },
+    { label: "Sent the form", value: link.submitted },
+  ];
+
+  return (
+    <section className="rounded-xl border border-gray-200 bg-white p-3">
+      <h2 className="text-xs font-bold text-gray-700">Take Care link (30d)</h2>
+      <ol className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {steps.map((s) => (
+          <li key={s.label}>
+            <p className="text-xl font-black text-gray-900">
+              {s.value}
+              {link.opened > 0 && <span className="ml-1.5 text-xs font-semibold text-gray-500">{Math.round((s.value / link.opened) * 100)}%</span>}
+            </p>
+            <div className="my-1 h-1.5 overflow-hidden rounded-full bg-gray-100">
+              <div className="h-full rounded-full bg-pink-600" style={{ width: `${link.opened ? (s.value / link.opened) * 100 : 0}%` }} />
+            </div>
+            <p className="text-xs font-semibold text-gray-700">{s.label}</p>
+            {s.sub && <p className="text-[11px] text-gray-500">{s.sub}</p>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};
+
 /** Admin → Nursing: Take Care funnel board. */
 const AdminNursing = () => {
   const [filters, setFilters] = useState({ band: "", has_page: "", flag: "", assigned_to: "", stuck: false, search: "" });
@@ -90,6 +122,8 @@ const AdminNursing = () => {
           <Stat label="Avg days to first order" value={funnel.avg_days_to_first_order ?? "—"} />
         </div>
       )}
+
+      {funnel?.link && <TakeCareLinkFunnel link={funnel.link} />}
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white p-3">
         <form

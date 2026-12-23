@@ -9,6 +9,9 @@ import { setToken } from "../../redux/slices/authSlice";
 import { toast } from "sonner";
 import AccountActivationModal from "../../components/shared/AccountActivationModal";
 import { clearAuthNotice, readAuthNotice } from "../../utils/authNotice";
+import { parseLoginIdentifier } from "../../utils/loginIdentifier";
+import { clearPendingTakeCare, isTakeCarePath, pendingTakeCare } from "../../utils/takeCareLink";
+import TakeCareWelcome from "../../components/takecare/TakeCareWelcome";
 import {
   getRememberMe,
   getRememberedEmail,
@@ -69,6 +72,15 @@ const Login = () => {
   const [activationMessage, setActivationMessage] = useState("");
   // Set when the API signed this user out (expired / revoked login): show why, and go back after login.
   const [authNotice] = useState(() => readAuthNotice());
+  const [formError, setFormError] = useState("");
+
+  // Page to open after login: the one that asked for the login, or a Take Care link opened earlier
+  // on this browser (kept through registration and password reset).
+  const backTo =
+    (location.state?.from?.pathname ? location.state.from.pathname + (location.state.from.search || "") : null) ||
+    authNotice?.from ||
+    pendingTakeCare();
+  const forTakeCare = isTakeCarePath(backTo);
 
   useEffect(() => {
     if (authNotice?.message) {
@@ -89,14 +101,23 @@ const Login = () => {
   }, [location.state]);
 
   const handleChange = (e) => {
+    setFormError("");
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
+    const identifier = parseLoginIdentifier(formData.email);
+    if (!identifier) {
+      setFormError("সঠিক ইমেইল অথবা মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।");
+      return;
+    }
     try {
       const loginPayload = {
-        email: formData.email.trim(),
+        ...identifier,
+        // Only matters when several accounts share this phone number.
+        ...(identifier.phone ? { account_type: "dropshipper" } : {}),
         password: formData.password,
         remember: rememberMe,
       };
@@ -128,9 +149,7 @@ const Login = () => {
       toast.success(res?.message || "লগইন সফল হয়েছে!");
 
       const isMarketer = user?.user_type === "marketer" || user?.role === "marketer";
-      const backTo = location.state?.from?.pathname
-        ? location.state.from.pathname + (location.state.from.search || "")
-        : authNotice?.from;
+      clearPendingTakeCare();
       const destination =
         (!isMarketer && backTo) ||
         (isMarketer
@@ -147,6 +166,10 @@ const Login = () => {
         setActivationModalOpen(true);
         return;
       }
+      if (err?.status === 401) {
+        setFormError("ইমেইল/মোবাইল নম্বর অথবা পাসওয়ার্ড ভুল হয়েছে। আবার চেষ্টা করুন।");
+        return;
+      }
       toast.error(errorData?.message || "লগইন ব্যর্থ হয়েছে!");
     }
   };
@@ -156,7 +179,7 @@ const Login = () => {
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="text-center mb-8">
+        <div className={`text-center ${forTakeCare ? "mb-4" : "mb-8"}`}>
           <h1
             className="text-3xl font-bold text-[#158E72] cursor-pointer"
             onClick={() => navigate("/")}
@@ -165,6 +188,8 @@ const Login = () => {
           </h1>
           <p className="mt-2 text-gray-500 text-sm">আপনার অ্যাকাউন্টে লগইন করুন</p>
         </div>
+
+        {forTakeCare && <TakeCareWelcome className="mb-4" />}
 
         {/* Card */}
         <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-8">
@@ -189,17 +214,19 @@ const Login = () => {
             {/* Email */}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1.5">
-                ইমেইল
+                ইমেইল অথবা মোবাইল নম্বর
               </label>
               <input
                 id="email"
-                type="email"
+                type="text"
                 name="email"
                 autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={formData.email}
                 onChange={handleChange}
                 required
-                placeholder="example@email.com"
+                placeholder="ইমেইল বা 017XXXXXXXX"
                 className="w-full px-4 py-3 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#158E72] focus:border-transparent transition"
               />
             </div>
@@ -250,7 +277,7 @@ const Login = () => {
               </label>
               <button
                 type="button"
-                onClick={() => navigate("/forgot-password", { state: { email: formData.email } })}
+                onClick={() => navigate("/forgot-password", { state: { email: formData.email.includes("@") ? formData.email.trim() : "" } })}
                 className="text-[#158E72] hover:text-emerald-800 font-medium"
               >
                 পাসওয়ার্ড ভুলে গেছেন?
@@ -288,6 +315,12 @@ const Login = () => {
                 {" "}পড়েছি এবং সম্মত আছি।
               </label>
             </div>
+
+            {formError && (
+              <p role="alert" lang="bn" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700">
+                {formError}
+              </p>
+            )}
 
             {/* Submit */}
             <button
@@ -356,6 +389,7 @@ const Login = () => {
         onClose={() => setActivationModalOpen(false)}
         message={activationMessage || "You need to activate your account"}
         userEmail={formData.email}
+        note={forTakeCare ? "অ্যাকাউন্ট সক্রিয় হওয়ার পর এখানে লগইন করলেই Take Care ফর্মটি খুলে যাবে।" : ""}
         supportNumber={SUPPORT_NUMBER}
       />
     </>

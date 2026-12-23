@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { getFromLocalstorage, removeFromLocalstorage } from "../../utils/localstorage.utils";
 import { setAuthNotice } from "../../utils/authNotice";
+import { rememberTakeCare } from "../../utils/takeCareLink";
 import { baseUrl } from '../../../config';
 
 const noAuthEndpoints = [
@@ -93,6 +94,7 @@ const signOutToLogin = ({ banned, notAdmin }) => {
   if (banned) message = "আপনার অ্যাকাউন্ট নিষ্ক্রিয় বা ব্লক করা হয়েছে। সাহায্যের জন্য সাপোর্টে যোগাযোগ করুন।";
   else if (notAdmin) message = "অ্যাডমিন অনুমতি নেই। অনুগ্রহ করে অ্যাডমিন একাউন্টে লগইন করুন।";
 
+  rememberTakeCare(path + window.location.search); // only if this is the Take Care page
   setAuthNotice({
     message,
     // After logging in again, come back to the same page (with its filters).

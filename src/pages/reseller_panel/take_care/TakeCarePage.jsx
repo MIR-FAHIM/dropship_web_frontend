@@ -5,7 +5,10 @@ import { CheckCircle2, Circle, HeartHandshake, Loader2, Plus, X } from "lucide-r
 import { useGetMyTakeCareQuery, useSubmitTakeCareFormMutation, useUpdateTakeCareTasksMutation } from "../../../redux/features/nursing";
 import TakeCareForm from "../../../components/takecare/TakeCareForm";
 import TakeCareMessageTemplates from "./TakeCareMessageTemplates";
+import TakeCareWrongAccount from "./TakeCareWrongAccount";
 import { track } from "../../../utils/activityTracker";
+import { getFromLocalstorage } from "../../../utils/localstorage.utils";
+import { clearPendingTakeCare, trackTakeCareStep } from "../../../utils/takeCareLink";
 
 const field = "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#158E72] focus:border-transparent";
 
@@ -126,11 +129,23 @@ const Tasks = ({ c }) => {
 
 /** Reseller panel → Take Care: the nursing form, then the dropshipper's setup tasks and progress. */
 const TakeCarePage = () => {
-  const { data, isLoading, isError } = useGetMyTakeCareQuery();
+  const { data, isLoading, isError, error, refetch, isFetching } = useGetMyTakeCareQuery();
   const [submitForm, { isLoading: submitting }] = useSubmitTakeCareFormMutation();
   const [editing, setEditing] = useState(false);
   const c = data?.data?.case;
   const needsForm = !c || !c.form_submitted || c.stage === "dropped" || editing;
+  const userId = getFromLocalstorage("userId");
+  const loaded = Boolean(data) && !isError;
+  // The form was sent on an earlier visit (admins see this apart from people who left the form).
+  const sentBefore = loaded && !needsForm;
+
+  useEffect(() => {
+    if (!loaded) return;
+    clearPendingTakeCare(); // arrived
+    trackTakeCareStep("logged_in");
+    if (sentBefore) trackTakeCareStep("already_submitted");
+  }, [loaded, sentBefore]);
+
   const stageIndex = JOURNEY.findIndex((j) => j.value === c?.stage);
 
   return (
@@ -146,8 +161,15 @@ const TakeCarePage = () => {
 
       {isLoading ? (
         <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-pink-500" /></div>
+      ) : isError && error?.status === 403 ? (
+        <TakeCareWrongAccount />
       ) : isError ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">লোড করা যায়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।</p>
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>
+          <button type="button" onClick={() => refetch()} disabled={isFetching} className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+            {isFetching ? "লোড হচ্ছে..." : "আবার চেষ্টা করুন"}
+          </button>
+        </div>
       ) : needsForm ? (
         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
           <p className="mb-1 text-base font-bold text-gray-900">Take Care Me ফর্ম</p>
@@ -155,9 +177,13 @@ const TakeCarePage = () => {
           <TakeCareForm
             initial={c?.answers ? { ...c.answers, facebook_page_links: c.facebook_page_links, ecommerce_link: c.ecommerce_link || "" } : null}
             submitting={submitting}
+            // Answers already sent are on the server; only an unfinished form is kept on the device.
+            draftKey={editing || !userId ? null : String(userId)}
+            onStart={() => !editing && trackTakeCareStep("form_started")}
             onSubmit={async (answers) => {
               const res = await submitForm(answers).unwrap();
               track("takecare.submit");
+              if (!editing) trackTakeCareStep("submitted");
               toast.success(res?.message || "ধন্যবাদ!");
               setEditing(false);
             }}

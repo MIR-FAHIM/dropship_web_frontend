@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus, Star, X } from "lucide-react";
 import { AGE_RANGES, EMPTY_ANSWERS, GENDERS, TIME_OPTIONS, YES_NO_QUESTIONS } from "./takeCare.constants";
+import { clearTakeCareDraft, readTakeCareDraft, saveTakeCareDraft } from "./takeCareDraft";
 
 const field = "w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#158E72] focus:border-transparent";
 const q = (key) => YES_NO_QUESTIONS.find((x) => x.key === key);
@@ -56,19 +57,53 @@ const Choice = ({ options, value, onChange }) => (
 const STEP_TITLES = ["আপনার সম্পর্কে", "আপনার চ্যানেল", "আপনার দক্ষতা"];
 
 /**
+ * draftKey: keep unfinished answers on this device under that key, so the form continues where it stopped.
+ * onStart: called once, at the first answer.
  * The 3-step "Take Care Me" form. onSubmit(answers) must return a promise; its error message is
  * shown under the form. Used by the dropshipper (/app/take-care) and by admins on their behalf.
  */
-const TakeCareForm = ({ initial, onSubmit, submitting, submitLabel = "জমা দিন" }) => {
-  const [a, setA] = useState(() => ({
+const TakeCareForm = ({ initial, onSubmit, submitting, submitLabel = "জমা দিন", draftKey = null, onStart }) => {
+  const fresh = () => ({
     ...EMPTY_ANSWERS,
     ...(initial || {}),
     facebook_page_links: initial?.facebook_page_links?.length ? initial.facebook_page_links : [""],
-  }));
-  const [step, setStep] = useState(0);
+  });
+  const [draft] = useState(() => readTakeCareDraft(draftKey));
+  const [a, setA] = useState(() => ({ ...fresh(), ...(draft?.answers || {}) }));
+  const [step, setStep] = useState(draft?.step || 0);
   const [error, setError] = useState("");
+  const [showRestored, setShowRestored] = useState(Boolean(draft));
+  const [touched, setTouched] = useState(false);
+  const formRef = useRef(null);
+  const shownStep = useRef(step);
 
-  const set = (key, value) => setA((prev) => ({ ...prev, [key]: value }));
+  const set = (key, value) => {
+    if (!touched) {
+      setTouched(true);
+      onStart?.();
+    }
+    setA((prev) => ({ ...prev, [key]: value }));
+  };
+
+  useEffect(() => {
+    if (touched) saveTakeCareDraft(draftKey, a, step);
+  }, [draftKey, touched, a, step]);
+
+  // A new step starts at its first question, not where the "next" button was.
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    formRef.current?.scrollIntoView({ block: "start" });
+  }, [step]);
+
+  const startOver = () => {
+    clearTakeCareDraft(draftKey);
+    setA(fresh());
+    setStep(0);
+    setError("");
+    setTouched(false);
+    setShowRestored(false);
+  };
 
   const stepErrors = (s) => {
     if (s === 0) {
@@ -116,13 +151,23 @@ const TakeCareForm = ({ initial, onSubmit, submitting, submitLabel = "জমা 
     };
     try {
       await onSubmit(payload);
+      clearTakeCareDraft(draftKey);
     } catch (err) {
       setError(err?.data?.message || err?.message || "জমা দেওয়া যায়নি, আবার চেষ্টা করুন।");
     }
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form ref={formRef} onSubmit={submit} className="scroll-mt-20 space-y-4">
+      {showRestored && (
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+          আপনার আগের উত্তরগুলো সেভ করা আছে। যেখানে থেমেছিলেন, সেখান থেকে শুরু করুন।
+          <button type="button" onClick={startOver} className="underline underline-offset-2">
+            নতুন করে শুরু
+          </button>
+        </p>
+      )}
+
       {/* Steps */}
       <ol className="flex items-center gap-2 text-xs font-semibold">
         {STEP_TITLES.map((t, i) => (

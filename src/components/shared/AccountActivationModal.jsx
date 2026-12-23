@@ -15,11 +15,14 @@ const AccountActivationModal = ({
   message = "You need to activate your account",
   userEmail = "",
   supportNumber = DEFAULT_SUPPORT_NUMBER,
+  note = "",
 }) => {
+  // The login form also takes a mobile number.
+  const isEmail = String(userEmail).includes("@");
   // Format WhatsApp Link
   const buildWhatsAppUrl = () => {
     const greeting = "Hello ResellerBrain Support Team,";
-    const emailText = userEmail ? `\nEmail: ${userEmail}` : "";
+    const emailText = userEmail ? `\n${isEmail ? "Email" : "Phone"}: ${userEmail}` : "";
     const requestText = `\nI received the message: "${message}". Please help activate my account.`;
     const fullText = `${greeting}${emailText}${requestText}`;
     return `https://wa.me/${CLEAN_WHATSAPP_NUMBER}?text=${encodeURIComponent(fullText)}`;
@@ -83,6 +86,7 @@ const AccountActivationModal = ({
                 <p className="text-xs text-amber-700 mt-1 leading-relaxed">
                   আপনার অ্যাকাউন্টটি সক্রিয় করতে অনুগ্রহ করে আমাদের অফিসিয়াল WhatsApp সাপোর্টে যোগাযোগ করুন। আমাদের সাপোর্ট টিম দ্রুত আপনার অ্যাকাউন্ট সক্রিয় করে দেবে।
                 </p>
+                {note && <p className="mt-2 text-xs font-semibold leading-relaxed text-amber-900">{note}</p>}
               </div>
             </div>
           </div>
@@ -90,7 +94,7 @@ const AccountActivationModal = ({
           {/* Account Details if present */}
           {userEmail && (
             <div className="mb-5 bg-gray-50 rounded-xl px-4 py-2.5 border border-gray-100 flex items-center justify-between text-xs">
-              <span className="text-gray-500 font-medium">অ্যাকাউন্ট ইমেইল:</span>
+              <span className="text-gray-500 font-medium">{isEmail ? "অ্যাকাউন্ট ইমেইল:" : "মোবাইল নম্বর:"}</span>
               <span className="text-gray-800 font-semibold font-mono truncate max-w-[210px]">
                 {userEmail}
               </span>
