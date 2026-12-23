@@ -10,6 +10,7 @@ import MarketerRoute from "./MarketerRoute";
 import { pagePaths } from "./pages.routes";
 import FacebookPages from "../pages/reseller_panel/facebook_pages/FacebookPages";
 import ClaudeAi from "../pages/reseller_panel/claude_ai/ClaudeAi";
+import AdminClaudeAi from "../pages/admin_panel/claude_ai/AdminClaudeAi";
 import MyTeam from "../pages/reseller_panel/my_team/MyTeam";
 import HomePage from "../pages/home_page/home_page";
 import PrivacyPolicyPage from "../pages/privacy_policy/privacy_policy";
@@ -320,6 +321,7 @@ export const router = createBrowserRouter([
       { path: "notices", element: <AdminNotices /> },
       { path: "app-versions", element: <AdminAppVersions /> },
       { path: "error-logs", element: <ErrorLog /> },
+      { path: "claude-ai", element: <AdminClaudeAi /> },
       { path: "reports/login-success", element: <LoginSuccessReport /> },
       { path: "reports/checkout-attempts", element: <CheckoutAttemptsReport /> },
       { path: "reports/activity", element: <ActivityReport /> },

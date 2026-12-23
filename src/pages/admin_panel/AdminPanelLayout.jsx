@@ -51,6 +51,7 @@ import {
   Smartphone,
   ReceiptText,
   PackageSearch,
+  Bot,
 } from "lucide-react";
 
 const adminMenuLinks = [
@@ -328,6 +329,12 @@ const adminMenuLinks = [
     icon: <Smartphone className="w-5 h-5" />,
   },
   {
+    path: "/admin-panel/claude-ai",
+    label: "Claude AI",
+    icon: <Bot className="w-5 h-5" />,
+    requiresAdminRole: true,
+  },
+  {
     path: "/admin-panel/error-logs",
     label: "Error Log",
     icon: <AlertTriangle className="w-5 h-5" />,
@@ -531,7 +538,7 @@ const AdminPanelLayout = () => {
 
       {/* Menu Links */}
       <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-2 py-4">
-        {menuLinks.map((item) =>
+        {menuLinks.filter(canViewMenuItem).map((item) =>
           item.children ? (
             <div key={item.label}>
               <button
