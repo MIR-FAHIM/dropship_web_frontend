@@ -16,6 +16,10 @@ const QUESTIONS = [
   "Which dropshippers stopped ordering in the last 30 days in ResellerBrain?",
   "Which best selling ResellerBrain products have less than 10 in stock?",
   "What does not match with CarryBee in ResellerBrain?",
+  "Which WhatsApp chats in ResellerBrain wait for our reply, and what do they want?",
+  "Which ResellerBrain leads should we call today?",
+  "Summarise the open support tickets in ResellerBrain",
+  "Which marketers will the admin give commission to in ResellerBrain, and how much?",
 ];
 
 const EVENTS = {
@@ -141,7 +145,7 @@ export default function AdminClaudeAi() {
     <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
       <header>
         <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900"><Bot className="h-6 w-6 text-indigo-700" /> Claude AI for admin</h1>
-        <p className="mt-1 text-sm text-gray-600">Connect your own Claude account and ask about orders, cash, vendors, dropshippers and stock. Claude can only read.</p>
+        <p className="mt-1 text-sm text-gray-600">Connect your own Claude account and ask about orders, cash, vendors, dropshippers, stock, WhatsApp chats, leads, tickets, KYC and marketers. Claude can only read.</p>
       </header>
 
       {isLoading ? (
@@ -181,7 +185,9 @@ export default function AdminClaudeAi() {
             <h2 className="flex items-center gap-2 font-bold text-gray-900"><ShieldCheck className="h-4 w-4" /> Good to know</h2>
             <ul className="mt-2 list-disc space-y-1.5 pl-5">
               <li>Claude can not change orders, prices, payments or users.</li>
-              <li>Customer names, phone numbers and addresses are not sent. Names of dropshippers and vendors, prices and money totals are.</li>
+              <li>Phone numbers, emails, passwords and KYC documents are not sent. Names of dropshippers, vendors, marketers and leads, prices and money totals are.</li>
+              <li>WhatsApp chats and tickets are sent as text, without photos and files. If someone typed a customer&apos;s name or address in a message, Claude sees it.</li>
+              <li>Reading a chat here does not mark it as read.</li>
               <li>What Claude reads becomes part of your chat in your Claude account. Do not share those chats.</li>
               <li>The connection ends after 14 days without use, after 90 days in any case, and when your password changes.</li>
             </ul>
