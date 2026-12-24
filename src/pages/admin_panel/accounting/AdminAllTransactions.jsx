@@ -39,6 +39,7 @@ const PLATFORM_TYPE_LABELS = {
   vendor_settlement: "ভেন্ডর সেটেলমেন্ট প্রদান",
   shipping_charge: "কুরিয়ার ডেলিভারি চার্জ",
   wallet_topup: "ওয়ালেট ব্যালেন্স রিচার্জ (আমানত)",
+  return_charge: "ড্রপশিপারের রিটার্ন চার্জ",
 };
 
 const RESELLER_TYPE_LABELS = {
@@ -49,6 +50,8 @@ const RESELLER_TYPE_LABELS = {
   order_advance: "অর্ডার অগ্রিম চার্জ প্রদান",
   advance_refund: "অগ্রিম পেমেন্ট রিফান্ড",
   withdraw: "ব্যালেন্স উত্তোলন (উইথড্র)",
+  return_charge: "রিটার্ন চার্জ",
+  return_charge_undo: "রিটার্ন চার্জ ফেরত",
 };
 
 const STATUS_CONFIG = {
@@ -412,6 +415,7 @@ const AdminAllTransactions = () => {
                     <option value="vendor_settlement">ভেন্ডর সেটেলমেন্ট প্রদান</option>
                     <option value="shipping_charge">কুরিয়ার ডেলিভারি চার্জ</option>
                     <option value="wallet_topup">ওয়ালেট রিচার্জ (আমানত)</option>
+                    <option value="return_charge">ড্রপশিপারের রিটার্ন চার্জ</option>
                   </>
                 ) : (
                   <>
@@ -421,6 +425,7 @@ const AdminAllTransactions = () => {
                     <option value="order_advance">অর্ডার অগ্রিম চার্জ প্রদান</option>
                     <option value="advance_refund">অগ্রিম রিফান্ড</option>
                     <option value="withdraw">ব্যালেন্স উত্তোলন (উইথড্র)</option>
+                    <option value="return_charge">রিটার্ন চার্জ</option>
                   </>
                 )}
               </select>

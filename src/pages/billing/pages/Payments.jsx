@@ -19,6 +19,8 @@ const typeLabels = {
   advance_refund: { label: "অগ্রিম ফেরত", color: "bg-teal-50 text-teal-700 border-teal-200" },
   withdraw: { label: "উইথড্রয়াল", color: "bg-purple-50 text-purple-700 border-purple-200" },
   courier_loss: { label: "কুরিয়ার ক্ষতিপূরণ", color: "bg-rose-50 text-rose-700 border-rose-200" },
+  return_charge: { label: "রিটার্ন চার্জ", color: "bg-rose-50 text-rose-700 border-rose-200" },
+  return_charge_undo: { label: "রিটার্ন চার্জ ফেরত", color: "bg-teal-50 text-teal-700 border-teal-200" },
   penalty: { label: "পেনাল্টি", color: "bg-red-50 text-red-700 border-red-200" },
 };
 

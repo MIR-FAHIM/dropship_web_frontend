@@ -380,6 +380,13 @@ const adminMenuLinks = [
         icon: <ReceiptText className="w-4 h-4" />,
         requiresAdminRole: true,
       },
+      {
+        // Return charges dropshippers will give to the admin: mark received, undo
+        path: "/admin-panel/delivery/return-charges",
+        label: "রিটার্ন চার্জ",
+        icon: <Wallet className="w-4 h-4" />,
+        requiresAdminRole: true,
+      },
     ],
   },
   {

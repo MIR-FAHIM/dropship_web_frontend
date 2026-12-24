@@ -32,7 +32,7 @@ const StageCard = ({ step, icon, title, subtitle, accent, children }) => (
   </div>
 );
 
-const PartyList = ({ title, rows, tone, empty }) => (
+const PartyList = ({ title, rows, tone, empty, link }) => (
   <div className="rounded-xl border border-gray-200 bg-white p-4">
     <div className="mb-2 flex items-baseline justify-between">
       <h4 className="text-sm font-semibold text-gray-900">{title}</h4>
@@ -50,6 +50,12 @@ const PartyList = ({ title, rows, tone, empty }) => (
         ))}
         {rows.length > 6 && <li className="text-[11px] text-gray-400">+{rows.length - 6} more</li>}
       </ul>
+    )}
+    {link && (
+      <Link to={rows.length === 1 && rows[0].id ? `${link.to}?dropshipper=${rows[0].id}` : link.to}
+        className="mt-3 flex items-center justify-center gap-1 rounded-lg border border-teal-600 px-3 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50">
+        {rows.length ? link.label : link.emptyLabel} <ArrowRight className="h-3 w-3" />
+      </Link>
     )}
   </div>
 );
@@ -138,7 +144,8 @@ const MoneyBoard = () => {
         <PartyList title="Vendor will give to admin" rows={owes.vendors_owe_admin} tone="text-emerald-700" empty="No vendor has money to give to admin" />
         <PartyList title="Admin will give to vendor" rows={owes.admin_owes_vendors} tone="text-rose-700" empty="Admin has nothing to give to vendors" />
         <PartyList title="Admin will give to dropshipper" rows={owes.admin_owes_dropshippers} tone="text-rose-700" empty="Admin has no profit to give to dropshippers" />
-        <PartyList title="Dropshipper will give to admin" rows={owes.dropshippers_owe_admin} tone="text-emerald-700" empty="No dropshipper has a return charge to give" />
+        <PartyList title="Dropshipper will give to admin" rows={owes.dropshippers_owe_admin} tone="text-emerald-700" empty="No dropshipper has a return charge to give"
+          link={{ to: "/admin-panel/delivery/return-charges", label: "Mark as received", emptyLabel: "See received payments" }} />
       </div>
 
       {alertItems.length > 0 && (

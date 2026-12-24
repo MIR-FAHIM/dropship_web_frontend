@@ -61,10 +61,15 @@ const PenaltyCell = ({ row }) => {
   return (
     <div className="space-y-1">
       <div className="font-semibold text-rose-700">{tk(row.penalty.amount)}</div>
-      <select value={row.penalty.payer || ""} onChange={onChange} disabled={isLoading}
+      <select value={row.penalty.payer || ""} onChange={onChange} disabled={isLoading || row.penalty.received > 0}
         className={`rounded border px-1.5 py-1 text-xs text-gray-900 ${row.penalty.payer ? "border-gray-300 bg-white" : "border-amber-400 bg-amber-50"}`}>
         {PAYERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
+      {row.penalty.payer === "dropshipper" && (
+        <Link to="/admin-panel/delivery/return-charges" className="block text-[11px] font-semibold text-teal-700 hover:underline">
+          {row.penalty.received > 0 ? `${tk(row.penalty.received)} received` : "Mark as received"}
+        </Link>
+      )}
     </div>
   );
 };
@@ -279,7 +284,7 @@ const AdminCarrybeeReconcile = () => {
             <p><b>CarryBee net</b> = collected − delivery fee − COD fee (what CarryBee paid into the account). <b>Vendor keeps</b> = the supplier price of the order. <b>Vendor will give to admin</b> (own CarryBee account) = CarryBee net − what the vendor keeps; if it is below ৳0, the admin will give that much to the vendor.
               <b> Dropshipper profit</b> = collected − admin price − customer delivery charge − COD fee, never below ৳0 (the platform absorbs the rest).</p>
             <p className="mt-1"><b>Return charge</b>: what CarryBee charged for a returned parcel (return delivery + return fee − any cash). Pick who pays: <b>Vendor</b> keeps the loss;
-              <b> Admin</b> or <b>Dropshipper</b> — the admin will give it to the vendor, and with Dropshipper the dropshipper will give it to the admin (taken from their return deposit).</p>
+              <b> Admin</b> or <b>Dropshipper</b> — the admin will give it to the vendor, and with Dropshipper the dropshipper will give it to the admin. Mark it on the <Link to="/admin-panel/delivery/return-charges" className="font-semibold text-teal-700 hover:underline">Return charges</Link> page when the money comes.</p>
           </section>
         </>
       ) : null}

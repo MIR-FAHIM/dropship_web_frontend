@@ -108,6 +108,7 @@ import AdminDeliveryCompanies from "../pages/admin_panel/delivery/del_company/Ad
 import AdminDeliveryCompanyDetails from "../pages/admin_panel/delivery/del_company/AdminDeliveryCompanyDetails";
 import CarrybeeWebhookTester from "../pages/admin_panel/delivery/CarrybeeWebhookTester";
 import AdminCarrybeeInvoices from "../pages/admin_panel/delivery/AdminCarrybeeInvoices";
+import AdminReturnCharges from "../pages/admin_panel/delivery/AdminReturnCharges";
 import AdminCarrybeeReconcile from "../pages/admin_panel/delivery/AdminCarrybeeReconcile";
 import AllProductCategoryTab from "../pages/product/AllProductCategoryTab";
 import ProductAssistantPage from "../pages/reseller_panel/product_assistant/product_assistant";
@@ -332,6 +333,7 @@ export const router = createBrowserRouter([
       { path: "delivery/webhook-tester", element: <CarrybeeWebhookTester /> },
       { path: "delivery/carrybee-invoices", element: <AdminCarrybeeInvoices /> },
       { path: "delivery/carrybee-reconcile", element: <AdminCarrybeeReconcile /> },
+      { path: "delivery/return-charges", element: <AdminReturnCharges /> },
       { path: "marketers", element: <AdminMarketers /> },
       { path: "marketer-commissions", element: <AdminMarketerCommissions /> },
       { path: "sourcing-requests", element: <AdminSourcingRequests /> },
