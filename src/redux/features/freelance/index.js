@@ -1,15 +1,12 @@
 import baseApi from "../../api/baseApi";
 
-// Freelance marketplace (phase 1: connect + monitor): dropshipper, partner panel and admin endpoints.
+// Hire Experts / freelance: dropshipper, partner panel and admin endpoints.
 const freelanceApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     /* ---------- dropshipper ---------- */
-    getFreelancers: builder.query({
-      query: (params = {}) => ({ url: "/dropshipper/freelance/freelancers", params }),
-      providesTags: ["Freelance"],
-    }),
-    getFreelancer: builder.query({
-      query: (id) => ({ url: `/dropshipper/freelance/freelancers/${id}` }),
+    // Experts' services: title, image, description, screenshot. The API leaves out who the expert is.
+    getExpertServices: builder.query({
+      query: (params = {}) => ({ url: "/dropshipper/freelance/services", params }),
       providesTags: ["Freelance"],
     }),
     getMyHires: builder.query({
@@ -20,6 +17,7 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/dropshipper/freelance/hires/${id}` }),
       providesTags: ["Freelance"],
     }),
+    // {service_id, brief, budget_note, preferred_time}: goes to the admin, not to the expert
     requestHire: builder.mutation({
       query: (body) => ({ url: "/dropshipper/freelance/hires", method: "POST", body }),
       invalidatesTags: ["Freelance"],
@@ -87,6 +85,11 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/admin/freelance/hires/${id}` }),
       providesTags: ["Freelance"],
     }),
+    // status: requested | contacted | active | completed | declined (note = reason the dropshipper sees)
+    setAdminHireStatus: builder.mutation({
+      query: ({ id, status, note }) => ({ url: `/admin/freelance/hires/${id}/status`, method: "PATCH", body: { status, note } }),
+      invalidatesTags: ["Freelance"],
+    }),
     // action: updates | cancel
     adminHireAction: builder.mutation({
       query: ({ id, action, ...body }) => ({ url: `/admin/freelance/hires/${id}/${action}`, method: "POST", body }),
@@ -96,10 +99,10 @@ const freelanceApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useGetFreelancersQuery, useGetFreelancerQuery, useGetMyHiresQuery, useGetMyHireQuery, useRequestHireMutation, useDropshipperHireActionMutation,
+  useGetExpertServicesQuery, useGetMyHiresQuery, useGetMyHireQuery, useRequestHireMutation, useDropshipperHireActionMutation,
   useGetMyListingQuery, useSaveMyListingMutation,
   useGetMyServicesQuery, useSaveMyServiceMutation, useSetMyServiceStatusMutation, useDeleteMyServiceMutation,
   useGetFreelancerHiresQuery, useGetFreelancerHireQuery, useFreelancerHireActionMutation,
-  useGetAdminFreelancersQuery, useVerifyFreelancerMutation, useGetAdminHiresQuery, useGetAdminHireQuery, useAdminHireActionMutation,
+  useGetAdminFreelancersQuery, useVerifyFreelancerMutation, useGetAdminHiresQuery, useGetAdminHireQuery, useAdminHireActionMutation, useSetAdminHireStatusMutation,
 } = freelanceApi;
 export default freelanceApi;

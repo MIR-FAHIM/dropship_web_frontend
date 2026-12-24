@@ -15,8 +15,8 @@ import MarketerServices from "./MarketerServices";
 
 /**
  * Partner panel → Freelance: the partner's marketplace listing (skills, services, listed switch)
- * and the hire requests dropshippers send them (accept / decline, progress updates).
- * Phase 1: payment is agreed and paid outside ResellerBrain; RB monitors the job.
+ * and their older direct jobs (accept / decline, progress updates). New hire requests go to the ResellerBrain
+ * admin, who contacts the partner; they do not show here.
  */
 const label = "block text-xs font-bold text-slate-700 mb-1";
 
@@ -62,8 +62,8 @@ function ListingForm({ listing }) {
           : listing.freelance_listed ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{t("Waiting for verification", "ভেরিফিকেশনের অপেক্ষায়")}</span>
             : <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">{t("Hidden", "লুকানো")}</span>}
       </div>
-      <p className="text-xs text-slate-500">{t("Dropshippers see this profile and send you hire requests. ResellerBrain verifies every freelancer before listing.",
-        "ড্রপশিপাররা এই প্রোফাইল দেখে আপনাকে হায়ার রিকোয়েস্ট পাঠাবে। লিস্ট করার আগে ResellerBrain প্রতিটি ফ্রিল্যান্সার যাচাই করে।")}</p>
+      <p className="text-xs text-slate-500">{t("ResellerBrain reads this profile to verify you. Dropshippers do not see it: they see only your services, so add at least one under \"My services\".",
+        "আপনাকে যাচাই করতে ResellerBrain এই প্রোফাইল দেখে। ড্রপশিপাররা এটি দেখে না, তারা শুধু আপনার সার্ভিস দেখে। তাই \"আমার সার্ভিস\" থেকে অন্তত একটি সার্ভিস যোগ করুন।")}</p>
 
       <div>
         <label htmlFor="fl-headline" className={label}>{t("Headline *", "শিরোনাম *")}</label>
@@ -174,10 +174,10 @@ function ProfileVsServicesNote() {
         <div className="min-w-0 flex-1 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
           <p>
             <b className="text-slate-900 dark:text-slate-100">{t("My freelance profile", "আমার ফ্রিল্যান্স প্রোফাইল")}</b>{" "}
-            {t("= who you are (one profile: introduction, skills, experience).", "= আপনি কে (একটাই প্রোফাইল: পরিচয়, দক্ষতা, অভিজ্ঞতা)।")}{" "}
+            {t("= who you are (introduction, skills, experience). Only ResellerBrain sees it.", "= আপনি কে (পরিচয়, দক্ষতা, অভিজ্ঞতা)। এটি শুধু ResellerBrain দেখে।")}{" "}
             <b className="text-slate-900 dark:text-slate-100">{t("My services", "আমার সার্ভিস")}</b>{" "}
-            {t("= what you sell (up to 10 offers, each with its own mockup, proof, video, price and rating).",
-              "= আপনি কী বিক্রি করেন (সর্বোচ্চ ১০টি অফার — প্রতিটির আলাদা মকাপ, প্রুফ, ভিডিও, দাম ও রেটিং)।")}
+            {t("= what you sell (up to 10 offers). Dropshippers see the title, mockup, description and screenshot, without your name or contact.",
+              "= আপনি কী বিক্রি করেন (সর্বোচ্চ ১০টি অফার)। ড্রপশিপাররা টাইটেল, মকাপ, ডেসক্রিপশন ও স্ক্রিনশট দেখে; আপনার নাম বা যোগাযোগের তথ্য দেখে না।")}
           </p>
 
           <div className="rounded-xl border border-dashed border-sky-300 bg-white/80 p-3 dark:border-sky-800 dark:bg-slate-900/60">
@@ -225,8 +225,8 @@ export default function MarketerFreelance() {
   return (
     <div className="space-y-6">
       <PageHeading icon={BriefcaseBusiness} eyebrow={t("Freelance", "ফ্রিল্যান্স")} title={t("Get hired by dropshippers", "ড্রপশিপারদের কাজ নিন")}
-        description={t("5,000+ ResellerBrain dropshippers need ads, designs, videos and page management. Get verified, get hired, and post progress so ResellerBrain can vouch for you.",
-          "ResellerBrain-এর ৫,০০০+ ড্রপশিপারের অ্যাড, ডিজাইন, ভিডিও ও পেজ ম্যানেজমেন্ট দরকার। ভেরিফায়েড হন, কাজ নিন, আর নিয়মিত আপডেট দিন।")} />
+        description={t("5,000+ ResellerBrain dropshippers need ads, designs, videos and page management. Get verified and add your services. Dropshippers send their requests to ResellerBrain, and we contact you.",
+          "ResellerBrain-এর ৫,০০০+ ড্রপশিপারের অ্যাড, ডিজাইন, ভিডিও ও পেজ ম্যানেজমেন্ট দরকার। ভেরিফায়েড হন, সার্ভিস যোগ করুন। ড্রপশিপাররা ResellerBrain-কে রিকোয়েস্ট পাঠাবে, আমরা আপনার সাথে যোগাযোগ করব।")} />
 
       <div role="tablist" className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         {views.map(([v, Icon, l]) => (
@@ -274,7 +274,7 @@ export default function MarketerFreelance() {
               </div>
               {isFetching && !rows.length ? <div className={panel}><StateMessage loading title={t("Loading…", "লোড হচ্ছে…")} /></div>
                 : rows.length === 0 ? <div className={panel}><StateMessage title={t("No jobs here yet", "এখানে এখনো কোনো কাজ নেই")}
-                  detail={listing?.visible ? t("Dropshippers can hire you from the marketplace.", "ড্রপশিপাররা মার্কেটপ্লেস থেকে আপনাকে হায়ার করতে পারবে।") : t("Fill your listing and turn on \"Show me in the marketplace\".", "প্রোফাইল পূরণ করে \"মার্কেটপ্লেসে আমাকে দেখান\" চালু করুন।")} /></div>
+                  detail={listing?.visible ? t("When a dropshipper wants to hire you, ResellerBrain will contact you.", "কোনো ড্রপশিপার আপনাকে হায়ার করতে চাইলে ResellerBrain আপনার সাথে যোগাযোগ করবে।") : t("Fill your listing and turn on \"Show me in the marketplace\".", "প্রোফাইল পূরণ করে \"মার্কেটপ্লেসে আমাকে দেখান\" চালু করুন।")} /></div>
                   : rows.map((h) => (
                     <button key={h.id} type="button" onClick={() => setOpenId(h.id)} className={`${panel} block w-full p-4 text-left hover:border-teal-300`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">

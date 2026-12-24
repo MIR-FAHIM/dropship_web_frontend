@@ -14,8 +14,10 @@ import { usePartnerPrefs } from "../partnerPrefs";
 /**
  * Partner panel → Freelance → My services.
  * Each service: 16:9 mockup, title, short + long description, ad-account screenshot (proof),
- * YouTube collaboration video, starting price. Dropshippers will see the card and the details page.
+ * YouTube collaboration video, starting price. Dropshippers see the mockup, title, descriptions and screenshot;
+ * the API hides names, links and contact details in the text. Price, days and video are for ResellerBrain only.
  */
+const asDropshippersSee = (s) => ({ ...s, price_from: null, delivery_days: null, youtube_id: null, status: "active" });
 const label = "block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1";
 
 /** Same rules as the API (youtube.com/watch, youtu.be, /shorts/, /embed/, /live/). */
@@ -100,8 +102,8 @@ function ServiceForm({ service, allSkills, onDone }) {
   const Err = ({ k }) => (errors[k] ? <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors[k][0]}</p> : null);
 
   const previewService = {
-    ...form, price_from: form.price_from === "" ? null : Number(form.price_from), youtube_id: ytId,
-    cover_image: coverPreview || service?.cover_image, stats: service?.stats, status: service?.status,
+    ...asDropshippersSee(form), cover_image: coverPreview || service?.cover_image,
+    proof_image: proof || (!removeProof && service?.proof_image), stats: service?.stats,
   };
 
   return (
@@ -110,6 +112,11 @@ function ServiceForm({ service, allSkills, onDone }) {
         <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">{service ? t("Edit service", "সার্ভিস এডিট") : t("New service", "নতুন সার্ভিস")}</h2>
         <button type="button" onClick={onDone} aria-label={t("Close", "বন্ধ")} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-4 w-4" /></button>
       </div>
+
+      <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-gray-900">
+        {t("Do not put your name, business name, logo, phone number or links in the pictures or the text. Dropshippers hire you through ResellerBrain; names and contact details in the text are hidden automatically.",
+          "ছবি বা লেখায় আপনার নাম, ব্যবসার নাম, লোগো, ফোন নম্বর বা লিংক দেবেন না। ড্রপশিপাররা ResellerBrain-এর মাধ্যমে আপনাকে হায়ার করবে; লেখার মধ্যে নাম ও যোগাযোগের তথ্য থাকলে তা নিজে থেকে লুকানো হয়।")}
+      </p>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-3.5 lg:col-span-7">
@@ -141,6 +148,7 @@ function ServiceForm({ service, allSkills, onDone }) {
                 <input id="sv-days" type="number" min="1" value={form.delivery_days} onChange={set("delivery_days")} className={field} />
                 <Err k="delivery_days" />
               </div>
+              <p className="col-span-2 -mt-1 text-[11px] text-slate-500">{t("Only ResellerBrain sees price and days.", "দাম ও দিন শুধু ResellerBrain দেখবে।")}</p>
             </div>
           </div>
 
@@ -169,7 +177,7 @@ function ServiceForm({ service, allSkills, onDone }) {
               placeholder="https://youtu.be/…" />
             {ytBad ? <p className="mt-1 text-[11px] font-semibold text-rose-600">{t("This is not a YouTube video link.", "এটি YouTube ভিডিও লিংক নয়।")}</p>
               : ytId ? <p className="mt-1 text-[11px] font-semibold text-emerald-700">✓ {t("Video found", "ভিডিও পাওয়া গেছে")}</p>
-                : <p className="mt-1 text-[11px] text-slate-500">{t("A video you made with ResellerBrain or a client, shown on the details page.", "ResellerBrain বা ক্লায়েন্টের সাথে করা ভিডিও — ডিটেইলস পেজে দেখাবে।")}</p>}
+                : <p className="mt-1 text-[11px] text-slate-500">{t("A video you made with ResellerBrain or a client. Only ResellerBrain sees it.", "ResellerBrain বা ক্লায়েন্টের সাথে করা ভিডিও। শুধু ResellerBrain দেখবে।")}</p>}
             <Err k="youtube_url" />
           </div>
 
@@ -207,7 +215,7 @@ function DetailsModal({ service, onClose }) {
           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{t("Preview — details page", "প্রিভিউ — ডিটেইলস পেজ")}</span>
           <button type="button" onClick={onClose} aria-label={t("Close", "বন্ধ")} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-5 w-5" /></button>
         </div>
-        <ServiceDetails service={service} lang={lang} />
+        <ServiceDetails service={asDropshippersSee(service)} lang={lang} />
       </div>
     </div>
   );
@@ -254,7 +262,7 @@ export default function MarketerServices() {
       <div className={`${panel} flex flex-wrap items-center justify-between gap-3 p-4`}>
         <div>
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{t("My services", "আমার সার্ভিস")} <span className="font-semibold text-slate-400">· {services.length}/{max}</span></h2>
-          <p className="text-xs text-slate-500">{t("Dropshippers see these cards on your profile and hire you for a service.", "ড্রপশিপাররা আপনার প্রোফাইলে এই কার্ডগুলো দেখে সার্ভিসের জন্য আপনাকে হায়ার করবে।")}</p>
+          <p className="text-xs text-slate-500">{t("Dropshippers see these services without your name or contact, and ask ResellerBrain to hire you.", "ড্রপশিপাররা আপনার নাম ও যোগাযোগের তথ্য ছাড়া এই সার্ভিসগুলো দেখে, আর হায়ার করতে ResellerBrain-কে রিকোয়েস্ট পাঠায়।")}</p>
         </div>
         {services.length < max && (
           <button type="button" onClick={() => setEditing("new")} className={primary}><Plus className="h-4 w-4" />{t("Add service", "সার্ভিস যোগ করুন")}</button>

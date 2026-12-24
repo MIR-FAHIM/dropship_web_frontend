@@ -1,12 +1,14 @@
 /* eslint-disable react/prop-types */
-import { CheckCircle2, Clock, PlayCircle, ShieldCheck, Users } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, Clock, Images, PlayCircle, ShieldCheck, Users, ZoomIn } from "lucide-react";
+import ImageViewer from "./ImageViewer";
 import { Stars, imageUrl, makeT, money, skillLabel } from "./freelanceData";
 
 /**
- * A partner's service as dropshippers see it.
+ * A partner's service, on Hire Experts (dropshipper) and in the partner's own panel.
  *  - ServiceCard: 16:9 mockup, title, short description, rating + completed orders.
- *  - ServiceDetails: mockup, title, long description, ad-account proof, YouTube video, stats.
- * Used as a live preview in the partner panel now; the dropshipper marketplace uses the same pieces later.
+ *  - ServiceDetails: mockup, title, long description, screenshot, stats. Pictures open large.
+ * Price, days and video show only when the data has them: the API leaves them out for dropshippers.
  */
 
 const bn = (n) => Number(n || 0).toLocaleString("bn-BD");
@@ -18,7 +20,7 @@ export function ServiceCard({ service, lang = "bn", onOpen, footer }) {
   const Wrap = onOpen ? "button" : "div";
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
       <Wrap type={onOpen ? "button" : undefined} onClick={onOpen} className="block w-full text-left">
         <div className="relative aspect-video w-full bg-slate-100 dark:bg-slate-800">
           {service.cover_image
@@ -27,6 +29,11 @@ export function ServiceCard({ service, lang = "bn", onOpen, footer }) {
           {service.youtube_id && (
             <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">
               <PlayCircle className="h-3 w-3" /> {t("Video", "ভিডিও")}
+            </span>
+          )}
+          {service.proof_image && (
+            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">
+              <Images className="h-3 w-3" /> {t("Screenshot", "স্ক্রিনশট")}
             </span>
           )}
           {service.status === "paused" && (
@@ -44,13 +51,25 @@ export function ServiceCard({ service, lang = "bn", onOpen, footer }) {
           </div>
         </div>
       </Wrap>
-      {footer}
+      {footer && <div className="mt-auto">{footer}</div>}
     </div>
+  );
+}
+
+/** A 16:9 picture that opens large on click. */
+function ZoomImage({ src, alt, label, onZoom, className = "" }) {
+  return (
+    <button type="button" onClick={() => onZoom({ src: imageUrl(src), alt })} aria-label={label}
+      className={`group relative block aspect-video w-full cursor-zoom-in overflow-hidden bg-slate-100 dark:bg-slate-800 ${className}`}>
+      <img src={imageUrl(src)} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+      <span className="absolute bottom-2 right-2 rounded-full bg-black/60 p-1.5 text-white group-hover:bg-black/80"><ZoomIn className="h-4 w-4" aria-hidden="true" /></span>
+    </button>
   );
 }
 
 export function ServiceDetails({ service, lang = "bn" }) {
   const t = makeT(lang);
+  const [zoom, setZoom] = useState(null);
   const s = service.stats || {};
   const num = lang === "bn" ? bn : (n) => Number(n || 0).toLocaleString("en-US");
   const stat = (Icon, value, label) => (
@@ -63,9 +82,7 @@ export function ServiceDetails({ service, lang = "bn" }) {
 
   return (
     <article className="space-y-4">
-      <div className="aspect-video w-full overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
-        {service.cover_image && <img src={imageUrl(service.cover_image)} alt={service.title} className="h-full w-full object-cover" />}
-      </div>
+      {service.cover_image && <ZoomImage src={service.cover_image} alt={service.title} label={t("Open image", "ছবি বড় করে দেখুন")} onZoom={setZoom} className="rounded-2xl" />}
       <div>
         {service.skill && <span className="text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400">{skillLabel(service.skill, lang)}</span>}
         <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">{service.title}</h2>
@@ -75,8 +92,8 @@ export function ServiceDetails({ service, lang = "bn" }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        {stat(Users, num(s.clients_served), t("Dropshippers served", "জনকে সার্ভিস দিয়েছে"))}
+      <div className={`grid gap-2 ${s.clients_served != null ? "grid-cols-3" : "grid-cols-2"}`}>
+        {s.clients_served != null && stat(Users, num(s.clients_served), t("Dropshippers served", "জনকে সার্ভিস দিয়েছে"))}
         {stat(CheckCircle2, num(s.completed), t("Orders completed", "অর্ডার কমপ্লিট"))}
         <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-slate-800">
           <div className="flex justify-center pt-0.5"><Stars value={s.avg_rating ?? null} count={s.reviews} size={16} /></div>
@@ -89,11 +106,9 @@ export function ServiceDetails({ service, lang = "bn" }) {
       {service.proof_image && (
         <section>
           <h3 className="mb-1.5 inline-flex items-center gap-1 text-sm font-bold text-slate-900 dark:text-slate-100">
-            <ShieldCheck className="h-4 w-4 text-emerald-600" /> {t("Ad account proof", "এড একাউন্ট প্রুফ")}
+            <ShieldCheck className="h-4 w-4 text-emerald-600" /> {t("Screenshot of the work", "কাজের স্ক্রিনশট")}
           </h3>
-          <a href={imageUrl(service.proof_image)} target="_blank" rel="noreferrer" className="block aspect-video overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-            <img src={imageUrl(service.proof_image)} alt={t("Ad account screenshot", "এড একাউন্ট স্ক্রিনশট")} loading="lazy" className="h-full w-full object-cover" />
-          </a>
+          <ZoomImage src={service.proof_image} alt={t("Screenshot", "স্ক্রিনশট")} label={t("Open screenshot", "স্ক্রিনশট বড় করে দেখুন")} onZoom={setZoom} className="rounded-xl border border-slate-200 dark:border-slate-700" />
         </section>
       )}
 
@@ -108,6 +123,7 @@ export function ServiceDetails({ service, lang = "bn" }) {
           </div>
         </section>
       )}
+      {zoom && <ImageViewer {...zoom} onClose={() => setZoom(null)} />}
     </article>
   );
 }

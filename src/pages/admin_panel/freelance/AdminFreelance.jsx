@@ -3,19 +3,21 @@ import PropTypes from "prop-types";
 import { BriefcaseBusiness, ExternalLink, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import {
-  useAdminHireActionMutation, useGetAdminFreelancersQuery, useGetAdminHireQuery, useGetAdminHiresQuery, useVerifyFreelancerMutation,
+  useAdminHireActionMutation, useGetAdminFreelancersQuery, useGetAdminHireQuery, useGetAdminHiresQuery, useSetAdminHireStatusMutation,
+  useVerifyFreelancerMutation,
 } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
-import { Avatar, Stars, StatusPill, Verified, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
+import { Avatar, HIRE_STATUS, Stars, StatusPill, Verified, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
 
 /**
  * Admin → Freelance marketplace.
- *  Jobs: every hire between a dropshipper and a freelancer, with quiet-job flags (no update for 3+ days),
- *        the full update thread, admin notes and cancel.
- *  Freelancers: partners who want to be listed; verify / unverify them.
- * Phase 1 = connect + monitor: payment is outside ResellerBrain.
+ *  Requests & jobs: hire requests dropshippers send from Hire Experts. The admin talks with both sides and
+ *        changes the status; the dropshipper never sees who the expert is, the expert does not see the request.
+ *        Older direct jobs (mode "connect") are here too, with quiet-job flags (no update for 3+ days) and cancel.
+ *  Experts: partners who want to be listed; verify / unverify them.
+ * Payment is outside ResellerBrain.
  */
-const HIRE_FILTERS = [["open", "Open"], ["quiet", "No update 3+ days"], ["requested", "Waiting reply"], ["active", "In progress"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["declined", "Declined"], ["all", "All"]];
+const HIRE_FILTERS = [["open", "Open"], ["requested", "New requests"], ["contacted", "Contacted"], ["active", "In progress"], ["quiet", "No update 3+ days"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["declined", "Declined"], ["all", "All"]];
 
 function useDebounced(value) {
   const [v, setV] = useState(value);
@@ -25,6 +27,36 @@ function useDebounced(value) {
   }, [value]);
   return v;
 }
+
+/** Status of a request that came to the admin. The dropshipper gets a notification for each change. */
+function StatusSelect({ hire }) {
+  const [save, { isLoading }] = useSetAdminHireStatusMutation();
+  const locked = hire.status === "cancelled" || !!hire.rating;
+  const change = async (e) => {
+    const status = e.target.value;
+    let note;
+    if (status === "declined") {
+      note = window.prompt("Reason (the dropshipper will see it):");
+      if (note === null) return;
+    }
+    try {
+      await save({ id: hire.id, status, note: note?.trim() || undefined }).unwrap();
+      toast.success("Status saved. The dropshipper was notified.");
+    } catch (err) {
+      toast.error(err?.data?.message || "Could not save.");
+    }
+  };
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-800">Status
+      <select value={hire.status} onChange={change} disabled={isLoading || locked} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100">
+        {["requested", "contacted", "active", "completed", "declined", ...(hire.status === "cancelled" ? ["cancelled"] : [])].map((s) => <option key={s} value={s}>{HIRE_STATUS[s][0]}</option>)}
+      </select>
+      {isLoading && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
+      {locked && <span className="text-xs font-normal text-gray-500">{hire.rating ? "Rated by the dropshipper, so it is closed." : "Cancelled, so it is closed."}</span>}
+    </label>
+  );
+}
+StatusSelect.propTypes = { hire: PropTypes.object.isRequired };
 
 function JobPanel({ id, onBack }) {
   const { data, isLoading } = useGetAdminHireQuery(id, { pollingInterval: 30000 });
@@ -42,9 +74,9 @@ function JobPanel({ id, onBack }) {
   if (isLoading || !hire) return <p className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>;
   return (
     <div className="space-y-3">
-      <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← All jobs</button>
-      <HireThread hire={hire} viewer="admin" lang="en" canPost posting={busy} onPost={(b) => run("updates", b, "Note posted. Both sides were notified.")}
-        actions={(hire.status === "requested" || hire.status === "active") ? (
+      <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← All requests and jobs</button>
+      <HireThread hire={hire} viewer="admin" lang="en" canPost posting={busy} onPost={(b) => run("updates", b, hire.mode === "admin" ? "Sent to the dropshipper." : "Note posted. Both sides were notified.")}
+        actions={hire.mode === "admin" ? <StatusSelect hire={hire} /> : (hire.status === "requested" || hire.status === "active") ? (
           <button type="button" disabled={busy}
             onClick={() => { const r = window.prompt("Reason for cancelling (both sides will see it):"); if (r?.trim()) run("cancel", { reason: r }, "Job cancelled.").catch(() => {}); }}
             className="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Cancel job</button>
@@ -69,7 +101,7 @@ function JobsTab() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {[["Waiting reply", c.requested, "text-amber-700"], ["In progress", c.active, "text-sky-700"], ["No update 3+ days", c.quiet, "text-red-600"], ["Completed", c.completed, "text-emerald-700"], ["Avg rating", c.avg_rating ? `${c.avg_rating}★` : "—", "text-gray-900"]].map(([l, v, cls]) => (
+        {[["New requests", c.requested, "text-amber-700"], ["Contacted", c.contacted, "text-indigo-700"], ["In progress", c.active, "text-sky-700"], ["Completed", c.completed, "text-emerald-700"], ["Avg rating", c.avg_rating ? `${c.avg_rating}★` : "—", "text-gray-900"]].map(([l, v, cls]) => (
           <div key={l} className="rounded-xl border border-gray-200 bg-white p-3">
             <p className="text-xs text-gray-600">{l}</p>
             <p className={`mt-0.5 text-xl font-extrabold tabular-nums ${cls}`}>{v ?? 0}</p>
@@ -85,21 +117,21 @@ function JobsTab() {
         ))}
         <div className="relative ml-auto w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Job, dropshipper or freelancer" className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm" />
+          <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Service, dropshipper or expert" className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm" />
         </div>
       </div>
       <div className={`overflow-x-auto rounded-xl border border-gray-200 bg-white ${isFetching ? "opacity-70" : ""}`}>
         {isLoading ? <p className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
-          : isError ? <p className="py-12 text-center text-sm text-red-600">Could not load jobs.</p>
-            : rows.length === 0 ? <p className="py-12 text-center text-sm text-gray-500">No jobs here.</p> : (
+          : isError ? <p className="py-12 text-center text-sm text-red-600">Could not load requests.</p>
+            : rows.length === 0 ? <p className="py-12 text-center text-sm text-gray-500">Nothing here.</p> : (
               <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
-                  <tr><th className="px-4 py-2">Job</th><th className="px-4 py-2">Dropshipper</th><th className="px-4 py-2">Freelancer</th><th className="px-4 py-2">Status</th><th className="px-4 py-2">Last update</th><th className="px-4 py-2" /></tr>
+                  <tr><th className="px-4 py-2">Request</th><th className="px-4 py-2">Dropshipper</th><th className="px-4 py-2">Expert</th><th className="px-4 py-2">Status</th><th className="px-4 py-2">Last update</th><th className="px-4 py-2" /></tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {rows.map((h) => (
                     <tr key={h.id} className={h.is_quiet ? "bg-red-50/60" : ""}>
-                      <td className="px-4 py-2.5"><span className="font-semibold text-gray-900">{h.title}</span><span className="block text-[11px] text-gray-500">{skillLabel(h.skill)} · #{h.id} · {fmtDateTime(h.created_at)}</span></td>
+                      <td className="px-4 py-2.5"><span className="font-semibold text-gray-900">{h.title}</span><span className="block text-[11px] text-gray-500">{skillLabel(h.skill)} · #{h.id} · {fmtDateTime(h.created_at)}</span><span className="mt-0.5 line-clamp-2 max-w-xs text-xs text-gray-700">{h.brief}</span>{(h.budget_note || h.preferred_time) && <span className="block text-[11px] text-gray-500">{[h.budget_note && `💵 ${h.budget_note}`, h.preferred_time && `🕒 ${h.preferred_time}`].filter(Boolean).join(" · ")}</span>}</td>
                       <td className="px-4 py-2.5 text-xs">{h.dropshipper?.business_name || h.dropshipper?.name}<span className="block text-gray-500">{h.dropshipper?.phone}</span></td>
                       <td className="px-4 py-2.5 text-xs">{h.freelancer?.business_name || h.freelancer?.name}<span className="block text-gray-500">{h.freelancer?.phone}</span></td>
                       <td className="px-4 py-2.5"><StatusPill status={h.status} />{h.is_quiet && <span className="mt-1 block text-[11px] font-bold text-red-700">No update 3+ days</span>}{h.rating && <span className="mt-1 block text-[11px]">⭐ {h.rating}/5</span>}</td>
@@ -151,10 +183,10 @@ function FreelancersTab() {
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or phone" className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm" />
         </div>
       </div>
-      <p className="text-xs text-gray-500">Partners appear here after they fill their freelance listing in the Partner Portal. Check their profile, portfolio and past results before verifying.</p>
+      <p className="text-xs text-gray-500">Partners appear here after they fill their freelance listing in the Partner Portal. Check their profile, portfolio and past results before verifying. Dropshippers see only the services of verified experts, without name, links or contact.</p>
       {isLoading ? <p className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
-        : isError ? <p className="py-12 text-center text-sm text-red-600">Could not load freelancers.</p>
-          : rows.length === 0 ? <p className="rounded-xl border border-gray-200 bg-white py-12 text-center text-sm text-gray-500">No freelancers here.</p> : (
+        : isError ? <p className="py-12 text-center text-sm text-red-600">Could not load experts.</p>
+          : rows.length === 0 ? <p className="rounded-xl border border-gray-200 bg-white py-12 text-center text-sm text-gray-500">No experts here.</p> : (
             <div className={`grid grid-cols-1 gap-3 lg:grid-cols-2 ${isFetching ? "opacity-70" : ""}`}>
               {rows.map((f) => (
                 <article key={f.id} className="rounded-xl border border-gray-200 bg-white p-4">
@@ -194,10 +226,10 @@ export default function AdminFreelance() {
     <div className="space-y-5 p-4 sm:p-6">
       <div>
         <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900"><BriefcaseBusiness className="h-5 w-5 text-teal-600" /> Freelance marketplace</h1>
-        <p className="mt-1 text-xs text-gray-600">Dropshippers hire verified partners (ad marketers, designers, video editors, page managers, writers). Phase 1: they pay each other directly; ResellerBrain verifies freelancers and monitors every job.</p>
+        <p className="mt-1 text-xs text-gray-600">Dropshippers see the work of verified experts, but not who they are, and send you a hire request. Talk with both sides and change the status here.</p>
       </div>
       <div role="tablist" className="flex gap-1 border-b border-gray-200">
-        {[["jobs", "Jobs"], ["freelancers", "Freelancers"]].map(([v, l]) => (
+        {[["jobs", "Requests & jobs"], ["freelancers", "Experts"]].map(([v, l]) => (
           <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === v ? "border-teal-600 text-teal-700" : "border-transparent text-gray-600 hover:text-gray-900"}`}>{l}</button>
         ))}

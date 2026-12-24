@@ -8,7 +8,7 @@ import HireThread from "../../../components/freelance/HireThread";
 import { StatusPill, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
 import { track } from "../../../utils/activityTracker";
 
-/** Dropshipper panel → My Hires (/app/my-hires): jobs with freelancers, updates, complete + review. */
+/** Dropshipper panel → My Hires (/app/my-hires): requests sent to ResellerBrain and the jobs from them: messages, complete + review. */
 
 function ReviewBox({ id }) {
   const [rating, setRating] = useState(5);
@@ -25,7 +25,7 @@ function ReviewBox({ id }) {
   };
   return (
     <div className="w-full space-y-2 rounded-lg bg-amber-50 p-3">
-      <p className="text-sm font-bold text-gray-900">ফ্রিল্যান্সারকে রেটিং দিন</p>
+      <p className="text-sm font-bold text-gray-900">এক্সপার্টের কাজের রেটিং দিন</p>
       <div className="flex gap-1" role="radiogroup" aria-label="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={rating === n} onClick={() => setRating(n)}
@@ -58,7 +58,7 @@ function HireDetail({ id, onBack }) {
   };
 
   if (isLoading || !hire) return <p className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>;
-  const open = hire.status === "requested" || hire.status === "active";
+  const open = ["requested", "contacted", "active"].includes(hire.status);
   return (
     <div className="space-y-3">
       <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← সব কাজ</button>
@@ -99,7 +99,7 @@ export default function MyHires() {
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-gray-900">আমার হায়ার করা কাজ</h1>
+        <h1 className="text-xl font-bold text-gray-900">আমার রিকোয়েস্ট ও কাজ</h1>
         <Link to="/app/hire-experts" className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">+ নতুন এক্সপার্ট খুঁজুন</Link>
       </div>
       {openId ? <HireDetail id={openId} onBack={() => setOpen(null)} /> : (
@@ -114,7 +114,7 @@ export default function MyHires() {
           {isLoading ? <p className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
             : rows.length === 0 ? (
               <div className="rounded-xl border border-gray-200 bg-white py-14 text-center text-sm text-gray-500">
-                এখনো কাউকে হায়ার করেননি। <Link to="/app/hire-experts" className="font-semibold text-teal-700 underline">এক্সপার্ট খুঁজুন</Link>
+                এখনো কোনো রিকোয়েস্ট পাঠাননি। <Link to="/app/hire-experts" className="font-semibold text-teal-700 underline">এক্সপার্ট খুঁজুন</Link>
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -124,7 +124,7 @@ export default function MyHires() {
                       <span className="text-sm font-bold text-gray-900">{h.title}</span>
                       <StatusPill status={h.status} lang="bn" />
                     </div>
-                    <p className="mt-1 text-xs text-gray-500">{h.freelancer?.business_name || h.freelancer?.name} · {skillLabel(h.skill, "bn")} · {fmtDateTime(h.created_at)} · 💬 {h.updates_count}</p>
+                    <p className="mt-1 text-xs text-gray-500">{h.mode === "admin" ? "ResellerBrain-এর মাধ্যমে" : h.freelancer?.business_name || h.freelancer?.name} · {skillLabel(h.skill, "bn")} · {fmtDateTime(h.created_at)} · 💬 {h.updates_count}</p>
                   </button>
                 ))}
               </div>
