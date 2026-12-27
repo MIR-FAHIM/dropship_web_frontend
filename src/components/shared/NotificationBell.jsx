@@ -7,6 +7,7 @@ import {
   useMarkAllNotificationsReadMutation,
   useReadUnreadNotificationMutation,
 } from "../../redux/features/notification";
+import { notificationLink } from "../../utils/notificationLink";
 
 const getPayload = (response) => response?.data?.data || response?.data || response || {};
 
@@ -63,6 +64,11 @@ const NotificationBell = ({ viewAllPath, buttonClassName = "" }) => {
   }, [open]);
 
   const handleClick = async (notification) => {
+    const to = notificationLink(notification);
+    if (to) {
+      setOpen(false);
+      navigate(to);
+    }
     if (!notification?.id || notification.is_seen) return;
     try {
       await toggleRead({ notificationId: notification.id, is_seen: true, user_id: Number(userId) }).unwrap();
@@ -146,6 +152,7 @@ const NotificationBell = ({ viewAllPath, buttonClassName = "" }) => {
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-gray-500">
                           {tags.map((tag) => <span key={tag} className="rounded bg-gray-100 px-1.5 py-0.5 capitalize">{String(tag).replace(/_/g, " ")}</span>)}
                           <span>{formatTime(notification.created_at)}</span>
+                          {notificationLink(notification) && <span className="font-bold text-blue-700">প্রোডাক্ট দেখুন →</span>}
                         </div>
                       </div>
                       {!isSeen && <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600" />}

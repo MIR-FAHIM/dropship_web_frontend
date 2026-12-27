@@ -11,6 +11,7 @@ import {
  * Admin product page → product command center, phase 3 ("ক্যাম্পেইন ড্রপশিপার"):
  * dropshippers the team pushes to run a campaign with this product, their orders of it (counted live
  * from real orders since they were added), and "send to dropshipper" (app notification + WhatsApp).
+ * They see the product on their dashboard as soon as they are added, and answer there.
  */
 
 const STATUS = {
@@ -18,6 +19,14 @@ const STATUS = {
   agreed: { label: "রাজি হয়েছে", cls: "bg-sky-100 text-sky-800" },
   running: { label: "অ্যাড চলছে", cls: "bg-green-100 text-green-800" },
   stopped: { label: "বন্ধ", cls: "bg-gray-200 text-gray-600" },
+};
+
+/** What the dropshipper answered on the dashboard. */
+const ANSWER = {
+  run: { label: "অ্যাড চালাতে রাজি", cls: "bg-sky-100 text-sky-800" },
+  help: { label: "সাহায্য চেয়েছেন", cls: "bg-red-100 text-red-800" },
+  running: { label: "অ্যাড চালু করেছেন", cls: "bg-green-100 text-green-800" },
+  no: { label: "আগ্রহী না", cls: "bg-gray-200 text-gray-700" },
 };
 
 const bn = (n) => Number(n || 0).toLocaleString("bn-BD");
@@ -53,7 +62,10 @@ function AddDropshippers({ productId, act, busy, onDone }) {
   return (
     <div className="mt-3 rounded-xl border border-dashed border-gray-300 bg-gray-50/60 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h4 className="text-sm font-bold text-gray-800">ড্রপশিপার যোগ করুন</h4>
+        <div>
+          <h4 className="text-sm font-bold text-gray-800">ড্রপশিপার যোগ করুন</h4>
+          <p className="text-xs text-gray-600">গত ৩০ দিনে যারা এই প্রোডাক্ট বেশি দেখেছেন তারা আগে। যোগ করলেই প্রোডাক্টটি তাদের ড্যাশবোর্ডে দেখাবে।</p>
+        </div>
         <button type="button" onClick={onDone} aria-label="বন্ধ" className="rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700"><X className="h-4 w-4" /></button>
       </div>
       <div className="relative">
@@ -71,9 +83,20 @@ function AddDropshippers({ productId, act, busy, onDone }) {
               <input type="checkbox" checked={!!picked[u.id]} onChange={() => toggle(u)} className="h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold text-gray-800">{u.name} <span className="font-normal text-gray-400">#{u.id}</span></span>
-                <span className="text-xs text-gray-500">{u.phone || "—"}{u.is_banned ? " · ব্যানড" : ""}</span>
+                <span className="block text-xs text-gray-500">{u.phone || "—"}{u.is_banned ? " · ব্যানড" : ""}</span>
+                {u.all_clicks_30d !== undefined && (
+                  <span className="block text-xs text-gray-600">
+                    {u.all_clicks_30d > 0 ? `৩০ দিনে সব প্রোডাক্ট ${bn(u.all_clicks_30d)} বার দেখেছেন` : "৩০ দিনে কোনো প্রোডাক্ট দেখেননি"}
+                    {u.orders_any_product > 0 ? ` · মোট ${bn(u.orders_any_product)}টি অর্ডার` : " · এখনো অর্ডার করেননি"}
+                  </span>
+                )}
+                {(u.clicks_30d > 0 || u.orders_all_time > 0) && (
+                  <span className="mt-1 flex flex-wrap gap-1.5">
+                  {u.clicks_30d > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-gray-900">🔥 এটি {bn(u.clicks_30d)} বার দেখেছেন</span>}
+                  {u.orders_all_time > 0 && <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-bold text-green-700">আগে {bn(u.orders_all_time)}টি অর্ডার</span>}
+                  </span>
+                )}
               </span>
-              {u.orders_all_time > 0 && <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-bold text-green-700">আগে {bn(u.orders_all_time)}টি অর্ডার</span>}
             </label>
           </li>
         ))}
@@ -123,8 +146,15 @@ function Row({ r, message, act, busy, selected, onSelect }) {
       </div>
       <p className="mt-1 text-[11px] text-gray-500">
         যোগ করার পর থেকে · মোট {bn(o.all_time)}টি অর্ডার{o.last_order_at ? ` · শেষ অর্ডার ${when(o.last_order_at)}` : ""}
+        {r.seen_at ? ` · ড্যাশবোর্ডে দেখেছেন (${when(r.seen_at)})` : r.seen_at === null ? " · ড্যাশবোর্ডে এখনো দেখেননি" : ""}
         {r.sent_count > 0 ? ` · ${bn(r.sent_count)} বার পাঠানো (${when(r.last_sent_at)})` : " · এখনো পাঠানো হয়নি"}
       </p>
+
+      {ANSWER[r.answer] && (
+        <p className="mt-1.5 text-xs text-gray-600">
+          উত্তর: <span className={`rounded-full px-2 py-0.5 font-bold ${ANSWER[r.answer].cls}`}>{ANSWER[r.answer].label}</span> {when(r.answered_at)}
+        </p>
+      )}
 
       {editing ? (
         <div className="mt-2 flex gap-2">
@@ -204,6 +234,8 @@ export default function ProductCampaignCard({ productId }) {
         <h2 className="flex items-center gap-2 text-sm font-bold text-gray-800"><Megaphone className="h-4 w-4 text-gray-500" />ক্যাম্পেইন ড্রপশিপার</h2>
         <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
           <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700">👥 {bn(c.totals.dropshippers)} জন</span>
+          {c.totals.seen !== undefined && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700">👁 {bn(c.totals.seen)} জন দেখেছেন</span>}
+          {c.totals.need_help > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-800">🙋 {bn(c.totals.need_help)} জন সাহায্য চেয়েছেন</span>}
           <span className="rounded-full bg-green-50 px-2 py-0.5 text-green-700">▶ {bn(c.totals.running)} জন অ্যাড চালাচ্ছে</span>
           <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">🛒 {bn(c.totals.orders)}টি অর্ডার · {bn(c.totals.delivered)} ডেলিভারড</span>
         </div>
@@ -233,7 +265,7 @@ export default function ProductCampaignCard({ productId }) {
             </button>
           )}
         </div>
-        <p className="mt-1 text-[11px] text-gray-500">অ্যাপে নোটিফিকেশন ও ফোনে পুশ যাবে (বন্ধ করা ড্রপশিপার বাদে)। WhatsApp-এ পাঠাতে প্রতিটি ড্রপশিপারের WhatsApp বাটন চাপুন।</p>
+        <p className="mt-1 text-[11px] text-gray-500">ড্রপশিপারের ড্যাশবোর্ডে প্রোডাক্টটি আগে থেকেই দেখায়। এখানে পাঠালে অ্যাপে নোটিফিকেশন ও ফোনে পুশও যাবে (বন্ধ করা ড্রপশিপার বাদে)। WhatsApp-এ পাঠাতে প্রতিটি ড্রপশিপারের WhatsApp বাটন চাপুন।</p>
       </div>
 
       {/* suggestions */}

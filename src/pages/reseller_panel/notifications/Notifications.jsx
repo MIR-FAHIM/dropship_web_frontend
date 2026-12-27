@@ -9,6 +9,8 @@ import {
   useReadUnreadNotificationMutation,
 } from "../../../redux/features/notification";
 import { track } from "../../../utils/activityTracker";
+import { Link } from "react-router-dom";
+import { notificationLink } from "../../../utils/notificationLink";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100";
@@ -48,6 +50,7 @@ const formatDateTime = (value) => {
 
 const NotificationItem = ({ item, onToggle, busy }) => {
   const isSeen = item.is_seen;
+  const to = notificationLink(item);
 
   return (
     <div className={`rounded-xl border p-4 transition ${isSeen ? "border-gray-200 bg-white" : "border-blue-200 bg-blue-50"}`}>
@@ -66,6 +69,11 @@ const NotificationItem = ({ item, onToggle, busy }) => {
               {formatDateTime(item.created_at)}
             </span>
           </div>
+          {to && (
+            <Link to={to} onClick={() => !isSeen && onToggle(item)} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-blue-700 underline">
+              প্রোডাক্ট দেখুন
+            </Link>
+          )}
         </div>
         <button
           type="button"

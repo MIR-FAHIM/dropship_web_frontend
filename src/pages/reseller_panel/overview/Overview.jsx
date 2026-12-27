@@ -8,6 +8,7 @@ import { useGetProductClicksLeaderboardQuery } from "../../../redux/features/rep
 import { getLeaderboardDateRange } from "../../../utils/productLeaderboard.utils";
 import ResellerJourney from "./ResellerJourney";
 import TakeCareCard from "../take_care/TakeCareCard";
+import CampaignProductsCard from "../campaign/CampaignProductsCard";
 import {
   FaBoxOpen, FaTrophy, FaRocket, FaBook, FaVideo,
   FaStore, FaChartBar, FaWallet, FaMoneyBillWave, FaHeadset,
@@ -267,6 +268,9 @@ const Overview = () => {
     <div className="flex flex-col lg:flex-row gap-5">
       {/* Left Section - Dashboard Menu */}
       <div className="flex-1">
+        {/* Products the team asked this dropshipper to advertise */}
+        <CampaignProductsCard />
+
         {/* Confidence-Building Container */}
         <div className="bg-white p-4 sm:p-6 rounded-lg shadow-lg border border-gray-100 mb-6">
           <h2 className="text-2xl font-bold text-gray-800 mb-1">

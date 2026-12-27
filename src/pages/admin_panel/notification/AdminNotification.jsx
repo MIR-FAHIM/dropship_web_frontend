@@ -30,6 +30,9 @@ const AdminNotification = () => {
               <div>
                 <div className="font-semibold text-lg">{notification.title}</div>
                 <div className="text-gray-600">{notification.subtitle}</div>
+                {notification.link?.startsWith("/admin-panel/") && (
+                  <a href={notification.link} className="text-sm font-semibold text-blue-700 underline">Open</a>
+                )}
                 <div className="text-xs text-gray-400 mt-1">
                   {new Date(notification.created_at).toLocaleString()}
                 </div>
