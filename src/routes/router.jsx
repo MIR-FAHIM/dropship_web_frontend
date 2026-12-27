@@ -141,6 +141,7 @@ import MarketerProfile from "../pages/marketer_panel/MarketerProfile";
 // route generator func
 import { routeGenerator } from "../utils/routeGenerator";
 import Seo from "../seo/Seo";
+import PartnerApiGuide from "../pages/developers/PartnerApiGuide";
 
 // Public pages: title, meta tags and schema.org data from src/seo/seoData.js
 const withSeo = (path, element) => (
@@ -190,6 +191,11 @@ export const router = createBrowserRouter([
     // Public: Meta app "Data deletion instructions URL" and the deletion status link.
     path: "/data-deletion",
     element: withSeo("/data-deletion", <DataDeletionPage />),
+  },
+  {
+    // Public: dropshippers send this link to their website developer.
+    path: "/developers/partner-api",
+    element: withSeo("/developers/partner-api", <PartnerApiGuide />),
   },
   {
     path: "/terms-and-conditions",

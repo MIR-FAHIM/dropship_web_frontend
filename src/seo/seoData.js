@@ -281,6 +281,8 @@ export const PAGES = {
   "/admin-login": { path: "/admin-login", title: "Admin Login | ResellerBrain", index: false },
   "/contact-us": { path: "/contact-us", title: "Contact | ResellerBrain", index: false },
   "/software-offer": { path: "/software-offer", title: "Software Offer", index: false },
+  // For developers who get the link from a dropshipper; it explains wholesale prices, so it stays out of search.
+  "/developers/partner-api": { path: "/developers/partner-api", title: "Partner API Guide | ResellerBrain", description: "How to connect your own online shop to ResellerBrain: products, orders, delivery status and webhooks.", lang: "en", index: false },
   "/picnic-registration": { path: "/picnic-registration", title: "Picnic Registration", index: false },
   "/registered-members": { path: "/registered-members", title: "Registered Members", index: false },
   "/all-product-category": { path: "/all-product-category", title: "সব পণ্য | ResellerBrain", index: false },

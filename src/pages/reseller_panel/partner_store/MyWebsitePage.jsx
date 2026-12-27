@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   Globe,
   Key,
+  BookOpen,
   Copy,
   Check,
   Eye,
@@ -65,9 +66,9 @@ export default function MyWebsitePage() {
     }
   }, [store]);
 
-  const handleCopy = (text, fieldName) => {
+  const handleCopy = (text, fieldName, isKey = true) => {
     if (!text) return;
-    track("website.copy_key", { value: fieldName }); // the field name only, never the key itself
+    if (isKey) track("website.copy_key", { value: fieldName }); // the field name only, never the key itself
     navigator.clipboard.writeText(text);
     setCopiedField(fieldName);
     toast.success(`${fieldName} ক্লিপবোর্ডে কপি করা হয়েছে!`);
@@ -344,6 +345,22 @@ export default function MyWebsitePage() {
 
         {/* Right Column: API Keys Dock */}
         <div className="lg:col-span-5 space-y-6">
+          <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+            <h2 className="flex items-center gap-2 text-base font-bold text-gray-900">
+              <BookOpen className="h-5 w-5 text-blue-600" aria-hidden="true" /> ডেভেলপার গাইড
+            </h2>
+            <p className="mt-1 text-sm text-gray-700">
+              ওয়েবসাইট কীভাবে কানেক্ট করতে হয় তা এখানে লেখা আছে। লিংকটি আপনার ডেভেলপারকে পাঠান।
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a href="/developers/partner-api" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">
+                <ExternalLink className="h-4 w-4" aria-hidden="true" /> গাইড দেখুন
+              </a>
+              <button type="button" onClick={() => handleCopy(`${window.location.origin}/developers/partner-api`, "গাইডের লিংক", false)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                {copiedField === "গাইডের লিংক" ? <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />} লিংক কপি করুন
+              </button>
+            </div>
+          </div>
           <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2">
