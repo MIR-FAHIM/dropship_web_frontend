@@ -1,11 +1,20 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
-import { Check, Copy } from "lucide-react";
 import { SITE } from "../../seo/seoData.js";
+import AskClaude from "./AskClaude";
+import EasyStart from "./PartnerApiEasyStart";
+import { Code, Section } from "./GuideParts";
 import { EXAMPLES, PARTNER_API_URL } from "./partnerApiExamples";
 
-/** Public page /developers/partner-api (no login): a dropshipper sends this link to their website developer. */
+/** Public page /developers/partner-api (no login): first an easy part for shop owners in Bangla or English, then the full guide for developers. */
+const EASY = [
+  ["how", ["কীভাবে কাজ করে", "How it works"]],
+  ["website", ["আপনার ওয়েবসাইট", "Your website"]],
+  ["words", ["শব্দের মানে", "Simple words"]],
+  ["faq", ["প্রশ্ন ও উত্তর", "Questions"]],
+  ["claude", ["Claude AI-কে জিজ্ঞেস করুন", "Ask Claude AI"]],
+];
 const SECTIONS = [
   ["start", "Start"],
   ["products", "Products"],
@@ -16,33 +25,6 @@ const SECTIONS = [
   ["errors", "Errors"],
   ["checklist", "Before you go live"],
 ];
-
-function Code({ children, label }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(children);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false); // no clipboard access: the text can still be selected
-    }
-  };
-
-  return (
-    <div className="overflow-hidden rounded-xl bg-gray-900">
-      <div className="flex items-center justify-between border-b border-gray-700 py-1 pl-4 pr-2 text-xs text-gray-300">
-        <span>{label}</span>
-        <button type="button" onClick={copy} aria-label={`Copy: ${label}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 font-semibold text-gray-200 hover:bg-gray-700">
-          {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-          {copied ? "Copied" : "Copy"}
-        </button>
-      </div>
-      <pre tabIndex={0} aria-label={label} className="max-h-[28rem] overflow-auto p-4 text-xs leading-relaxed text-gray-100"><code>{children}</code></pre>
-    </div>
-  );
-}
-Code.propTypes = { children: PropTypes.string.isRequired, label: PropTypes.string.isRequired };
 
 /** The same example in PHP and Node.js. */
 function TwoLanguages({ php, node, label }) {
@@ -62,16 +44,6 @@ function TwoLanguages({ php, node, label }) {
   );
 }
 TwoLanguages.propTypes = { php: PropTypes.string.isRequired, node: PropTypes.string.isRequired, label: PropTypes.string.isRequired };
-
-function Section({ id, title, children }) {
-  return (
-    <section id={id} className="scroll-mt-6 space-y-4 rounded-2xl border border-gray-200 bg-white p-5 text-sm leading-relaxed text-gray-700 shadow-sm sm:p-7">
-      <h2 className="text-xl font-bold text-gray-900">{title}</h2>
-      {children}
-    </section>
-  );
-}
-Section.propTypes = { id: PropTypes.string.isRequired, title: PropTypes.string.isRequired, children: PropTypes.node };
 
 function Endpoint({ method, path, children }) {
   return (
@@ -109,35 +81,72 @@ Table.propTypes = { head: PropTypes.arrayOf(PropTypes.string).isRequired, rows: 
 
 const LIST = "list-disc space-y-1.5 pl-5";
 
+function Menu({ title, links }) {
+  return (
+    <div>
+      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">{title}</p>
+      <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-0.5">
+        {links.map(([id, name]) => (
+          <li key={id}>
+            <a href={`#${id}`} className="block rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-700 lg:border-transparent lg:bg-transparent lg:py-1.5">{name}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+Menu.propTypes = { title: PropTypes.string.isRequired, links: PropTypes.array.isRequired };
+
 export default function PartnerApiGuide() {
+  const [english, setEnglish] = useState(false);
+  const guideRef = useRef(null);
+  const t = ([bn, en]) => (english ? en : bn);
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-8">
           <Link to="/" className="inline-block"><img src={SITE.logo} alt="ResellerBrain" className="h-9 w-auto" /></Link>
-          <h1 className="mt-5 text-2xl font-bold text-gray-900 sm:text-3xl">Connect your website to ResellerBrain</h1>
+          <div className="mt-5 flex gap-2" role="group" aria-label="Language">
+            {[["বাংলা", false], ["English", true]].map(([name, value]) => (
+              <button key={name} type="button" aria-pressed={english === value} onClick={() => setEnglish(value)}
+                className={`min-h-9 rounded-lg border px-3 text-sm font-semibold ${english === value ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}>
+                {name}
+              </button>
+            ))}
+          </div>
+          <h1 className="mt-4 text-2xl font-bold text-gray-900 sm:text-3xl">
+            {t(["আপনার ওয়েবসাইট ResellerBrain-এর সাথে কানেক্ট করুন", "Connect your website to ResellerBrain"])}
+          </h1>
           <p className="mt-2 max-w-3xl text-gray-600">
-            A guide for developers. Show ResellerBrain products on your own online shop, send orders to ResellerBrain and follow the delivery.
+            {t(["আপনার নিজের ওয়েবসাইটে ResellerBrain-এর প্রোডাক্ট দেখান, অর্ডার নিন, ডেলিভারি আমরা দেব। ওয়েবসাইট যে কেউ বানিয়ে থাকুক, সমস্যা নেই।",
+              "Show ResellerBrain products on your own website and take orders. We deliver them. It does not matter who built your website."])}
           </p>
-          <p className="mt-3 max-w-3xl text-sm text-gray-600">
-            ড্রপশিপারদের জন্য: এই পেজের লিংকটি আপনার ওয়েবসাইটের ডেভেলপারকে পাঠান। API Key ও Secret পাবেন{" "}
-            <Link to="/app/my-website" className="font-semibold text-blue-700 underline">My Website</Link> পেজে।
-          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href="#website" className="inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">{t(["আমি দোকানের মালিক", "I own the shop"])}</a>
+            <a href="#start" className="inline-flex min-h-11 items-center rounded-xl border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50">{t(["আমি ডেভেলপার", "I am the developer"])}</a>
+            <Link to="/app/my-website" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-blue-700 underline">{t(["API Key নিন (My Website)", "Get the API keys (My Website)"])}</Link>
+          </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-6xl gap-8 px-4 py-6 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)]">
         <nav aria-label="On this page" className="mb-6 lg:mb-0">
-          <ul className="flex flex-wrap gap-2 lg:sticky lg:top-6 lg:flex-col lg:gap-1">
-            {SECTIONS.map(([id, name]) => (
-              <li key={id}>
-                <a href={`#${id}`} className="block rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-700 lg:border-transparent lg:bg-transparent">{name}</a>
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-4 lg:sticky lg:top-6">
+            <Menu title={t(["সবার জন্য", "For everyone"])} links={EASY.map(([id, name]) => [id, t(name)])} />
+            <Menu title={t(["ডেভেলপারদের জন্য", "For developers"])} links={SECTIONS} />
+          </div>
         </nav>
 
         <main className="min-w-0 space-y-6">
+          <EasyStart t={t} />
+          <AskClaude t={t} guideRef={guideRef} />
+
+          <div ref={guideRef} className="space-y-6">
+          <div className="pt-4">
+            <h2 className="text-2xl font-bold text-gray-900">{t(["ডেভেলপারদের জন্য", "For developers"])}</h2>
+            <p className="mt-1 text-sm text-gray-600">{t(["এখান থেকে পুরো টেকনিক্যাল গাইড, ইংরেজিতে। যেকোনো প্রোগ্রামিং ভাষায় কাজ করে।", "The full technical guide. It works with every programming language."])}</p>
+          </div>
+
           <Section id="start" title="1. Start">
             <ol className="list-decimal space-y-1.5 pl-5">
               <li>The dropshipper signs in to ResellerBrain and opens <strong>My Website (API)</strong>.</li>
@@ -281,6 +290,7 @@ export default function PartnerApiGuide() {
               Never send your API Secret in a message.
             </p>
           </Section>
+          </div>
         </main>
       </div>
     </div>

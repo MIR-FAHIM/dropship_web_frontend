@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, BarChart3, Bot, CheckCircle2, Copy, ExternalLink, Loader2, Lock, Monitor, Package, PenLine, Search, ShieldCheck, Smartphone, Truck, Unplug, Wallet } from "lucide-react";
+import { AlertTriangle, BarChart3, Bot, CheckCircle2, Copy, ExternalLink, Globe, HelpCircle, Loader2, Lock, Monitor, Package, PenLine, Search, ShieldCheck, Smartphone, Truck, Unplug, Wallet } from "lucide-react";
 import { useDisconnectClaudeMutation, useGetClaudeConnectionQuery } from "../../../redux/features/claudeConnect";
 import { track } from "../../../utils/activityTracker";
 import PhoneSteps from "./PhoneSteps";
@@ -19,6 +19,8 @@ const QUESTIONS = [
   { icon: Wallet, text: "ResellerBrain-এ আমার ব্যালেন্স কত? এখন কত টাকা তুলতে পারব?" },
   { icon: BarChart3, text: "ResellerBrain-এ আমার ডেলিভারি হওয়া অর্ডারগুলোতে কত লাভ হয়েছে?" },
   { icon: PenLine, text: "ResellerBrain থেকে একটি নতুন পণ্য বেছে আমার জন্য ফেসবুক পোস্ট লিখে দাও" },
+  { icon: Globe, text: "ResellerBrain-এর সাথে আমার নিজের ওয়েবসাইট কীভাবে কানেক্ট করব? সহজ করে বোঝাও" },
+  { icon: HelpCircle, text: "আমার ওয়েবসাইট কি ResellerBrain-এর সাথে ঠিকমতো কানেক্ট আছে?" },
 ];
 
 const copyText = async (text, done) => {
@@ -140,7 +142,7 @@ export default function ClaudeAi() {
     <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
       <header>
         <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900"><Bot className="h-6 w-6 text-indigo-700" /> Claude AI</h1>
-        <p className="mt-1 text-sm text-gray-600">আপনার নিজের Claude অ্যাকাউন্ট ResellerBrain-এর সাথে যুক্ত করুন। তারপর পণ্য, অর্ডার, লাভ ও ওয়ালেট নিয়ে চ্যাটেই প্রশ্ন করুন।</p>
+        <p className="mt-1 text-sm text-gray-600">আপনার নিজের Claude অ্যাকাউন্ট ResellerBrain-এর সাথে যুক্ত করুন। তারপর পণ্য, অর্ডার, লাভ, ওয়ালেট ও নিজের ওয়েবসাইট কানেক্ট করা নিয়ে চ্যাটেই প্রশ্ন করুন।</p>
       </header>
 
       {isLoading ? (

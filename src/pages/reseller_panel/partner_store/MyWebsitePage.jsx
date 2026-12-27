@@ -350,7 +350,7 @@ export default function MyWebsitePage() {
               <BookOpen className="h-5 w-5 text-blue-600" aria-hidden="true" /> ডেভেলপার গাইড
             </h2>
             <p className="mt-1 text-sm text-gray-700">
-              ওয়েবসাইট কীভাবে কানেক্ট করতে হয় তা এখানে লেখা আছে। লিংকটি আপনার ডেভেলপারকে পাঠান।
+              ওয়েবসাইট কীভাবে কানেক্ট করতে হয় তা এখানে লেখা আছে। লিংকটি আপনার ডেভেলপারকে পাঠান। বুঝতে সমস্যা হলে <a href="/app/claude-ai" className="font-semibold text-blue-700 underline">Claude AI</a>-কে জিজ্ঞেস করুন।
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <a href="/developers/partner-api" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">
