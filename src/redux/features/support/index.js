@@ -1,7 +1,7 @@
 import baseApi from "../../api/baseApi";
 import API_ENDPOINTS, { buildEndpointPath } from "../../api/apiEndpoints";
 
-const supportApi = baseApi.injectEndpoints({
+const supportApi = baseApi.enhanceEndpoints({ addTagTypes: ["WaTemplateSend"] }).injectEndpoints({
   endpoints: (builder) => ({
     addSupportTicket: builder.mutation({
       query: (payload) => {
@@ -71,6 +71,12 @@ const supportApi = baseApi.injectEndpoints({
       providesTags: ["SupportTickets"],
     }),
 
+    // Admin: people with a wrong password who have not signed in since. Response: { total, not_messaged, people }
+    getLoginHelp: builder.query({
+      query: (params = {}) => ({ url: "/support-tickets/login-help", params }),
+      // Refreshes after a WhatsApp message or a password reset.
+      providesTags: ["WaTemplateSend", "PasswordLog"],
+    }),
   }),
 });
 
@@ -81,6 +87,7 @@ export const {
   useGetAllSupportTicketsQuery,
   useChangeTicketStatusMutation,
   useGetAdminUserSupportTicketsQuery,
+  useGetLoginHelpQuery,
 } = supportApi;
 
 export default supportApi;

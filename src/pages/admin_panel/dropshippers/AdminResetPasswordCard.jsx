@@ -7,7 +7,7 @@ import PasswordInput, { fieldErrorsFrom, MIN_PASSWORD_LENGTH } from "../../../co
 const EMPTY = { password: "", password_confirmation: "", note: "" };
 
 // Admin sets a new password for one dropshipper. The change is written to the password log.
-const AdminResetPasswordCard = ({ dropshipper }) => {
+const AdminResetPasswordCard = ({ dropshipper, onDone }) => {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [adminResetPassword, { isLoading }] = useAdminResetPasswordMutation();
@@ -34,6 +34,7 @@ const AdminResetPasswordCard = ({ dropshipper }) => {
       toast.success(res?.message || "পাসওয়ার্ড রিসেট হয়েছে");
       setForm(EMPTY);
       setErrors({});
+      onDone?.();
     } catch (err) {
       const serverErrors = fieldErrorsFrom(err);
       setErrors(serverErrors);

@@ -39,9 +39,10 @@ const fmt = (v) =>
  *     audiences={["lead", lead.role]} onClose={...} />
  *
  * targetType: lead | ecommerce_lead | user | wa_conversation | phone
+ * defaultBody: optional text with {placeholders}, filled in and ready when the window opens (keep it a constant).
  * onUseText(text, templateId): optional, shows "Put in message box" (WhatsApp CRM) instead of opening wa.me.
  */
-const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name, audiences, onUseText, onSent }) => {
+const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name, audiences, defaultBody, onUseText, onSent }) => {
   const [render, { isLoading: rendering }] = useRenderWaTemplateMutation();
   const [recordUse] = useRecordWaTemplateUseMutation();
 
@@ -77,11 +78,17 @@ const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name,
     setText("");
     setMissing([]);
     setSearch("");
-    render({ target_type: targetType, target_id: targetId || undefined, phone: phone || undefined })
+    render({ target_type: targetType, target_id: targetId || undefined, phone: phone || undefined, body: defaultBody })
       .unwrap()
-      .then((res) => setContext(res?.data || null))
+      .then((res) => {
+        setContext(res?.data || null);
+        if (defaultBody) {
+          setText(res?.data?.text || "");
+          setMissing(res?.data?.missing || []);
+        }
+      })
       .catch(() => setContext(null));
-  }, [open, targetType, targetId, phone, render]);
+  }, [open, targetType, targetId, phone, defaultBody, render]);
 
   const pick = async (template) => {
     setSelectedId(template?.id ?? null);

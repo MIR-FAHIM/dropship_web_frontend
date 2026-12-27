@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import DropshipperLink from '../../../components/shared/DropshipperLink';
+import LoginHelpTab from './LoginHelpTab';
 import {
   useGetAllSupportTicketsQuery,
   useChangeTicketStatusMutation,
+  useGetLoginHelpQuery,
 } from '../../../redux/features/support';
 
 const styles = `
@@ -131,7 +134,7 @@ const Badge = ({ status }) => {
   );
 };
 
-const AdminSupportTickets = () => {
+const TicketsTab = () => {
   const { data, isLoading } = useGetAllSupportTicketsQuery();
   const [changeStatus, { isLoading: saving }] = useChangeTicketStatusMutation();
 
@@ -364,6 +367,41 @@ const AdminSupportTickets = () => {
         {toast.msg}
       </div>
     </>
+  );
+};
+
+const AdminSupportTickets = () => {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'login-help' ? 'login-help' : 'tickets';
+  const { data } = useGetLoginHelpQuery({ days: 30 });
+  const waiting = data?.data?.not_messaged || 0;
+
+  const tabs = [
+    { key: 'tickets', label: 'Tickets' },
+    { key: 'login-help', label: 'Login Help', count: waiting },
+  ];
+
+  return (
+    <div>
+      <div className="mb-5 flex gap-1 border-b border-gray-200" role="tablist">
+        {tabs.map(t => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setParams(t.key === 'tickets' ? {} : { tab: t.key })}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === t.key ? 'border-red-600 text-red-600' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+          >
+            {t.label}
+            {t.count > 0 && (
+              <span className="ml-1.5 rounded-full bg-red-100 px-1.5 py-0.5 text-[11px] text-red-700">{t.count}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      {tab === 'login-help' ? <LoginHelpTab /> : <TicketsTab />}
+    </div>
   );
 };
 
