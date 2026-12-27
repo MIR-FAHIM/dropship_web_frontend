@@ -92,7 +92,7 @@ const WithdrawPage = () => {
   // Available balance for withdrawal
   const availableBalance = (() => {
     const apiAvailable = balanceData?.data?.available_balance;
-    if (apiAvailable !== undefined && apiAvailable !== null && Number(apiAvailable) > 0) {
+    if (apiAvailable !== undefined && apiAvailable !== null && !isNaN(Number(apiAvailable))) {
       return Number(apiAvailable);
     }
     return Math.max(0, totalBalance - pendingReserved);
@@ -194,6 +194,7 @@ const WithdrawPage = () => {
           <p className="text-2xl font-bold text-amber-700">
             {formatCurrency(pendingReserved)}
           </p>
+          {Number(balanceData?.data?.hire_locked) > 0 && <p className="mt-1 text-xs text-gray-700">অ্যাড জবের জন্য লক: <b>{formatCurrency(Number(balanceData.data.hire_locked))}</b></p>}
         </div>
 
         <div className="bg-blue-50 rounded-xl border border-blue-200 p-4 sm:p-5">

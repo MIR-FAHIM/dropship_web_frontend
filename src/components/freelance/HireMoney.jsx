@@ -1,0 +1,339 @@
+/* eslint-disable react/prop-types */
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Check, ImagePlus, Loader2, Lock, Trash2, Wallet, X } from "lucide-react";
+import { toast } from "sonner";
+import {
+  useAddHirePaymentMutation, useAddHireSpendMutation, useDeleteHireSpendMutation, useDropshipperHireActionMutation, useReviewHireSpendMutation, useVoidHirePaymentMutation,
+} from "../../redux/features/freelance";
+import ImageViewer from "./ImageViewer";
+import { taka, usd } from "./adExpert";
+import { fmtDateTime, imageUrl, makeT } from "./freelanceData";
+
+/**
+ * Money of an ad job, one box per panel.
+ *  Dropshipper: agree to the total (locked in the wallet), then what is locked, spent and at the end deducted.
+ *  Marketer: ad spend on their own card with screenshots, and what ResellerBrain paid them.
+ *  Admin: check the spend, pay the marketer before or after the work, ResellerBrain's income.
+ */
+const box = "rounded-xl border border-gray-200 bg-white p-4";
+const input = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900";
+const label = "block text-xs font-semibold text-gray-700";
+const solid = "inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50";
+const ghost = "inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+const METHODS = { bkash: "bKash", nagad: "Nagad", rocket: "Rocket", bank: "Bank", cash: "Cash" };
+const SPEND = { pending: ["Being checked", "যাচাই চলছে", "bg-amber-100 text-amber-900"], approved: ["Approved", "অনুমোদিত", "bg-emerald-100 text-emerald-800"], rejected: ["Not accepted", "গ্রহণ হয়নি", "bg-rose-100 text-rose-800"] };
+const today = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10); // Dhaka
+
+function Line({ name, value, strong }) {
+  return <p className={`flex justify-between gap-3 ${strong ? "border-t border-gray-100 pt-1.5 text-sm font-extrabold text-gray-900" : ""}`}><span>{name}</span><span className="shrink-0 tabular-nums">{value}</span></p>;
+}
+
+function Tile({ name, value, hint, cls = "text-gray-900" }) {
+  return (
+    <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
+      <p className="text-[11px] text-gray-600">{name}</p>
+      <p className={`text-base font-extrabold tabular-nums ${cls}`}>{value}</p>
+      {hint && <p className="text-[11px] text-gray-500">{hint}</p>}
+    </div>
+  );
+}
+
+function SpendPill({ status, lang = "en" }) {
+  const [en, bn, cls] = SPEND[status] || SPEND.pending;
+  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${cls}`}>{lang === "bn" ? bn : en}</span>;
+}
+
+/* ======================= dropshipper ======================= */
+
+export function DropshipperMoney({ hire }) {
+  const [act, { isLoading }] = useDropshipperHireActionMutation();
+  const m = hire.money;
+  if (!m || (!m.status && !m.to_agree)) return null;
+  const need = m.to_agree;
+  const agree = async () => {
+    try {
+      await act({ id: hire.id, action: "money", total: need.total }).unwrap();
+      toast.success("ধন্যবাদ! টাকা আপনার ওয়ালেটে লক করা হয়েছে।");
+    } catch (err) {
+      toast.error(err?.data?.message || "সমস্যা হয়েছে।");
+    }
+  };
+  const again = need && m.status === "locked";
+
+  return (
+    <div className="space-y-3">
+      {need && (
+        <section className="space-y-3 rounded-xl border-2 border-teal-400 bg-teal-50 p-4">
+          <div>
+            <h2 className="text-sm font-bold text-gray-900">{again ? "মোট খরচ বদলেছে, আপনার সম্মতি দরকার" : "আপনার এক্সপার্ট প্রস্তুত, এখন আপনার সম্মতি দরকার"}</h2>
+            <p className="mt-1 text-xs text-gray-700">রাজি হলে এই টাকা আপনার ওয়ালেটে লক থাকবে। এখন কোনো টাকা কাটা হবে না।</p>
+          </div>
+          <div className="space-y-1 rounded-lg bg-white p-3 text-xs text-gray-700">
+            <Line name={`অ্যাড বাজেট (${usd(need.usd, "bn")} × ${taka(need.dollar_rate, "bn")})`} value={taka(need.ads, "bn")} />
+            <Line name="সার্ভিস চার্জ" value={taka(need.fee, "bn")} />
+            <Line name="মোট লক হবে" value={taka(need.total, "bn")} strong />
+            {again && <p className="text-[11px] text-gray-600">এখন লক আছে {taka(m.locked_ads + m.locked_fee, "bn")}। রাজি হলে নতুন মোট লক হবে।</p>}
+          </div>
+          <ul className="list-disc space-y-1 pl-4 text-xs text-gray-700">
+            <li>কাজ শেষ হলে অ্যাডের আসল খরচ আর সার্ভিস চার্জ কাটা হবে। বাকি টাকা আনলক হবে।</li>
+            <li>মাঝপথে কাজ বন্ধ হলে শুধু অ্যাডে যা খরচ হয়েছে সেটাই কাটা হবে। সার্ভিস চার্জ পুরোটা আনলক হবে।</li>
+            <li>লক থাকা টাকা উইথড্র বা অর্ডারে ব্যবহার করা যাবে না।</li>
+          </ul>
+          {need.total > 0 && m.short_by > 0 ? (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-gray-900">
+              <p>আপনার ব্যবহারযোগ্য ব্যালেন্স {taka(m.available, "bn")}। আরও <b>{taka(m.short_by, "bn")}</b> রিচার্জ করুন।</p>
+              <Link to="/app/billing/payments" className={`${solid} mt-2`}><Wallet className="h-4 w-4" />রিচার্জ করুন</Link>
+            </div>
+          ) : (
+            <button type="button" disabled={isLoading} onClick={agree} className={solid}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}রাজি আছি, {taka(need.total, "bn")} লক করুন</button>
+          )}
+        </section>
+      )}
+      {m.status && (
+        <section className={`${box} space-y-2 text-xs text-gray-700`}>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-gray-900"><Wallet className="h-4 w-4 text-teal-600" />{m.status === "settled" ? "কাজের হিসাব" : "ওয়ালেটে লক আছে"}</h2>
+          {m.status === "settled" ? (
+            <>
+              <Line name={`অ্যাডের আসল খরচ (${usd(m.spent_usd, "bn")})`} value={taka(m.charged_ads, "bn")} />
+              <Line name="সার্ভিস চার্জ" value={taka(m.charged_fee, "bn")} />
+              <Line name="ওয়ালেট থেকে কাটা হয়েছে" value={taka(m.charged_ads + m.charged_fee, "bn")} strong />
+              {m.unlocked > 0 && <p className="font-semibold text-emerald-700">{taka(m.unlocked, "bn")} আনলক হয়েছে।</p>}
+            </>
+          ) : (
+            <>
+              <Line name="অ্যাড বাজেট" value={taka(m.locked_ads, "bn")} />
+              <Line name="সার্ভিস চার্জ" value={taka(m.locked_fee, "bn")} />
+              <Line name="মোট লক" value={taka(m.locked_ads + m.locked_fee, "bn")} strong />
+              <p>এ পর্যন্ত অ্যাডে খরচ (যাচাই করা): <b className="text-gray-900">{usd(m.spent_usd, "bn")} = {taka(m.spent, "bn")}</b></p>
+              {m.stop_requested_at && <p className="rounded-lg bg-amber-50 px-3 py-2 text-gray-900">আপনি কাজ বন্ধ করতে বলেছেন। ResellerBrain অ্যাডের শেষ খরচ যাচাই করে কাজ বন্ধ করবে।</p>}
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+/* ======================= marketer ======================= */
+
+function SpendForm({ hire, lang }) {
+  const t = makeT(lang);
+  const [form, setForm] = useState({ usd: "", spent_on: today(), note: "" });
+  const [file, setFile] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [add, { isLoading }] = useAddHireSpendMutation();
+  const put = (k) => (e) => { const v = e.target.value; setForm((f) => ({ ...f, [k]: v })); };
+  const submit = async (e) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    const fd = new FormData();
+    Object.entries(form).forEach(([k, v]) => v && fd.append(k, v));
+    if (file) fd.append("image", file);
+    try {
+      await add({ id: hire.id, form: fd }).unwrap();
+      toast.success(t("Added. ResellerBrain will check it.", "যোগ হয়েছে। ResellerBrain যাচাই করবে।"));
+      setForm({ usd: "", spent_on: today(), note: "" });
+      setFile(null);
+      setErrors({});
+      el.reset();
+    } catch (err) {
+      setErrors(err?.data?.errors || {});
+      toast.error(err?.data?.message || t("Could not save.", "সেভ হয়নি।"));
+    }
+  };
+  const Err = (k) => errors[k] && <span className="mt-1 block text-[11px] font-semibold text-rose-600">{errors[k][0]}</span>;
+  return (
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-2">
+      <label className={label}>{t("Spent on ads ($)", "অ্যাডে খরচ ($)")}
+        <input type="number" inputMode="decimal" step="0.01" min="0.01" max={hire.money.left_usd} required value={form.usd} onChange={put("usd")} className={input} />
+        <span className="mt-1 block text-[11px] font-normal text-gray-500">{usd(hire.money.left_usd, lang)} {t("left in the budget", "বাজেটে বাকি")}</span>{Err("usd")}
+      </label>
+      <label className={label}>{t("Date", "তারিখ")}
+        <input type="date" max={today()} required value={form.spent_on} onChange={put("spent_on")} className={input} />{Err("spent_on")}
+      </label>
+      <label className={label}>{t("Screenshot of the billing page", "বিলিং পেজের স্ক্রিনশট")}
+        <input type="file" accept="image/png,image/jpeg,image/webp" required onChange={(e) => setFile(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs text-gray-700 file:mr-2 file:rounded-lg file:border-0 file:bg-teal-600 file:px-3 file:py-2 file:font-bold file:text-white" />{Err("image")}
+      </label>
+      <label className={label}>{t("Note (optional)", "নোট (ঐচ্ছিক)")}
+        <input value={form.note} onChange={put("note")} maxLength={300} className={input} />
+      </label>
+      <button type="submit" disabled={isLoading || !file} className={`${solid} sm:col-span-2`}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{t("Add ad spend", "অ্যাড খরচ যোগ করুন")}</button>
+    </form>
+  );
+}
+
+export function ExpertMoney({ hire, lang = "en" }) {
+  const t = makeT(lang);
+  const [remove] = useDeleteHireSpendMutation();
+  const [zoom, setZoom] = useState(null);
+  const m = hire.money;
+  if (!m || (!m.can_add && !m.spends.length && !m.payments.length && hire.status !== "accepted")) return null;
+  const a = m.account;
+  const del = async (id) => {
+    if (!window.confirm(t("Delete this entry?", "এই হিসাবটি মুছবেন?"))) return;
+    try { await remove({ id: hire.id, spendId: id }).unwrap(); } catch (err) { toast.error(err?.data?.message || t("Could not delete.", "মোছা যায়নি।")); }
+  };
+  return (
+    <section className={`${box} space-y-3`}>
+      <h3 className="flex items-center gap-1.5 text-sm font-bold text-gray-900"><Wallet className="h-4 w-4 text-teal-600" />{t("Ad spend and payments", "অ্যাড খরচ ও পেমেন্ট")}</h3>
+      {m.stop_requested && m.can_add && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-gray-900">{t("Stop the ads now and add your last ad spend. ResellerBrain is closing this job.", "এখনই অ্যাড বন্ধ করুন এবং শেষ খরচটি যোগ করুন। ResellerBrain কাজটি বন্ধ করছে।")}</p>}
+      {!m.can_add && hire.status === "accepted" && <p className="text-xs text-gray-700">{t("The budget is not locked yet. Do not spend money on ads now.", "বাজেট এখনো লক হয়নি। এখন অ্যাডে টাকা খরচ করবেন না।")}</p>}
+      {a && (m.can_add || a.earned > 0 || a.paid > 0) && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Tile name={t("Approved ad cost", "অনুমোদিত অ্যাড খরচ")} value={taka(a.cost, lang)} />
+          <Tile name={t("Service charge", "সার্ভিস চার্জ")} value={a.open ? t("When completed", "কাজ শেষ হলে") : taka(a.fee, lang)} />
+          <Tile name={t("You received", "আপনি পেয়েছেন")} value={taka(a.paid, lang)} />
+          {a.open ? <Tile name={t("Whole job", "পুরো কাজে পাবেন")} value={taka(a.expected, lang)} hint={t("if all goes as planned", "সব ঠিকমতো হলে")} />
+            : <Tile name={a.due < 0 ? t("You will give back", "আপনি ফেরত দেবেন") : t("ResellerBrain will give you", "ResellerBrain আপনাকে দেবে")} value={taka(Math.abs(a.due), lang)} cls={a.due < 0 ? "text-rose-700" : "text-emerald-700"} />}
+        </div>
+      )}
+      {m.can_add && <>
+        <p className="text-xs text-gray-600">{t("Ads run on your card. Add each spend with a screenshot. ResellerBrain counts only checked spend.", "অ্যাড আপনার কার্ডে চলে। প্রতিটি খরচ স্ক্রিনশটসহ যোগ করুন। শুধু যাচাই করা খরচ হিসাবে ধরা হয়।")}</p>
+        <SpendForm hire={hire} lang={lang} />
+      </>}
+      {m.spends.length > 0 && (
+        <ul className="divide-y divide-gray-100">{m.spends.map((s) => (
+          <li key={s.id} className="flex items-center gap-3 py-2 text-xs text-gray-700">
+            <button type="button" onClick={() => setZoom(imageUrl(s.image))} aria-label={t("Open screenshot", "স্ক্রিনশট দেখুন")} className="h-10 w-14 shrink-0 cursor-zoom-in overflow-hidden rounded bg-gray-100"><img src={imageUrl(s.image)} alt="" loading="lazy" className="h-full w-full object-cover" /></button>
+            <div className="min-w-0 flex-1"><p><b className="text-gray-900">{usd(s.usd, lang)}</b> = {taka(s.cost, lang)} · {s.spent_on}</p>{s.note && <p className="break-words text-gray-500">{s.note}</p>}{s.reject_reason && <p className="break-words text-rose-700">{s.reject_reason}</p>}</div>
+            <SpendPill status={s.status} lang={lang} />
+            {s.status === "pending" && <button type="button" onClick={() => del(s.id)} aria-label={t("Delete", "মুছুন")} className="p-1.5 text-gray-400 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button>}
+          </li>
+        ))}</ul>
+      )}
+      {m.payments.length > 0 && (
+        <div><p className="text-xs font-bold text-gray-900">{t("Payments", "পেমেন্ট")}</p>
+          <ul className="mt-1 space-y-1 text-xs text-gray-700">{m.payments.map((p) => <li key={p.id}>{fmtDateTime(p.paid_at)} · <b className="text-gray-900">{p.direction === "back" && "− "}{taka(p.amount, lang)}</b> · {METHODS[p.method] || p.method}{p.trx_id && ` · ${p.trx_id}`}{p.direction === "back" && ` · ${t("you gave back", "আপনি ফেরত দিয়েছেন")}`}</li>)}</ul></div>
+      )}
+      {zoom && <ImageViewer src={zoom} onClose={() => setZoom(null)} />}
+    </section>
+  );
+}
+
+/* ======================= admin ======================= */
+
+function PayForm({ hire, account, direction, onClose }) {
+  const back = direction === "back";
+  const most = back ? Math.max(0, account.paid) : account.can_pay;
+  // Only when it is clear: approved work not paid yet, or a closed job where the marketer received too much.
+  const suggested = Math.min(most, back ? (account.open ? 0 : Math.max(0, -account.due)) : Math.max(0, account.due));
+  const [form, setForm] = useState({ amount: suggested > 0 ? String(suggested) : "", method: "bkash", trx_id: "", note: "" });
+  const [pay, { isLoading }] = useAddHirePaymentMutation();
+  const put = (k) => (e) => { const v = e.target.value; setForm((f) => ({ ...f, [k]: v })); };
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await pay({ id: hire.id, marketer_id: account.marketer_id, direction, ...form, amount: Number(form.amount) }).unwrap();
+      toast.success("Payment saved.");
+      onClose();
+    } catch (err) {
+      toast.error(err?.data?.message || "Could not save.");
+    }
+  };
+  return (
+    <form onSubmit={submit} className="mt-2 grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-4">
+      <p className="text-xs text-gray-700 sm:col-span-4">{back ? `Record money that ${account.name} gave back.` : `Send the money to ${account.name} yourself first, then record it here.`} At most {taka(most, "en")}.</p>
+      <label className={label}>Amount ৳<input type="number" inputMode="decimal" step="0.01" min="1" max={most} required value={form.amount} onChange={put("amount")} className={input} /></label>
+      <label className={label}>Method<select value={form.method} onChange={put("method")} className={input}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      <label className={label}>Transaction no.<input value={form.trx_id} onChange={put("trx_id")} required={form.method !== "cash"} maxLength={100} className={input} /></label>
+      <label className={label}>Note<input value={form.note} onChange={put("note")} maxLength={300} className={input} /></label>
+      <div className="flex gap-2 sm:col-span-4"><button type="submit" disabled={isLoading} className={solid}>{isLoading && <Loader2 className="h-4 w-4 animate-spin" />}Save payment</button><button type="button" onClick={onClose} className={ghost}>Close</button></div>
+    </form>
+  );
+}
+
+export function AdminMoney({ hire }) {
+  const [review, { isLoading: checking }] = useReviewHireSpendMutation();
+  const [voidPay, { isLoading: voiding }] = useVoidHirePaymentMutation();
+  const [form, setForm] = useState(null); // {id, direction}
+  const [zoom, setZoom] = useState(null);
+  const m = hire.money;
+  if (!m) return null;
+  const tk = (n) => taka(n, "en");
+  const need = m.need;
+  const waiting = m.spends.filter((s) => s.status === "pending").length;
+  const check = async (s, approve) => {
+    const reason = approve ? null : window.prompt("Why is it not accepted? (the marketer will see it)");
+    if (!approve && !reason?.trim()) return;
+    try { await review({ id: hire.id, spendId: s.id, approve, reason: reason?.trim() || undefined }).unwrap(); toast.success("Saved."); } catch (err) { toast.error(err?.data?.message || "Could not save."); }
+  };
+  const remove = async (p) => {
+    if (!window.confirm(`Remove this payment of ${tk(p.amount)}? It stays in the list, crossed out, and no longer counts.`)) return;
+    try { await voidPay({ id: hire.id, paymentId: p.id }).unwrap(); toast.success("Removed."); } catch (err) { toast.error(err?.data?.message || "Could not remove."); }
+  };
+  const state = m.status === "settled" ? ["bg-emerald-50 border-emerald-200", `Closed. ${tk(m.charged_ads + m.charged_fee)} was deducted from the dropshipper's wallet, ${tk(m.unlocked)} was unlocked.`]
+    : m.stop_requested_at ? ["bg-rose-50 border-rose-200", `The dropshipper wants to stop this job${m.stop_reason ? ` (${m.stop_reason})` : ""}. Check the last ad spend, then press "Stop the job".`]
+      : m.waiting_dropshipper ? ["bg-indigo-50 border-indigo-200", `Waiting for the dropshipper to agree to ${tk(need.total)}${m.status ? ` (now locked: ${tk(m.locked_ads + m.locked_fee)})` : ""}.${m.short_by > 0 ? ` Their balance is ${tk(m.short_by)} too low.` : ""}`]
+        : m.status === "locked" ? ["bg-emerald-50 border-emerald-200", `${tk(m.locked_ads + m.locked_fee)} is locked in the dropshipper's wallet. It is deducted when the job ends.`]
+          : ["bg-gray-50 border-gray-200", "No money is locked yet. The dropshipper is asked to agree to the total after the expert accepts the job."];
+
+  return (
+    <section className={`${box} space-y-4`}>
+      <h3 className="flex items-center gap-1.5 text-sm font-bold text-gray-900"><Wallet className="h-4 w-4 text-teal-600" />Money</h3>
+      <p className={`rounded-lg border px-3 py-2 text-xs text-gray-900 ${state[0]}`}>{state[1]}</p>
+      {m.status && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Tile name={m.status === "settled" ? "Agreed ad budget" : "Ad budget locked"} value={tk(m.locked_ads)} />
+          <Tile name={m.status === "settled" ? "Agreed service charge" : "Service charge locked"} value={tk(m.locked_fee)} />
+          <Tile name="Approved ad spend" value={tk(m.spent)} hint={`${usd(m.spent_usd, "en")}${m.left_usd != null ? ` · ${usd(m.left_usd, "en")} left` : ""}`} />
+          {m.status === "settled" ? <Tile name="ResellerBrain's income" value={tk(m.income)} cls={m.income < 0 ? "text-rose-700" : "text-emerald-700"} /> : <Tile name="Agreed on" value={fmtDateTime(m.agreed_at)} />}
+        </div>
+      )}
+
+      {m.spends.length > 0 && (
+        <div>
+          <p className="text-xs font-bold text-gray-900">Ad spend{waiting > 0 && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-900">{waiting} to check</span>}</p>
+          <ul className="mt-1 divide-y divide-gray-100">{m.spends.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center gap-3 py-2 text-xs text-gray-700">
+              <button type="button" onClick={() => setZoom(imageUrl(s.image))} aria-label="Open screenshot" className="h-12 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded bg-gray-100"><img src={imageUrl(s.image)} alt="" loading="lazy" className="h-full w-full object-cover" /></button>
+              <div className="min-w-[170px] flex-1">
+                <p><b className="text-sm text-gray-900">{usd(s.usd, "en")}</b> · {s.spent_on} · {s.by}</p>
+                <p className="text-gray-600">Dropshipper {tk(s.charge)} · marketer {tk(s.cost)}</p>
+                {s.note && <p className="break-words text-gray-500">{s.note}</p>}{s.reject_reason && <p className="break-words text-rose-700">{s.reject_reason}</p>}
+              </div>
+              <SpendPill status={s.status} />
+              {m.status === "locked" && (
+                <span className="flex gap-1.5">
+                  {s.status !== "approved" && <button type="button" disabled={checking} onClick={() => check(s, true)} className={ghost}><Check className="h-3.5 w-3.5 text-emerald-600" />Approve</button>}
+                  {s.status !== "rejected" && <button type="button" disabled={checking} onClick={() => check(s, false)} className={ghost}><X className="h-3.5 w-3.5 text-rose-600" />Reject</button>}
+                </span>
+              )}
+            </li>
+          ))}</ul>
+        </div>
+      )}
+
+      {m.status && m.accounts.map((a) => (
+        <div key={a.marketer_id} className="rounded-lg border border-gray-200 p-3">
+          <p className="text-xs font-bold text-gray-900">Marketer: {a.name}</p>
+          <div className="mt-1.5 space-y-1 text-xs text-gray-700">
+            <Line name="Approved ad cost" value={tk(a.cost)} />
+            <Line name="Service charge" value={a.open ? "when completed" : tk(a.fee)} />
+            {a.open && <Line name="Whole job, if completed as planned" value={tk(a.expected)} />}
+            <Line name="Paid so far" value={tk(a.paid)} />
+            {!a.open && <Line name={a.due < 0 ? "Marketer will give back" : "ResellerBrain will give"} value={tk(Math.abs(a.due))} strong />}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {a.can_pay > 0 && <button type="button" onClick={() => setForm({ id: a.marketer_id, direction: "out" })} className={ghost}>Record a payment</button>}
+            {a.paid > 0 && <button type="button" onClick={() => setForm({ id: a.marketer_id, direction: "back" })} className={ghost}>Record money given back</button>}
+          </div>
+          {form?.id === a.marketer_id && <PayForm key={form.direction} hire={hire} account={a} direction={form.direction} onClose={() => setForm(null)} />}
+        </div>
+      ))}
+
+      {m.payments.length > 0 && (
+        <div>
+          <p className="text-xs font-bold text-gray-900">Payments</p>
+          <ul className="mt-1 divide-y divide-gray-100 text-xs text-gray-700">{m.payments.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
+              <span className={p.voided_at ? "text-gray-400 line-through" : ""}>{fmtDateTime(p.paid_at)} · <b>{p.direction === "back" && "− "}{tk(p.amount)}</b> · {METHODS[p.method] || p.method}{p.trx_id && ` · ${p.trx_id}`} · {p.direction === "back" ? "from" : "to"} {p.to}{p.note && ` · ${p.note}`}{p.by && ` · by ${p.by}`}</span>
+              {!p.voided_at && <button type="button" disabled={voiding} onClick={() => remove(p)} aria-label="Remove this payment" className="p-1 text-gray-400 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button>}
+            </li>
+          ))}</ul>
+        </div>
+      )}
+      {zoom && <ImageViewer src={zoom} onClose={() => setZoom(null)} />}
+    </section>
+  );
+}

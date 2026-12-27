@@ -34,10 +34,10 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (body) => ({ url: "/dropshipper/freelance/hires", method: "POST", body }),
       invalidatesTags: ["Freelance"],
     }),
-    // action: complete | review | cancel | updates
+    // action: complete | review | cancel | updates | price {agree} | money {total}: agree, the total is locked in the wallet
     dropshipperHireAction: builder.mutation({
       query: ({ id, action, ...body }) => ({ url: `/dropshipper/freelance/hires/${id}/${action}`, method: "POST", body }),
-      invalidatesTags: ["Freelance"],
+      invalidatesTags: ["Freelance", "ResellerTransactions"],
     }),
 
     /* ---------- partner (marketer panel) ---------- */
@@ -96,8 +96,30 @@ const freelanceApi = baseApi.injectEndpoints({
       query: ({ id, action, ...body }) => ({ url: `/marketer/freelance/hires/${id}/${action}`, method: "POST", body }),
       invalidatesTags: ["Freelance"],
     }),
+    // Ad spend on the marketer's card (multipart: usd, spent_on, image, note)
+    addHireSpend: builder.mutation({
+      query: ({ id, form }) => ({ url: `/marketer/freelance/hires/${id}/spends`, method: "POST", body: form }),
+      invalidatesTags: ["Freelance"],
+    }),
+    deleteHireSpend: builder.mutation({
+      query: ({ id, spendId }) => ({ url: `/marketer/freelance/hires/${id}/spends/${spendId}`, method: "DELETE" }),
+      invalidatesTags: ["Freelance"],
+    }),
 
     /* ---------- admin ---------- */
+    reviewHireSpend: builder.mutation({
+      query: ({ id, spendId, ...body }) => ({ url: `/admin/freelance/hires/${id}/spends/${spendId}`, method: "PATCH", body }),
+      invalidatesTags: ["Freelance"],
+    }),
+    // direction out: paid to the marketer, back: the marketer gave money back
+    addHirePayment: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/freelance/hires/${id}/payments`, method: "POST", body }),
+      invalidatesTags: ["Freelance"],
+    }),
+    voidHirePayment: builder.mutation({
+      query: ({ id, paymentId }) => ({ url: `/admin/freelance/hires/${id}/payments/${paymentId}`, method: "DELETE" }),
+      invalidatesTags: ["Freelance"],
+    }),
     getAdminFreelancers: builder.query({
       query: (params = {}) => ({ url: "/admin/freelance/freelancers", params }),
       providesTags: ["Freelance"],
@@ -158,17 +180,18 @@ const freelanceApi = baseApi.injectEndpoints({
     // status: requested | contacted | active | completed | declined (note = reason the dropshipper sees)
     setAdminHireStatus: builder.mutation({
       query: ({ id, status, note }) => ({ url: `/admin/freelance/hires/${id}/status`, method: "PATCH", body: { status, note } }),
-      invalidatesTags: ["Freelance"],
+      invalidatesTags: ["Freelance", "ResellerTransactions"],
     }),
     // action: updates | cancel
     adminHireAction: builder.mutation({
       query: ({ id, action, ...body }) => ({ url: `/admin/freelance/hires/${id}/${action}`, method: "POST", body }),
-      invalidatesTags: ["Freelance"],
+      invalidatesTags: ["Freelance", "ResellerTransactions"],
     }),
   }),
 });
 
 export const {
+  useAddHireSpendMutation, useDeleteHireSpendMutation, useReviewHireSpendMutation, useAddHirePaymentMutation, useVoidHirePaymentMutation,
   useSearchHireProductsQuery, useSearchAdminHireProductsQuery, useGetHireExpertsQuery, useAssignHireMutation, useSaveHireFormMutation,
   useGetAdExpertsQuery, useGetAdExpertQuery, useGetMyAdProfileQuery, useSaveMyAdProfileMutation, useAddMyProofMutation, useDeleteMyProofMutation,
   useGetAdminExpertQuery, useSaveAdminExpertMutation, useReviewProofMutation, useReviewServiceImagesMutation, useGetExpertPricingQuery, useSaveExpertPricingMutation,

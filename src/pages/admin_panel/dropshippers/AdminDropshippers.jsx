@@ -60,6 +60,7 @@ const DropshipperBalanceCell = ({ balance, fallbackNet }) => {
   }
   const available = Number(balance.available_balance || 0);
   const reserved = Number(balance.pending_reserved || 0);
+  const hireLocked = Number(balance.hire_locked || 0);
 
   return (
     <div
@@ -73,6 +74,11 @@ const DropshipperBalanceCell = ({ balance, fallbackNet }) => {
       {reserved > 0 && (
         <p className="text-gray-500">
           উত্তোলনে আটকে: <span className="font-mono font-semibold text-amber-700">{formatTaka(reserved)}</span>
+        </p>
+      )}
+      {hireLocked > 0 && (
+        <p className="text-gray-500">
+          অ্যাড জবে লক: <span className="font-mono font-semibold text-amber-700">{formatTaka(hireLocked)}</span>
         </p>
       )}
       <p className="text-[11px] text-gray-400">

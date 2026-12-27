@@ -7,9 +7,10 @@ import {
   useVerifyFreelancerMutation,
 } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
+import { AdminMoney } from "../../../components/freelance/HireMoney";
 import JobAssign from "./JobAssign";
 import ExpertReview, { PricingBar } from "./ExpertReview";
-import { Avatar, HIRE_STATUS, Stars, StatusPill, Verified, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
+import { Avatar, HIRE_STATUS, Stars, StatusPill, Verified, fmtDateTime, money, skillLabel } from "../../../components/freelance/freelanceData";
 
 /**
  * Admin → Freelance marketplace.
@@ -17,9 +18,9 @@ import { Avatar, HIRE_STATUS, Stars, StatusPill, Verified, fmtDateTime, skillLab
  *        gives the job to an expert (JobAssign); the dropshipper never sees who the expert is, nor the expert who the dropshipper is.
  *        Older direct jobs (mode "connect") are here too, with quiet-job flags (no update for 3+ days) and cancel.
  *  Experts: partners who want to be listed; verify / unverify them.
- * Payment is outside ResellerBrain.
+ * Money of ad jobs: locked in the dropshipper's wallet, marketers are paid by hand and recorded (HireMoney).
  */
-const HIRE_FILTERS = [["open", "Open"], ["requested", "New requests"], ["to_assign", "Needs an expert"], ["contacted", "Contacted"], ["active", "In progress"], ["quiet", "No update 3+ days"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["declined", "Declined"], ["all", "All"]];
+const HIRE_FILTERS = [["open", "Open"], ["requested", "New requests"], ["to_assign", "Needs an expert"], ["contacted", "Contacted"], ["active", "In progress"], ["money", "Money to check"], ["quiet", "No update 3+ days"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["declined", "Declined"], ["all", "All"]];
 
 const ASSIGN = { price: ["Waiting for the price answer", "bg-indigo-100 text-indigo-800"], price_refused: ["Price refused", "bg-rose-100 text-rose-800"], offered: ["Waiting for the expert", "bg-sky-100 text-sky-800"], accepted: ["Accepted", "bg-emerald-100 text-emerald-800"], declined: ["Expert declined", "bg-rose-100 text-rose-800"] };
 
@@ -35,10 +36,12 @@ function useDebounced(value) {
 /** Status of a request that came to the admin. The dropshipper gets a notification for each change. */
 function StatusSelect({ hire }) {
   const [save, { isLoading }] = useSetAdminHireStatusMutation();
-  const locked = hire.status === "cancelled" || !!hire.rating;
+  const settled = hire.money?.status === "settled";
+  const locked = hire.status === "cancelled" || !!hire.rating || settled;
   const change = async (e) => {
     const status = e.target.value;
     let note;
+    if (status === "completed" && hire.money?.status === "locked" && !window.confirm(`Complete the job? ${money(hire.money.spent + hire.money.locked_fee)} will be deducted from the dropshipper's wallet: ${money(hire.money.spent)} ad cost and ${money(hire.money.locked_fee)} service charge. This can not be undone.`)) return;
     if (status === "declined") {
       note = window.prompt("Reason (the dropshipper will see it):");
       if (note === null) return;
@@ -53,10 +56,10 @@ function StatusSelect({ hire }) {
   return (
     <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-800">Status
       <select value={hire.status} onChange={change} disabled={isLoading || locked} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100">
-        {["requested", "contacted", "active", "completed", "declined", ...(hire.status === "cancelled" ? ["cancelled"] : [])].map((s) => <option key={s} value={s}>{HIRE_STATUS[s][0]}</option>)}
+        {["requested", "contacted", "active", "completed", ...(hire.money?.status === "locked" ? [] : ["declined"]), ...(hire.status === "cancelled" ? ["cancelled"] : [])].map((s) => <option key={s} value={s}>{HIRE_STATUS[s][0]}</option>)}
       </select>
       {isLoading && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
-      {locked && <span className="text-xs font-normal text-gray-500">{hire.rating ? "Rated by the dropshipper, so it is closed." : "Cancelled, so it is closed."}</span>}
+      {locked && <span className="text-xs font-normal text-gray-500">{settled && hire.status !== "cancelled" ? "The money is settled, so it is closed." : hire.rating ? "Rated by the dropshipper, so it is closed." : "Cancelled, so it is closed."}</span>}
     </label>
   );
 }
@@ -76,12 +79,18 @@ function JobPanel({ id, onBack }) {
     }
   };
   if (isLoading || !hire) return <p className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>;
+  const stop = () => {
+    const m = hire.money;
+    const reason = window.prompt(`Stop this job? Only the approved ad cost of ${money(m.spent)} will be deducted; ${money(m.locked_ads + m.locked_fee - m.spent)} will be unlocked, with the whole service charge. This can not be undone.\n\nReason (the dropshipper will see it):`, m.stop_reason || "");
+    if (reason?.trim()) run("cancel", { reason: reason.trim() }, "Job stopped. The dropshipper was notified.").catch(() => {});
+  };
   return (
     <div className="space-y-3">
       <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← All requests and jobs</button>
       {hire.mode === "admin" && <JobAssign hire={hire} />}
+      <AdminMoney hire={hire} />
       <HireThread hire={hire} viewer="admin" lang="en" canPost posting={busy} onPost={(b) => run("updates", b, hire.mode === "admin" ? `Sent to the ${b.to}.` : "Note posted. Both sides were notified.")}
-        actions={hire.mode === "admin" ? <StatusSelect hire={hire} /> : (hire.status === "requested" || hire.status === "active") ? (
+        actions={hire.mode === "admin" ? <><StatusSelect hire={hire} />{hire.money?.status === "locked" && <button type="button" disabled={busy} onClick={stop} className="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50">Stop the job</button>}</> : (hire.status === "requested" || hire.status === "active") ? (
           <button type="button" disabled={busy}
             onClick={() => { const r = window.prompt("Reason for cancelling (both sides will see it):"); if (r?.trim()) run("cancel", { reason: r }, "Job cancelled.").catch(() => {}); }}
             className="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Cancel job</button>
@@ -117,7 +126,7 @@ function JobsTab() {
         {HIRE_FILTERS.map(([v, l]) => (
           <button key={v} type="button" onClick={() => { setStatus(v); setPage(1); }}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${status === v ? "border-teal-600 bg-teal-600 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>
-            {l}{["quiet", "to_assign"].includes(v) && c[v] ? ` (${c[v]})` : ""}
+            {l}{["quiet", "to_assign", "money"].includes(v) && c[v] ? ` (${c[v]})` : ""}
           </button>
         ))}
         <div className="relative ml-auto w-full sm:w-64">
@@ -139,7 +148,7 @@ function JobsTab() {
                       <td className="px-4 py-2.5"><span className="font-semibold text-gray-900">{h.title}</span><span className="block text-[11px] text-gray-500">{skillLabel(h.skill)} · #{h.id} · {fmtDateTime(h.created_at)}</span><span className="mt-0.5 line-clamp-2 max-w-xs text-xs text-gray-700">{h.brief}</span>{h.details && <span className="block text-[11px] text-gray-500">📦 {h.details.product_name} · ${h.details.daily_budget_usd} × {h.details.days} days</span>}{(h.budget_note || h.preferred_time) && <span className="block text-[11px] text-gray-500">{[h.budget_note && `💵 ${h.budget_note}`, h.preferred_time && `🕒 ${h.preferred_time}`].filter(Boolean).join(" · ")}</span>}</td>
                       <td className="px-4 py-2.5 text-xs">{h.dropshipper?.business_name || h.dropshipper?.name}<span className="block text-gray-500">{h.dropshipper?.phone}</span></td>
                       <td className="px-4 py-2.5 text-xs">{h.freelancer?.business_name || h.freelancer?.name}<span className="block text-gray-500">{h.freelancer?.phone}</span>{ASSIGN[h.assign_status] && ["requested", "contacted", "active"].includes(h.status) && <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${ASSIGN[h.assign_status][1]}`}>{ASSIGN[h.assign_status][0]}</span>}</td>
-                      <td className="px-4 py-2.5"><StatusPill status={h.status} />{h.is_quiet && <span className="mt-1 block text-[11px] font-bold text-red-700">No update 3+ days</span>}{h.rating && <span className="mt-1 block text-[11px]">⭐ {h.rating}/5</span>}</td>
+                      <td className="px-4 py-2.5"><StatusPill status={h.status} />{h.stop_requested_at && h.money_status === "locked" && <span className="mt-1 block text-[11px] font-bold text-red-700">Wants to stop</span>}{h.is_quiet && <span className="mt-1 block text-[11px] font-bold text-red-700">No update 3+ days</span>}{h.rating && <span className="mt-1 block text-[11px]">⭐ {h.rating}/5</span>}</td>
                       <td className="px-4 py-2.5 text-xs text-gray-600">{fmtDateTime(h.last_update_at)}<span className="block text-gray-400">💬 {h.updates_count}</span></td>
                       <td className="px-4 py-2.5 text-right"><button type="button" onClick={() => setOpenId(h.id)} className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">Open</button></td>
                     </tr>

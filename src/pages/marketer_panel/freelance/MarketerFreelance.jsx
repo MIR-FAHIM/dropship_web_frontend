@@ -7,6 +7,7 @@ import {
   useFreelancerHireActionMutation, useGetFreelancerHireQuery, useGetFreelancerHiresQuery, useGetMyListingQuery, useSaveMyListingMutation,
 } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
+import { ExpertMoney } from "../../../components/freelance/HireMoney";
 import { SKILLS, StatusPill, Stars, Verified, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
 import { PageHeading, StateMessage } from "../partnerWorkspace";
 import { field, panel, primary } from "../partnerWorkspaceData";
@@ -148,6 +149,7 @@ function JobDetail({ id, onBack }) {
   return (
     <div className="space-y-3">
       <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← {t("All jobs", "সব কাজ")}</button>
+      <ExpertMoney hire={hire} lang={lang} />
       <HireThread hire={hire} viewer="freelancer" lang={lang} canPost={viaAdmin ? ["requested", "accepted", "active"].includes(hire.status) : hire.status === "active"} posting={busy}
         onPost={(b) => run("updates", b)}
         actions={viaAdmin && hire.status === "requested" ? (
@@ -158,7 +160,9 @@ function JobDetail({ id, onBack }) {
               className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">{t("Decline", "প্রত্যাখ্যান")}</button>
           </>
         ) : viaAdmin ? (["accepted", "active"].includes(hire.status) ? (
-          <button type="button" disabled={busy} onClick={() => decline(t("Why are you giving the job back? (required)", "কাজটি কেন ফেরত দিচ্ছেন? (আবশ্যক)"), t("Job given back.", "কাজ ফেরত দেওয়া হয়েছে।"))}
+          <button type="button" disabled={busy} onClick={() => decline(hire.money?.can_add
+            ? t("Add your last ad spend first; after this you can not. Why are you giving the job back? (required)", "আগে শেষ অ্যাড খরচ যোগ করুন; এরপর আর পারবেন না। কাজটি কেন ফেরত দিচ্ছেন? (আবশ্যক)")
+            : t("Why are you giving the job back? (required)", "কাজটি কেন ফেরত দিচ্ছেন? (আবশ্যক)"), t("Job given back.", "কাজ ফেরত দেওয়া হয়েছে।"))}
             className="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">{t("Give the job back", "কাজ ফেরত দিন")}</button>
         ) : null) : hire.status === "requested" ? (
           <>

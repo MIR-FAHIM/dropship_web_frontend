@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useDropshipperHireActionMutation, useGetMyHireQuery, useGetMyHiresQuery } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
+import { DropshipperMoney } from "../../../components/freelance/HireMoney";
 import { EstimateBox } from "../../../components/freelance/hireForm";
 import { PriceBox } from "../../../components/freelance/adExpert";
 import { StatusPill, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
@@ -82,19 +83,20 @@ function HireDetail({ id, onBack }) {
     <div className="space-y-3">
       <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← সব কাজ</button>
       {hire.price_offer && <PriceOffer offer={hire.price_offer} busy={busy} onAnswer={(agree) => run("price", { agree }, agree ? "ধন্যবাদ! কাজ এগোচ্ছে।" : "ResellerBrain অন্য এক্সপার্ট খুঁজবে।").catch(() => {})} />}
+      <DropshipperMoney hire={hire} />
       <HireThread hire={hire} viewer="dropshipper" lang="bn" canPost={open} posting={busy} onPost={(b) => run("updates", b)}
         actions={(
           <>
-            {hire.status === "active" && (
+            {hire.status === "active" && !hire.money && (
               <button type="button" disabled={busy} onClick={() => window.confirm("কাজটি কি সম্পন্ন হয়েছে?") && run("complete", {}, "কাজ সম্পন্ন হিসেবে চিহ্নিত হয়েছে।").catch(() => {})}
                 className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">কাজ সম্পন্ন</button>
             )}
-            {open && (
+            {open && !hire.money?.stop_requested_at && (
               <button type="button" disabled={busy}
                 onClick={() => {
                   const r = window.prompt(hire.status === "active" ? "কেন বাতিল করছেন? (আবশ্যক)" : "কেন বাতিল করছেন? (ঐচ্ছিক)");
                   if (r === null || (hire.status === "active" && !r.trim())) return;
-                  run("cancel", { reason: r }, "বাতিল করা হয়েছে।").catch(() => {});
+                  run("cancel", { reason: r }, hire.status === "active" && hire.money ? "ResellerBrain অ্যাডের খরচ যাচাই করে কাজ বন্ধ করবে।" : "অনুরোধ নেওয়া হয়েছে।").catch(() => {});
                 }}
                 className="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">বাতিল করুন</button>
             )}

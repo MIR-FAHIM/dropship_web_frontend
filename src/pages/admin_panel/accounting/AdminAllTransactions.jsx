@@ -52,6 +52,8 @@ const RESELLER_TYPE_LABELS = {
   withdraw: "ব্যালেন্স উত্তোলন (উইথড্র)",
   return_charge: "রিটার্ন চার্জ",
   return_charge_undo: "রিটার্ন চার্জ ফেরত",
+  hire_ads: "অ্যাড জব: অ্যাড খরচ",
+  hire_fee: "অ্যাড জব: সার্ভিস চার্জ",
 };
 
 const STATUS_CONFIG = {
@@ -426,6 +428,8 @@ const AdminAllTransactions = () => {
                     <option value="advance_refund">অগ্রিম রিফান্ড</option>
                     <option value="withdraw">ব্যালেন্স উত্তোলন (উইথড্র)</option>
                     <option value="return_charge">রিটার্ন চার্জ</option>
+                    <option value="hire_ads">অ্যাড জব: অ্যাড খরচ</option>
+                    <option value="hire_fee">অ্যাড জব: সার্ভিস চার্জ</option>
                   </>
                 )}
               </select>

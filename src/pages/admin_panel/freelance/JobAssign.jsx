@@ -97,7 +97,9 @@ function FormEditor({ hire, onClose }) {
   );
 }
 
-const ACTIONS = { edited: "Corrected the request", assigned: "Gave the job to", unassigned: "Took the job back", price_sent: "Sent the dropshipper the price of", price_agreed: "Agreed to the price", price_refused: "Refused the price", accepted: "Accepted the job", declined: "Declined the job" };
+const ACTIONS = { edited: "Corrected the request", assigned: "Gave the job to", unassigned: "Took the job back", price_sent: "Sent the dropshipper the price of", price_agreed: "Agreed to the price", price_refused: "Refused the price", accepted: "Accepted the job", declined: "Declined the job",
+  money_locked: "Agreed to the total; money locked", money_settled: "Closed the money", stop_requested: "Asked to stop the job", spend_approved: "Approved ad spend", spend_rejected: "Did not accept ad spend", payment: "Recorded a payment to the marketer", payment_back: "Recorded money given back", payment_void: "Removed a payment" };
+const amounts = (d) => [d?.usd != null && `$${d.usd}`, d?.amount != null && money(d.amount), d?.ads != null && `ads ${money(d.ads)}`, d?.fee != null && `service charge ${money(d.fee)}`, d?.unlocked != null && `unlocked ${money(d.unlocked)}`].filter(Boolean).join(", ");
 const FIELDS = { brief: "Text", budget_note: "Budget note", preferred_time: "Time to talk", platform: "Platform", campaign: "Campaign", page_link: "Page link", website_url: "Website", category: "Category", product_name: "Product", video: "Video", video_link: "Video link", daily_budget_usd: "Daily budget $", days: "Days", experience: "Experience", experience_note: "Experience note" };
 const MAPS = { platform: PLATFORMS, campaign: CAMPAIGNS, video: VIDEOS, experience: EXPERIENCE };
 const show = (k, v) => (v == null || v === "" ? "—" : k === "category" ? labelOf(NICHES, v) : MAPS[k] ? pick(MAPS[k], v, "en") : String(v));
@@ -109,7 +111,7 @@ function History({ rows }) {
       <summary className="cursor-pointer text-sm font-bold text-gray-900">History ({rows.length})</summary>
       <ol className="mt-3 space-y-2.5 text-xs text-gray-700">{rows.map((r) => (
         <li key={r.id} className="border-t border-gray-100 pt-2">
-          <p><b className="text-gray-900">{r.by || "—"}</b>: {ACTIONS[r.action] || r.action} {r.data?.expert || ""}{r.data?.reason && ` — ${r.data.reason}`} <span className="text-gray-400">· {fmtDateTime(r.created_at)}</span></p>
+          <p><b className="text-gray-900">{r.by || "—"}</b>: {ACTIONS[r.action] || r.action} {r.data?.expert || ""}{r.action !== "edited" && amounts(r.data) && ` (${amounts(r.data)})`}{r.data?.reason && ` — ${r.data.reason}`} <span className="text-gray-400">· {fmtDateTime(r.created_at)}</span></p>
           {r.action === "edited" && <ul className="mt-1 space-y-0.5 pl-3">{Object.entries(r.data || {}).filter(([k]) => FIELDS[k]).map(([k, [a, b]]) => <li key={k} className="break-words"><b>{FIELDS[k]}:</b> <span className="text-gray-500 line-through">{show(k, a)}</span> → {show(k, b)}</li>)}</ul>}
         </li>
       ))}</ol>
@@ -126,7 +128,7 @@ export default function JobAssign({ hire }) {
     price: ["bg-indigo-50 border-indigo-200", `Waiting for the dropshipper to agree to the price of ${hire.offer?.expert}${hire.offer?.estimate ? ` (${money(hire.offer.estimate.total)} in total)` : ""}.`],
     price_refused: ["bg-rose-50 border-rose-200", "The dropshipper refused the other price. Choose another expert or talk with the dropshipper."],
     offered: ["bg-sky-50 border-sky-200", `Sent to ${expert}. Waiting for the answer.`],
-    accepted: ["bg-emerald-50 border-emerald-200", `${expert} accepted the job.${hire.status === "active" ? "" : " Set the status to \"In progress\" when the work can start."}`],
+    accepted: ["bg-emerald-50 border-emerald-200", `${expert} accepted the job.${hire.status === "active" || hire.money?.agreed === false ? "" : " Set the status to \"In progress\" when the work can start."}`],
     declined: ["bg-rose-50 border-rose-200", `${expert} declined: ${hire.assign_note || "—"}`],
   }[hire.assign_status] || ["bg-amber-50 border-amber-200", `No expert has this job yet. The dropshipper asked for ${hire.asked_expert || expert}.`];
   const withdraw = async () => {

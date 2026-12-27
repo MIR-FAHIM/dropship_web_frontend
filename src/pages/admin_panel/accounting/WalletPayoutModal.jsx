@@ -27,7 +27,8 @@ const WalletPayoutModal = ({ initialDropshipper = null, onClose, onPaid }) => {
   const { data: reviewData } = useGetDropshipperPayoutReviewQuery(dropshipper?.id, { skip: !dropshipper?.id });
   const balance = Number(reviewData?.data?.balance?.balance || 0);
   const held = Number(reviewData?.data?.withdraws?.open_amount || 0);
-  const available = Math.max(0, Math.round((balance - held) * 100) / 100);
+  const hireLocked = Number(reviewData?.data?.balance?.hire_locked || 0); // for running ad jobs
+  const available = Math.max(0, Math.round((balance - held - hireLocked) * 100) / 100);
 
   const value = Number(amount || 0);
   const needsRef = method !== "cash";
@@ -98,7 +99,7 @@ const WalletPayoutModal = ({ initialDropshipper = null, onClose, onPaid }) => {
                     onChange={(e) => setAmount(e.target.value)}
                     className={`mt-1 w-full rounded-lg border px-3 py-2 font-mono font-bold ${tooMuch ? "border-red-300 bg-red-50" : "border-gray-300"}`}
                   />
-                  {tooMuch && <span className="mt-1 block font-normal text-red-700">More than the available {bdt(available)}.</span>}
+                  {tooMuch && <span className="mt-1 block font-normal text-red-700">More than the available {bdt(available)}{hireLocked > 0 ? ` (${bdt(hireLocked)} is locked for ad jobs)` : ""}.</span>}
                 </label>
                 <label className="font-semibold text-gray-700" htmlFor="wallet-payout-method">
                   Paid by

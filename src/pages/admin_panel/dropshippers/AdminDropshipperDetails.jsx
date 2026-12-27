@@ -223,6 +223,7 @@ const AdminDropshipperDetails = () => {
             <SummaryMetric label="সম্পন্ন ক্রেডিট" value={summary.completed_credits} color="text-emerald-700" />
             <SummaryMetric label="সম্পন্ন ডেবিট" value={summary.completed_debits} color="text-rose-700" />
             <SummaryMetric label="উত্তোলনে সংরক্ষিত" value={summary.pending_withdrawal_reserved} color="text-amber-700" />
+            {Number(summary.hire_locked) > 0 && <SummaryMetric label="অ্যাড জবে লক" value={summary.hire_locked} color="text-amber-700" />}
             <SummaryMetric label="অপেক্ষমাণ ক্রেডিট" value={summary.pending_credits_not_yet_in_balance} color="text-blue-700" />
             <SummaryMetric label="উত্তোলন অনুরোধ" value={summary.withdrawal_request_count} count />
             <SummaryMetric label="টপ-আপ অনুরোধ" value={summary.topup_request_count} count />

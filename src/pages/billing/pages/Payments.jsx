@@ -21,6 +21,8 @@ const typeLabels = {
   courier_loss: { label: "কুরিয়ার ক্ষতিপূরণ", color: "bg-rose-50 text-rose-700 border-rose-200" },
   return_charge: { label: "রিটার্ন চার্জ", color: "bg-rose-50 text-rose-700 border-rose-200" },
   return_charge_undo: { label: "রিটার্ন চার্জ ফেরত", color: "bg-teal-50 text-teal-700 border-teal-200" },
+  hire_ads: { label: "অ্যাড জব: অ্যাড খরচ", color: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  hire_fee: { label: "অ্যাড জব: সার্ভিস চার্জ", color: "bg-indigo-50 text-indigo-700 border-indigo-200" },
   penalty: { label: "পেনাল্টি", color: "bg-red-50 text-red-700 border-red-200" },
 };
 
@@ -232,7 +234,7 @@ const Payments = () => {
         />
         <SummaryCard
           label="পেন্ডিং সংরক্ষিত (Reserved)"
-          value={report.pending_reserved || 0}
+          value={Number(report.pending_reserved || 0) + Number(report.hire_locked || 0)}
           tone="reserved"
           icon={<Lock className="h-5 w-5 text-amber-600" />}
         />
