@@ -26,8 +26,8 @@ export const METRICS = { spend_usd: ["Spend $", "খরচ $"], roas: ["ROAS", "
 
 export const pick = (map, key, lang) => map[key]?.[lang === "bn" ? 1 : 0] || key;
 const number = (n, lang) => Number(n || 0).toLocaleString(lang === "bn" ? "bn-BD" : "en-US", { maximumFractionDigits: 2 });
-const usd = (n, lang) => `$${number(n, lang)}`;
-const taka = (n, lang) => (lang === "bn" ? `৳${number(n, lang)}` : money(n));
+export const usd = (n, lang) => `$${number(n, lang)}`;
+export const taka = (n, lang) => (lang === "bn" ? `৳${number(n, lang)}` : money(n));
 
 export function launchText(e, lang) {
   if (!e.launch_hours_max) return null;

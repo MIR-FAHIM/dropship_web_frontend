@@ -18,6 +18,9 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/dropshipper/freelance/experts/${id}` }),
       providesTags: ["Freelance"],
     }),
+    searchHireProducts: builder.query({
+      query: (search) => ({ url: "/dropshipper/freelance/products", params: search ? { search } : {} }),
+    }),
     getMyHires: builder.query({
       query: (params = {}) => ({ url: "/dropshipper/freelance/hires", params }),
       providesTags: ["Freelance"],
@@ -26,7 +29,7 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/dropshipper/freelance/hires/${id}` }),
       providesTags: ["Freelance"],
     }),
-    // {service_id or expert_id, brief, budget_note, preferred_time}: goes to the admin, not to the expert
+    // {service_id, or expert_id + details (the full form), brief, budget_note, preferred_time}: goes to the admin, not to the expert
     requestHire: builder.mutation({
       query: (body) => ({ url: "/dropshipper/freelance/hires", method: "POST", body }),
       invalidatesTags: ["Freelance"],
@@ -128,6 +131,22 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (body) => ({ url: "/admin/freelance/pricing", method: "PUT", body }),
       invalidatesTags: ["Freelance"],
     }),
+    searchAdminHireProducts: builder.query({
+      query: (search) => ({ url: "/admin/freelance/products", params: search ? { search } : {} }),
+    }),
+    getHireExperts: builder.query({
+      query: (id) => ({ url: `/admin/freelance/hires/${id}/experts` }),
+      providesTags: ["Freelance"],
+    }),
+    // expert_id null: take the job back
+    assignHire: builder.mutation({
+      query: ({ id, expert_id }) => ({ url: `/admin/freelance/hires/${id}/assign`, method: "POST", body: { expert_id } }),
+      invalidatesTags: ["Freelance"],
+    }),
+    saveHireForm: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/freelance/hires/${id}/form`, method: "PUT", body }),
+      invalidatesTags: ["Freelance"],
+    }),
     getAdminHires: builder.query({
       query: (params = {}) => ({ url: "/admin/freelance/hires", params }),
       providesTags: ["Freelance"],
@@ -150,6 +169,7 @@ const freelanceApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useSearchHireProductsQuery, useSearchAdminHireProductsQuery, useGetHireExpertsQuery, useAssignHireMutation, useSaveHireFormMutation,
   useGetAdExpertsQuery, useGetAdExpertQuery, useGetMyAdProfileQuery, useSaveMyAdProfileMutation, useAddMyProofMutation, useDeleteMyProofMutation,
   useGetAdminExpertQuery, useSaveAdminExpertMutation, useReviewProofMutation, useReviewServiceImagesMutation, useGetExpertPricingQuery, useSaveExpertPricingMutation,
   useGetExpertServicesQuery, useGetMyHiresQuery, useGetMyHireQuery, useRequestHireMutation, useDropshipperHireActionMutation,

@@ -16,6 +16,7 @@ export const SKILLS = {
 export const HIRE_STATUS = {
   requested: ["New request", "উত্তরের অপেক্ষায়", "bg-amber-100 text-amber-800"],
   contacted: ["Contacted", "ResellerBrain কাজ করছে", "bg-indigo-100 text-indigo-800"],
+  accepted: ["Accepted, waiting to start", "গ্রহণ করেছেন, শুরুর অপেক্ষায়", "bg-indigo-100 text-indigo-800"], // only the expert reads this one
   active: ["In progress", "কাজ চলছে", "bg-sky-100 text-sky-800"],
   completed: ["Completed", "সম্পন্ন", "bg-emerald-100 text-emerald-800"],
   declined: ["Declined", "প্রত্যাখ্যাত", "bg-rose-100 text-rose-800"],

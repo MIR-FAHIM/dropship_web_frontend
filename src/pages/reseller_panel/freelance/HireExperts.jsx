@@ -3,9 +3,11 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { BriefcaseBusiness, CheckCircle2, Loader2, MessageSquareText, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { useGetAdExpertQuery, useGetAdExpertsQuery, useGetExpertServicesQuery, useRequestHireMutation } from "../../../redux/features/freelance";
+import { useGetAdExpertQuery, useGetAdExpertsQuery, useGetExpertServicesQuery, useRequestHireMutation, useSearchHireProductsQuery } from "../../../redux/features/freelance";
 import { ServiceCard, ServiceDetails } from "../../../components/freelance/ServiceCard";
 import { ExpertCard, ExpertDetails, PLATFORMS, pick } from "../../../components/freelance/adExpert";
+import { HireFields, emptyDetails } from "../../../components/freelance/hireForm";
+import { useGetDropshipperRequirementsQuery } from "../../../redux/features/partnerSourcing";
 import { SKILLS, skillLabel } from "../../../components/freelance/freelanceData";
 import { track } from "../../../utils/activityTracker";
 
@@ -18,8 +20,12 @@ import { track } from "../../../utils/activityTracker";
 const field = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm";
 const TIMES = ["যেকোনো সময়", "সকাল (১০টা – ১টা)", "বিকাল (২টা – ৬টা)", "সন্ধ্যা (৬টা – ৯টা)"];
 
-/** target: { service_id } or { expert_id } */
-function RequestForm({ target }) {
+/** target: { service_id } or { expert_id }. An ad expert (expert) gets the full form, a service the short one. */
+function RequestForm({ target, expert }) {
+  const [details, setDetails] = useState(() => (expert ? emptyDetails(expert) : null));
+  const [product, setProduct] = useState(null);
+  const { data: sourcingData, refetch } = useGetDropshipperRequirementsQuery({ status: "all", per_page: 50 }, { skip: !expert, refetchOnMountOrArgChange: true });
+  const sourcing = (sourcingData?.data?.requests?.data || []).filter((r) => !["rejected", "withdrawn"].includes(r.status));
   const [form, setForm] = useState({ brief: "", budget_note: "", preferred_time: TIMES[0] });
   const [errors, setErrors] = useState({});
   const [send, { isLoading }] = useRequestHireMutation();
@@ -32,27 +38,28 @@ function RequestForm({ target }) {
       return;
     }
     try {
-      await send({ ...target, brief: form.brief.trim(), budget_note: form.budget_note.trim() || undefined, preferred_time: form.preferred_time }).unwrap();
+      await send({ ...target, brief: form.brief.trim(), budget_note: form.budget_note.trim() || undefined, preferred_time: form.preferred_time, details: details || undefined }).unwrap();
       track("experts.hire_request", { subjectId: target.service_id || target.expert_id });
       toast.success("রিকোয়েস্ট পাঠানো হয়েছে! ResellerBrain আপনার সাথে যোগাযোগ করবে।");
     } catch (err) {
       setErrors(Object.fromEntries(Object.entries(err?.data?.errors || {}).map(([k, v]) => [k, v[0]])));
-      toast.error(err?.data?.message || "রিকোয়েস্ট পাঠানো যায়নি।");
+      toast.error(expert && err?.data?.errors ? "লাল লেখা ঘরগুলো ঠিক করুন।" : err?.data?.message || "রিকোয়েস্ট পাঠানো যায়নি।");
     }
   };
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/50 p-4">
       <h3 className="text-sm font-bold text-gray-900">এই এক্সপার্টকে হায়ার করতে ResellerBrain-কে জানান</h3>
-      <label className="block text-xs font-semibold text-gray-700">আপনার কী দরকার? *
-        <textarea value={form.brief} onChange={set("brief")} rows={3} maxLength={3000} autoFocus aria-invalid={!!errors.brief}
-          placeholder="যেমন: আমার স্মার্টওয়াচের জন্য ফেসবুক অ্যাড চালাতে চাই" className={field} />
+      {expert && <HireFields value={details} onChange={setDetails} product={product} onProduct={setProduct} errors={errors} expert={expert} useProducts={useSearchHireProductsQuery} sourcing={sourcing} onRefreshSourcing={refetch} lang="bn" />}
+      <label className="block text-xs font-semibold text-gray-700">{expert ? "কী রেজাল্ট আশা করছেন? *" : "আপনার কী দরকার? *"}
+        <textarea value={form.brief} onChange={set("brief")} rows={3} maxLength={3000} autoFocus={!expert} aria-invalid={!!errors.brief}
+          placeholder={expert ? "যেমন: দিনে ১০টি অর্ডার চাই" : "যেমন: আমার স্মার্টওয়াচের জন্য ফেসবুক অ্যাড চালাতে চাই"} className={field} />
         {errors.brief && <span className="mt-1 block text-[11px] font-semibold text-rose-600">{errors.brief}</span>}
       </label>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="block text-xs font-semibold text-gray-700">বাজেট (ঐচ্ছিক)
+      <div className={`grid grid-cols-1 gap-3 ${expert ? "" : "sm:grid-cols-2"}`}>
+        {!expert && <label className="block text-xs font-semibold text-gray-700">বাজেট (ঐচ্ছিক)
           <input value={form.budget_note} onChange={set("budget_note")} maxLength={160} placeholder="যেমন: ৳৫,০০০ / মাস" className={field} />
-        </label>
+        </label>}
         <label className="block text-xs font-semibold text-gray-700">কখন কথা বললে সুবিধা?
           <select value={form.preferred_time} onChange={set("preferred_time")} className={field}>
             {TIMES.map((t) => <option key={t}>{t}</option>)}
@@ -62,14 +69,14 @@ function RequestForm({ target }) {
       <button type="submit" disabled={isLoading} className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50">
         {isLoading && <Loader2 className="h-4 w-4 animate-spin" />} রিকোয়েস্ট পাঠান
       </button>
-      <p className="text-[11px] text-gray-600">রিকোয়েস্টটি ResellerBrain-এর কাছে যাবে। আমরা আপনার সাথে কথা বলে এক্সপার্টের সাথে কাজ ঠিক করে দেব।</p>
+      <p className="text-[11px] text-gray-600">রিকোয়েস্টটি ResellerBrain-এর কাছে যাবে। আমরা আপনার সাথে কথা বলে এক্সপার্টের সাথে কাজ ঠিক করে দেব।{expert && " এখন কোনো টাকা কাটা হবে না।"}</p>
     </form>
   );
 }
-RequestForm.propTypes = { target: PropTypes.object.isRequired };
+RequestForm.propTypes = { target: PropTypes.object.isRequired, expert: PropTypes.object };
 
 /** Side panel: the request on top (form, or "sent"), the details below. */
-function HirePanel({ title, target, sent, startWithForm, onClose, children }) {
+function HirePanel({ title, target, expert, sent, startWithForm, onClose, children }) {
   const [asking, setAsking] = useState(startWithForm);
 
   useEffect(() => {
@@ -83,7 +90,7 @@ function HirePanel({ title, target, sent, startWithForm, onClose, children }) {
       <p className="flex items-center gap-1.5 font-bold text-emerald-800"><CheckCircle2 className="h-4 w-4 shrink-0" /> আপনার রিকোয়েস্ট পাঠানো হয়েছে</p>
       <p className="mt-1 text-xs">ResellerBrain আপনার সাথে যোগাযোগ করবে। <Link to={`/app/my-hires?open=${sent.id}`} className="font-bold text-teal-700 underline">রিকোয়েস্ট দেখুন</Link></p>
     </div>
-  ) : asking ? <RequestForm target={target} /> : null;
+  ) : asking ? <RequestForm target={target} expert={expert} /> : null;
 
   return (
     <div className="fixed inset-0 z-[800] flex justify-end bg-black/40" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
@@ -108,14 +115,14 @@ function HirePanel({ title, target, sent, startWithForm, onClose, children }) {
   );
 }
 HirePanel.propTypes = {
-  title: PropTypes.string, target: PropTypes.object.isRequired, sent: PropTypes.object, startWithForm: PropTypes.bool, onClose: PropTypes.func.isRequired, children: PropTypes.node,
+  title: PropTypes.string, target: PropTypes.object.isRequired, expert: PropTypes.object, sent: PropTypes.object, startWithForm: PropTypes.bool, onClose: PropTypes.func.isRequired, children: PropTypes.node,
 };
 
 function ExpertPanel({ expert, startWithForm, onClose }) {
   const { data, isLoading, isError, error } = useGetAdExpertQuery(expert.id);
   const full = data?.data;
   return (
-    <HirePanel title={expert.display_name} target={{ expert_id: expert.id }} sent={full ? full.open_request : expert.open_request} startWithForm={startWithForm} onClose={onClose}>
+    <HirePanel title={expert.display_name} target={{ expert_id: expert.id }} expert={expert} sent={full ? full.open_request : expert.open_request} startWithForm={startWithForm} onClose={onClose}>
       {isLoading ? <p className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
         : isError ? <p className="py-12 text-center text-sm text-rose-600">{error?.data?.message || "লোড করা যায়নি।"}</p>
           : <ExpertDetails expert={full} lang="bn" />}

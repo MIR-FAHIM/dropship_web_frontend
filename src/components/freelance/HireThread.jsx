@@ -1,14 +1,16 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { ExternalLink, Loader2, Lock, Phone, Send } from "lucide-react";
+import { ExternalLink, Forward, Loader2, Lock, Phone, Send } from "lucide-react";
 import { toast } from "sonner";
 import ImageViewer from "./ImageViewer";
 import { slabRange } from "./adExpert";
+import { EstimateBox, HireDetails, JobProduct } from "./hireForm";
 import { Avatar, StatusPill, Verified, fmtDateTime, imageUrl, makeT, money, skillLabel } from "./freelanceData";
 
 /**
  * One hire request or job: brief, people, the message thread and a reply box.
- * mode "admin": the request went to ResellerBrain. The dropshipper sees the service, never the expert.
+ * mode "admin": the request went to ResellerBrain. The dropshipper sees the service, never the expert; the expert who
+ *   got the job sees the work, never the dropshipper. Both write to ResellerBrain only, so the admin has two threads.
  * mode "connect" (older direct jobs): contacts show after the expert accepted.
  * Used in the dropshipper panel, the partner panel and the admin panel; `actions` holds role buttons.
  */
@@ -24,6 +26,12 @@ export default function HireThread({ hire, viewer, lang = "en", onPost, posting 
   const [link, setLink] = useState("");
   const [zoom, setZoom] = useState(null);
   const viaAdmin = hire.mode === "admin";
+  const twoThreads = viewer === "admin" && viaAdmin;
+  const [thread, setThread] = useState("dropshipper");
+  const updates = (hire.updates || []).filter((u) => !twoThreads || (u.thread || "dropshipper") === thread);
+  const count = (key) => (hire.updates || []).filter((u) => (u.thread || "dropshipper") === key).length;
+  const expertHasJob = ["offered", "accepted"].includes(hire.assign_status);
+  const mayPost = canPost && (!twoThreads || thread === "dropshipper" || expertHasJob);
   const service = hire.service;
   const other = viewer === "dropshipper" ? hire.freelancer : hire.dropshipper;
   const people = viewer === "admin" ? [hire.dropshipper, hire.freelancer] : [other];
@@ -32,7 +40,7 @@ export default function HireThread({ hire, viewer, lang = "en", onPost, posting 
     e.preventDefault();
     if (body.trim().length < 2) return;
     try {
-      await onPost({ body: body.trim(), link: link.trim() || undefined });
+      await onPost({ body: body.trim(), link: link.trim() || undefined, ...(twoThreads ? { to: thread } : {}) });
       setBody("");
       setLink("");
     } catch (err) {
@@ -53,12 +61,20 @@ export default function HireThread({ hire, viewer, lang = "en", onPost, posting 
           <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-xs text-gray-800">{t("ResellerBrain will contact you about this request. You can also write a message below.", "এই রিকোয়েস্ট নিয়ে ResellerBrain আপনার সাথে যোগাযোগ করবে। নিচে মেসেজও লিখতে পারেন।")}</p>
         )}
         <p className="mt-2 whitespace-pre-line rounded-lg bg-gray-50 px-3 py-2 text-[13px] text-gray-800">{hire.brief}</p>
+        <HireDetails details={hire.details} lang={lang} viewer={viewer} />
+        <JobProduct product={hire.product} lang={lang} />
         {hire.quote && (
           <p className="mt-2 rounded-lg border border-gray-100 px-3 py-2 text-xs text-gray-700">
-            {t("Prices on the day of the request", "রিকোয়েস্টের দিনের দাম")}: $1 = <b>{money(hire.quote.dollar_rate)}</b> · {t("service charge", "সার্ভিস চার্জ")}{" "}
+            {viewer === "freelancer" ? t("Your prices", "আপনার দাম") : t("Prices on the day of the request", "রিকোয়েস্টের দিনের দাম")}: $1 = <b>{money(hire.quote.dollar_rate)}</b> · {t("service charge", "সার্ভিস চার্জ")}{" "}
             <b>{hire.quote.fee_model === "flat" ? money(hire.quote.fee) : hire.quote.slabs.map((s, i) => `${slabRange(hire.quote.slabs, i, lang)}: ${money(s.fee)}`).join(", ")}</b>
             {viewer === "admin" && ` · expert gets ${money(hire.quote.base_dollar_rate)} per $1 and ${hire.quote.fee_model === "flat" ? money(hire.quote.base_fee) : hire.quote.slabs.map((s) => money(s.base_fee)).join(" / ")}`}
           </p>
+        )}
+        {hire.estimate && (
+          <div className={`mt-2 grid grid-cols-1 gap-2 ${hire.expert_estimate ? "sm:grid-cols-2" : ""}`}>
+            <EstimateBox estimate={hire.estimate} lang={lang} title={viewer === "admin" ? "Dropshipper pays (estimate)" : viewer === "freelancer" ? t("You get (estimate)", "আপনি পাবেন (আনুমানিক)") : undefined} />
+            {hire.expert_estimate && <EstimateBox estimate={hire.expert_estimate} lang={lang} title="Expert gets (estimate)" />}
+          </div>
         )}
         {hire.decline_reason && <p className="mt-2 text-xs text-rose-700">{t("Declined", "প্রত্যাখ্যাত")}: {hire.decline_reason}</p>}
         {hire.cancel_reason && <p className="mt-2 text-xs text-gray-700">{t("Cancelled by", "বাতিল করেছে")} {hire.cancelled_by}: {hire.cancel_reason}</p>}
@@ -104,10 +120,19 @@ export default function HireThread({ hire, viewer, lang = "en", onPost, posting 
       </div>
 
       <div className="rounded-xl border border-gray-200 bg-white">
-        <h4 className="border-b border-gray-100 px-4 py-2.5 text-sm font-bold text-gray-900">{viaAdmin ? t("Messages", "মেসেজ") : t("Progress updates", "কাজের আপডেট")} ({hire.updates?.length || 0})</h4>
+        {twoThreads ? (
+          <div role="tablist" className="flex border-b border-gray-100">
+            {[["dropshipper", "With the dropshipper"], ["expert", "With the expert"]].map(([k, l]) => (
+              <button key={k} type="button" role="tab" aria-selected={thread === k} onClick={() => setThread(k)}
+                className={`px-4 py-2.5 text-sm font-bold ${thread === k ? "border-b-2 border-teal-600 text-teal-700" : "text-gray-600 hover:text-gray-900"}`}>{l} ({count(k)})</button>
+            ))}
+          </div>
+        ) : (
+          <h4 className="border-b border-gray-100 px-4 py-2.5 text-sm font-bold text-gray-900">{viaAdmin ? t("Messages with ResellerBrain", "ResellerBrain-এর সাথে মেসেজ") : t("Progress updates", "কাজের আপডেট")} ({updates.length})</h4>
+        )}
         <ol className="max-h-[420px] space-y-3 overflow-y-auto px-4 py-3">
-          {(hire.updates || []).length === 0 && <li className="py-4 text-center text-xs text-gray-500">{viaAdmin ? t("No messages yet.", "এখনো কোনো মেসেজ নেই।") : t("No updates yet.", "এখনো কোনো আপডেট নেই।")}</li>}
-          {(hire.updates || []).map((u) => {
+          {updates.length === 0 && <li className="py-4 text-center text-xs text-gray-500">{viaAdmin ? t("No messages yet.", "এখনো কোনো মেসেজ নেই।") : t("No updates yet.", "এখনো কোনো আপডেট নেই।")}</li>}
+          {updates.map((u) => {
             const [en, bn, cls] = ROLE_TAG[u.author_role] || ROLE_TAG.admin;
             return (
               <li key={u.id} className="rounded-lg border border-gray-100 p-3">
@@ -117,14 +142,19 @@ export default function HireThread({ hire, viewer, lang = "en", onPost, posting 
                 </p>
                 <p className="mt-1 whitespace-pre-line text-[13px] text-gray-800">{u.body}</p>
                 {u.link && <a href={u.link} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"><ExternalLink className="h-3 w-3" />{u.link}</a>}
+                {twoThreads && canPost && u.author_role !== "admin" && (thread === "expert" || expertHasJob) && (
+                  <button type="button" onClick={() => { setThread(thread === "expert" ? "dropshipper" : "expert"); setBody(u.body); setLink(u.link || ""); }}
+                    className="mt-1.5 flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:underline"><Forward className="h-3 w-3" />{thread === "expert" ? "Pass on to the dropshipper" : "Pass on to the expert"}</button>
+                )}
               </li>
             );
           })}
         </ol>
-        {canPost && (
+        {canPost && !mayPost && <p className="border-t border-gray-100 px-4 py-3 text-xs text-gray-500">Give the job to an expert first. Then you can write to them here.</p>}
+        {mayPost && (
           <form onSubmit={submit} className="space-y-2 border-t border-gray-100 px-4 py-3">
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} maxLength={3000} required
-              placeholder={viewer === "freelancer" ? t("What did you do today? Results, next steps…", "আজ কী করলেন? ফলাফল, পরের কাজ…") : viewer === "admin" && viaAdmin ? "Write to the dropshipper… (do not share the expert's name or contact)" : t("Write a message…", "বার্তা লিখুন…")}
+              placeholder={viewer === "freelancer" ? t("What did you do today? Results, next steps…", "আজ কী করলেন? ফলাফল, পরের কাজ…") : twoThreads ? (thread === "expert" ? "Write to the expert… (do not share the dropshipper's contact)" : "Write to the dropshipper… (do not share the expert's name or contact)") : t("Write a message…", "বার্তা লিখুন…")}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
             <div className="flex flex-col gap-2 sm:flex-row">
               <input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder={t("Link (report, drive folder) — optional", "লিংক (রিপোর্ট, ড্রাইভ) — ঐচ্ছিক")}

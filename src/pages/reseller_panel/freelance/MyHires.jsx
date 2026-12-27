@@ -5,6 +5,8 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useDropshipperHireActionMutation, useGetMyHireQuery, useGetMyHiresQuery } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
+import { EstimateBox } from "../../../components/freelance/hireForm";
+import { PriceBox } from "../../../components/freelance/adExpert";
 import { StatusPill, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
 import { track } from "../../../utils/activityTracker";
 
@@ -41,6 +43,23 @@ function ReviewBox({ id }) {
 }
 ReviewBox.propTypes = { id: PropTypes.number.isRequired };
 
+/** Another expert was found, with another price: the dropshipper says yes or no before the work goes on. */
+function PriceOffer({ offer, busy, onAnswer }) {
+  return (
+    <section className="space-y-3 rounded-xl border-2 border-indigo-300 bg-indigo-50 p-4">
+      <div><h2 className="text-sm font-bold text-gray-900">আপনার সম্মতি দরকার: নতুন এক্সপার্ট, নতুন দাম</h2>
+        <p className="mt-1 text-xs text-gray-700">আপনি যাকে চেয়েছিলেন, তাঁর বদলে ResellerBrain আরেকজনকে ঠিক করেছে: <b>{offer.title.replace("Ad expert: ", "")}</b>। আপনি রাজি হলে কাজ এগোবে। এখন কোনো টাকা কাটা হবে না।</p></div>
+      <div className="rounded-xl bg-white p-2"><PriceBox price={offer.quote} lang="bn" /></div>
+      <EstimateBox estimate={offer.estimate} lang="bn" title="নতুন আনুমানিক মোট খরচ" />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={() => onAnswer(true)} className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50">রাজি আছি</button>
+        <button type="button" disabled={busy} onClick={() => onAnswer(false)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">না, অন্য কাউকে দিন</button>
+      </div>
+    </section>
+  );
+}
+PriceOffer.propTypes = { offer: PropTypes.object.isRequired, busy: PropTypes.bool, onAnswer: PropTypes.func.isRequired };
+
 function HireDetail({ id, onBack }) {
   const { data, isLoading } = useGetMyHireQuery(id, { pollingInterval: 30000 });
   const [act, { isLoading: busy }] = useDropshipperHireActionMutation();
@@ -62,6 +81,7 @@ function HireDetail({ id, onBack }) {
   return (
     <div className="space-y-3">
       <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← সব কাজ</button>
+      {hire.price_offer && <PriceOffer offer={hire.price_offer} busy={busy} onAnswer={(agree) => run("price", { agree }, agree ? "ধন্যবাদ! কাজ এগোচ্ছে।" : "ResellerBrain অন্য এক্সপার্ট খুঁজবে।").catch(() => {})} />}
       <HireThread hire={hire} viewer="dropshipper" lang="bn" canPost={open} posting={busy} onPost={(b) => run("updates", b)}
         actions={(
           <>
@@ -122,7 +142,7 @@ export default function MyHires() {
                   <button key={h.id} type="button" onClick={() => setOpen(h.id)} className="block w-full rounded-xl border border-gray-200 bg-white p-4 text-left hover:border-teal-300">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-bold text-gray-900">{h.title}</span>
-                      <StatusPill status={h.status} lang="bn" />
+                      <span className="flex items-center gap-1.5">{h.needs_answer && <span className="rounded bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">আপনার উত্তর দরকার</span>}<StatusPill status={h.status} lang="bn" /></span>
                     </div>
                     <p className="mt-1 text-xs text-gray-500">{h.mode === "admin" ? "ResellerBrain-এর মাধ্যমে" : h.freelancer?.business_name || h.freelancer?.name} · {skillLabel(h.skill, "bn")} · {fmtDateTime(h.created_at)} · 💬 {h.updates_count}</p>
                   </button>
