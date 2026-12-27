@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { ExternalLink, Loader2, Lock, Phone, Send } from "lucide-react";
 import { toast } from "sonner";
 import ImageViewer from "./ImageViewer";
+import { slabRange } from "./adExpert";
 import { Avatar, StatusPill, Verified, fmtDateTime, imageUrl, makeT, money, skillLabel } from "./freelanceData";
 
 /**
@@ -52,6 +53,13 @@ export default function HireThread({ hire, viewer, lang = "en", onPost, posting 
           <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-xs text-gray-800">{t("ResellerBrain will contact you about this request. You can also write a message below.", "এই রিকোয়েস্ট নিয়ে ResellerBrain আপনার সাথে যোগাযোগ করবে। নিচে মেসেজও লিখতে পারেন।")}</p>
         )}
         <p className="mt-2 whitespace-pre-line rounded-lg bg-gray-50 px-3 py-2 text-[13px] text-gray-800">{hire.brief}</p>
+        {hire.quote && (
+          <p className="mt-2 rounded-lg border border-gray-100 px-3 py-2 text-xs text-gray-700">
+            {t("Prices on the day of the request", "রিকোয়েস্টের দিনের দাম")}: $1 = <b>{money(hire.quote.dollar_rate)}</b> · {t("service charge", "সার্ভিস চার্জ")}{" "}
+            <b>{hire.quote.fee_model === "flat" ? money(hire.quote.fee) : hire.quote.slabs.map((s, i) => `${slabRange(hire.quote.slabs, i, lang)}: ${money(s.fee)}`).join(", ")}</b>
+            {viewer === "admin" && ` · expert gets ${money(hire.quote.base_dollar_rate)} per $1 and ${hire.quote.fee_model === "flat" ? money(hire.quote.base_fee) : hire.quote.slabs.map((s) => money(s.base_fee)).join(" / ")}`}
+          </p>
+        )}
         {hire.decline_reason && <p className="mt-2 text-xs text-rose-700">{t("Declined", "প্রত্যাখ্যাত")}: {hire.decline_reason}</p>}
         {hire.cancel_reason && <p className="mt-2 text-xs text-gray-700">{t("Cancelled by", "বাতিল করেছে")} {hire.cancelled_by}: {hire.cancel_reason}</p>}
         {hire.rating && <p className="mt-2 text-xs text-gray-700">⭐ {hire.rating}/5{hire.review && ` — “${hire.review}”`}</p>}

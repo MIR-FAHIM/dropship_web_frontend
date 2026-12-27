@@ -92,7 +92,7 @@ function ServiceForm({ service, allSkills, onDone }) {
     else if (removeProof) fd.append("remove_proof_image", "1");
     try {
       await save({ id: service?.id, form: fd }).unwrap();
-      toast.success(service ? t("Service updated.", "সার্ভিস আপডেট হয়েছে।") : t("Service added.", "সার্ভিস যোগ হয়েছে।"));
+      toast.success(service ? t("Service updated.", "সার্ভিস আপডেট হয়েছে।") : t("Service added. ResellerBrain will check the pictures.", "সার্ভিস যোগ হয়েছে। ResellerBrain ছবিগুলো যাচাই করবে।"));
       onDone();
     } catch (err) {
       setErrors(err?.data?.errors || {});
@@ -277,7 +277,13 @@ export default function MarketerServices() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {services.map((s) => (
-            <ServiceCard key={s.id} service={s} lang={lang} onOpen={() => setViewing(s)} footer={(
+            <ServiceCard key={s.id} service={s} lang={lang} onOpen={() => setViewing(s)} footer={(<>
+              {s.images_status !== "approved" && (
+                <p className={`px-3.5 pb-2 text-[11px] font-semibold ${s.images_status === "rejected" ? "text-rose-700" : "text-slate-700 dark:text-slate-300"}`}>
+                  {s.images_status === "rejected" ? `${t("Pictures not accepted", "ছবি গ্রহণ হয়নি")}: ${s.images_reject_reason}`
+                    : t("ResellerBrain is checking the pictures. Dropshippers see the service after that.", "ResellerBrain ছবি যাচাই করছে। এরপর ড্রপশিপাররা সার্ভিসটি দেখবে।")}
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-1 border-t border-slate-100 px-2.5 py-2 dark:border-slate-800">
                 <button type="button" onClick={() => setViewing(s)} className={`${iconBtn} text-slate-600 hover:bg-slate-100`}><Eye className="h-3.5 w-3.5" />{t("Preview", "প্রিভিউ")}</button>
                 <button type="button" onClick={() => setEditing(s)} className={`${iconBtn} text-teal-700 hover:bg-teal-50`}><Pencil className="h-3.5 w-3.5" />{t("Edit", "এডিট")}</button>
@@ -288,7 +294,7 @@ export default function MarketerServices() {
                 <button type="button" disabled={removing} onClick={() => del(s)} aria-label={t("Delete", "মুছুন")}
                   className={`${iconBtn} ml-auto text-slate-400 hover:bg-rose-50 hover:text-rose-600`}><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
-            )} />
+            </>)} />
           ))}
         </div>
       )}

@@ -3,20 +3,23 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { BriefcaseBusiness, CheckCircle2, Loader2, MessageSquareText, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { useGetExpertServicesQuery, useRequestHireMutation } from "../../../redux/features/freelance";
+import { useGetAdExpertQuery, useGetAdExpertsQuery, useGetExpertServicesQuery, useRequestHireMutation } from "../../../redux/features/freelance";
 import { ServiceCard, ServiceDetails } from "../../../components/freelance/ServiceCard";
+import { ExpertCard, ExpertDetails, PLATFORMS, pick } from "../../../components/freelance/adExpert";
 import { SKILLS, skillLabel } from "../../../components/freelance/freelanceData";
 import { track } from "../../../utils/activityTracker";
 
 /**
  * Dropshipper panel → Hire Experts (/app/hire-experts).
- * The work of verified experts: title, image, description and screenshot. The API never says who the expert is;
+ * Ad experts: first name, level, checked screenshots and the final price. Services: title, image, description and
+ * screenshot. The API never says how to reach the expert without ResellerBrain;
  * the contact button sends a short request to ResellerBrain, and the admin arranges the rest.
  */
 const field = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm";
 const TIMES = ["যেকোনো সময়", "সকাল (১০টা – ১টা)", "বিকাল (২টা – ৬টা)", "সন্ধ্যা (৬টা – ৯টা)"];
 
-function RequestForm({ service }) {
+/** target: { service_id } or { expert_id } */
+function RequestForm({ target }) {
   const [form, setForm] = useState({ brief: "", budget_note: "", preferred_time: TIMES[0] });
   const [errors, setErrors] = useState({});
   const [send, { isLoading }] = useRequestHireMutation();
@@ -29,8 +32,8 @@ function RequestForm({ service }) {
       return;
     }
     try {
-      await send({ service_id: service.id, brief: form.brief.trim(), budget_note: form.budget_note.trim() || undefined, preferred_time: form.preferred_time }).unwrap();
-      track("experts.hire_request", { subjectId: service.id });
+      await send({ ...target, brief: form.brief.trim(), budget_note: form.budget_note.trim() || undefined, preferred_time: form.preferred_time }).unwrap();
+      track("experts.hire_request", { subjectId: target.service_id || target.expert_id });
       toast.success("রিকোয়েস্ট পাঠানো হয়েছে! ResellerBrain আপনার সাথে যোগাযোগ করবে।");
     } catch (err) {
       setErrors(Object.fromEntries(Object.entries(err?.data?.errors || {}).map(([k, v]) => [k, v[0]])));
@@ -63,11 +66,11 @@ function RequestForm({ service }) {
     </form>
   );
 }
-RequestForm.propTypes = { service: PropTypes.object.isRequired };
+RequestForm.propTypes = { target: PropTypes.object.isRequired };
 
-function ServicePanel({ service, startWithForm, onClose }) {
+/** Side panel: the request on top (form, or "sent"), the details below. */
+function HirePanel({ title, target, sent, startWithForm, onClose, children }) {
   const [asking, setAsking] = useState(startWithForm);
-  const sent = service.open_request;
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -80,10 +83,10 @@ function ServicePanel({ service, startWithForm, onClose }) {
       <p className="flex items-center gap-1.5 font-bold text-emerald-800"><CheckCircle2 className="h-4 w-4 shrink-0" /> আপনার রিকোয়েস্ট পাঠানো হয়েছে</p>
       <p className="mt-1 text-xs">ResellerBrain আপনার সাথে যোগাযোগ করবে। <Link to={`/app/my-hires?open=${sent.id}`} className="font-bold text-teal-700 underline">রিকোয়েস্ট দেখুন</Link></p>
     </div>
-  ) : asking ? <RequestForm service={service} /> : null;
+  ) : asking ? <RequestForm target={target} /> : null;
 
   return (
-    <div className="fixed inset-0 z-[800] flex justify-end bg-black/40" role="dialog" aria-modal="true" aria-label={service.title} onClick={onClose}>
+    <div className="fixed inset-0 z-[800] flex justify-end bg-black/40" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div className="h-full w-full max-w-xl overflow-y-auto bg-white p-4 shadow-xl sm:p-5" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <span className="text-xs font-bold text-gray-500">ResellerBrain ভেরিফায়েড এক্সপার্ট</span>
@@ -91,7 +94,7 @@ function ServicePanel({ service, startWithForm, onClose }) {
         </div>
         <div className="space-y-4">
           {request}
-          <ServiceDetails service={service} lang="bn" />
+          {children}
         </div>
         {!request && (
           <div className="sticky -bottom-4 -mx-4 mt-4 border-t border-gray-100 bg-white p-4 sm:-bottom-5 sm:-mx-5">
@@ -104,19 +107,60 @@ function ServicePanel({ service, startWithForm, onClose }) {
     </div>
   );
 }
-ServicePanel.propTypes = { service: PropTypes.object.isRequired, startWithForm: PropTypes.bool, onClose: PropTypes.func.isRequired };
+HirePanel.propTypes = {
+  title: PropTypes.string, target: PropTypes.object.isRequired, sent: PropTypes.object, startWithForm: PropTypes.bool, onClose: PropTypes.func.isRequired, children: PropTypes.node,
+};
+
+function ExpertPanel({ expert, startWithForm, onClose }) {
+  const { data, isLoading, isError, error } = useGetAdExpertQuery(expert.id);
+  const full = data?.data;
+  return (
+    <HirePanel title={expert.display_name} target={{ expert_id: expert.id }} sent={full ? full.open_request : expert.open_request} startWithForm={startWithForm} onClose={onClose}>
+      {isLoading ? <p className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
+        : isError ? <p className="py-12 text-center text-sm text-rose-600">{error?.data?.message || "লোড করা যায়নি।"}</p>
+          : <ExpertDetails expert={full} lang="bn" />}
+    </HirePanel>
+  );
+}
+ExpertPanel.propTypes = { expert: PropTypes.object.isRequired, startWithForm: PropTypes.bool, onClose: PropTypes.func.isRequired };
+
+function HireButton({ sent, onAsk }) {
+  return (
+    <div className="border-t border-gray-100 p-3">
+      {sent ? (
+        <Link to={`/app/my-hires?open=${sent.id}`} className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">
+          <CheckCircle2 className="h-4 w-4" /> রিকোয়েস্ট পাঠানো হয়েছে
+        </Link>
+      ) : (
+        <button type="button" onClick={onAsk} className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white hover:bg-teal-700">
+          <MessageSquareText className="h-4 w-4" /> হায়ার করতে যোগাযোগ করুন
+        </button>
+      )}
+    </div>
+  );
+}
+HireButton.propTypes = { sent: PropTypes.object, onAsk: PropTypes.func.isRequired };
 
 export default function HireExperts() {
   const [skill, setSkill] = useState("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(null); // { service, form }
+  const [open, setOpen] = useState(null); // { service or expert, form }
+  const [platform, setPlatform] = useState("");
   const { data, isLoading, isFetching, isError, error } = useGetExpertServicesQuery({ skill: skill || undefined, search: query || undefined });
   const rows = data?.data?.services || [];
+  const wantsAds = skill === "" || skill === "ad_marketer";
+  const { data: expertData } = useGetAdExpertsQuery(undefined, { skip: !wantsAds });
+  const allExperts = expertData?.data?.experts || [];
+  const experts = wantsAds ? allExperts.filter((e) => (!platform || e.platforms.includes(platform)) && (!query || e.display_name.toLowerCase().includes(query.toLowerCase()))) : [];
   const close = useCallback(() => setOpen(null), []);
   const show = (service, form) => {
     track("experts.profile_open", { subjectId: service.id });
     setOpen({ service, form });
+  };
+  const showExpert = (expert, form) => {
+    track("experts.profile_open", { subjectId: expert.id });
+    setOpen({ expert, form });
   };
   const tab = (active) => `rounded-lg px-3 py-1.5 text-xs font-bold ${active ? "bg-teal-600 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`;
 
@@ -145,30 +189,43 @@ export default function HireExperts() {
         </div>
       </div>
 
+      {wantsAds && allExperts.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto text-base font-bold text-gray-900">📢 অ্যাড এক্সপার্ট</h2>
+            {["", ...Object.keys(PLATFORMS)].map((k) => (
+              <button key={k} type="button" aria-pressed={platform === k} onClick={() => setPlatform(k)} className={tab(platform === k)}>{k ? pick(PLATFORMS, k, "bn") : "সব প্ল্যাটফর্ম"}</button>
+            ))}
+          </div>
+          {experts.length === 0 ? <p className="rounded-xl border border-gray-200 bg-white py-8 text-center text-sm text-gray-500">এই বাছাইয়ে কোনো অ্যাড এক্সপার্ট নেই।</p> : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {experts.map((e) => <ExpertCard key={e.id} expert={e} lang="bn" onOpen={() => showExpert(e, false)} footer={<HireButton sent={e.open_request} onAsk={() => showExpert(e, true)} />} />)}
+            </div>
+          )}
+        </section>
+      )}
+      {allExperts.length > 0 && wantsAds && rows.length > 0 && <h2 className="text-base font-bold text-gray-900">এক্সপার্টদের সার্ভিস</h2>}
+
       {isLoading ? <p className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
         : isError ? <p className="py-16 text-center text-sm text-rose-600">{error?.data?.message || "লোড করা যায়নি।"}</p>
-          : rows.length === 0 ? <p className="rounded-xl border border-gray-200 bg-white py-16 text-center text-sm text-gray-500">এই মুহূর্তে কোনো এক্সপার্ট পাওয়া যায়নি।</p> : (
+          : rows.length === 0 ? wantsAds && allExperts.length > 0 ? null : <p className="rounded-xl border border-gray-200 bg-white py-16 text-center text-sm text-gray-500">এই মুহূর্তে কোনো এক্সপার্ট পাওয়া যায়নি।</p> : (
             <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 ${isFetching ? "opacity-70" : ""}`}>
               {rows.map((s) => (
-                <ServiceCard key={s.id} service={s} lang="bn" onOpen={() => show(s, false)} footer={(
-                  <div className="border-t border-gray-100 p-3">
-                    {s.open_request ? (
-                      <Link to={`/app/my-hires?open=${s.open_request.id}`} className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">
-                        <CheckCircle2 className="h-4 w-4" /> রিকোয়েস্ট পাঠানো হয়েছে
-                      </Link>
-                    ) : (
-                      <button type="button" onClick={() => show(s, true)} className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white hover:bg-teal-700">
-                        <MessageSquareText className="h-4 w-4" /> হায়ার করতে যোগাযোগ করুন
-                      </button>
-                    )}
-                  </div>
-                )} />
+                <ServiceCard key={s.id} service={s} lang="bn" onOpen={() => show(s, false)} footer={<HireButton sent={s.open_request} onAsk={() => show(s, true)} />} />
               ))}
             </div>
           )}
     </div>
     {/* The fresh row from the list, so the panel shows "sent" right after sending */}
-    {open && <ServicePanel key={open.service.id} service={rows.find((s) => s.id === open.service.id) || open.service} startWithForm={open.form} onClose={close} />}
+    {open?.service && (() => {
+      const service = rows.find((s) => s.id === open.service.id) || open.service;
+      return (
+        <HirePanel key={service.id} title={service.title} target={{ service_id: service.id }} sent={service.open_request} startWithForm={open.form} onClose={close}>
+          <ServiceDetails service={service} lang="bn" />
+        </HirePanel>
+      );
+    })()}
+    {open?.expert && <ExpertPanel key={`e${open.expert.id}`} expert={open.expert} startWithForm={open.form} onClose={close} />}
     </>
   );
 }

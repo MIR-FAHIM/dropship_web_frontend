@@ -9,6 +9,15 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (params = {}) => ({ url: "/dropshipper/freelance/services", params }),
       providesTags: ["Freelance"],
     }),
+    // Ad experts: first name, checked level, final price, checked screenshots
+    getAdExperts: builder.query({
+      query: (params = {}) => ({ url: "/dropshipper/freelance/experts", params }),
+      providesTags: ["Freelance"],
+    }),
+    getAdExpert: builder.query({
+      query: (id) => ({ url: `/dropshipper/freelance/experts/${id}` }),
+      providesTags: ["Freelance"],
+    }),
     getMyHires: builder.query({
       query: (params = {}) => ({ url: "/dropshipper/freelance/hires", params }),
       providesTags: ["Freelance"],
@@ -17,7 +26,7 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/dropshipper/freelance/hires/${id}` }),
       providesTags: ["Freelance"],
     }),
-    // {service_id, brief, budget_note, preferred_time}: goes to the admin, not to the expert
+    // {service_id or expert_id, brief, budget_note, preferred_time}: goes to the admin, not to the expert
     requestHire: builder.mutation({
       query: (body) => ({ url: "/dropshipper/freelance/hires", method: "POST", body }),
       invalidatesTags: ["Freelance"],
@@ -44,6 +53,23 @@ const freelanceApi = baseApi.injectEndpoints({
     getFreelancerHire: builder.query({
       query: (id) => ({ url: `/marketer/freelance/hires/${id}` }),
       providesTags: ["Freelance"],
+    }),
+    // Ad expert profile and proof screenshots (one picture per request)
+    getMyAdProfile: builder.query({
+      query: () => ({ url: "/marketer/freelance/ad-profile" }),
+      providesTags: ["Freelance"],
+    }),
+    saveMyAdProfile: builder.mutation({
+      query: (body) => ({ url: "/marketer/freelance/ad-profile", method: "PUT", body }),
+      invalidatesTags: ["Freelance"],
+    }),
+    addMyProof: builder.mutation({
+      query: (form) => ({ url: "/marketer/freelance/proofs", method: "POST", body: form }),
+      invalidatesTags: ["Freelance"],
+    }),
+    deleteMyProof: builder.mutation({
+      query: (id) => ({ url: `/marketer/freelance/proofs/${id}`, method: "DELETE" }),
+      invalidatesTags: ["Freelance"],
     }),
     // Services the partner offers (multipart: images are files)
     getMyServices: builder.query({
@@ -77,6 +103,31 @@ const freelanceApi = baseApi.injectEndpoints({
       query: ({ id, verified }) => ({ url: `/admin/freelance/freelancers/${id}/verify`, method: "PATCH", body: { verified } }),
       invalidatesTags: ["Freelance"],
     }),
+    getAdminExpert: builder.query({
+      query: (id) => ({ url: `/admin/freelance/experts/${id}` }),
+      providesTags: ["Freelance"],
+    }),
+    // {dollar_markup, fee_markup_percent, verified_spend_usd}; null markup = the general one
+    saveAdminExpert: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/freelance/experts/${id}`, method: "PATCH", body }),
+      invalidatesTags: ["Freelance"],
+    }),
+    reviewProof: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/freelance/proofs/${id}`, method: "PATCH", body }),
+      invalidatesTags: ["Freelance"],
+    }),
+    reviewServiceImages: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/freelance/services/${id}/images`, method: "PATCH", body }),
+      invalidatesTags: ["Freelance"],
+    }),
+    getExpertPricing: builder.query({
+      query: () => ({ url: "/admin/freelance/pricing" }),
+      providesTags: ["Freelance"],
+    }),
+    saveExpertPricing: builder.mutation({
+      query: (body) => ({ url: "/admin/freelance/pricing", method: "PUT", body }),
+      invalidatesTags: ["Freelance"],
+    }),
     getAdminHires: builder.query({
       query: (params = {}) => ({ url: "/admin/freelance/hires", params }),
       providesTags: ["Freelance"],
@@ -99,6 +150,8 @@ const freelanceApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetAdExpertsQuery, useGetAdExpertQuery, useGetMyAdProfileQuery, useSaveMyAdProfileMutation, useAddMyProofMutation, useDeleteMyProofMutation,
+  useGetAdminExpertQuery, useSaveAdminExpertMutation, useReviewProofMutation, useReviewServiceImagesMutation, useGetExpertPricingQuery, useSaveExpertPricingMutation,
   useGetExpertServicesQuery, useGetMyHiresQuery, useGetMyHireQuery, useRequestHireMutation, useDropshipperHireActionMutation,
   useGetMyListingQuery, useSaveMyListingMutation,
   useGetMyServicesQuery, useSaveMyServiceMutation, useSetMyServiceStatusMutation, useDeleteMyServiceMutation,

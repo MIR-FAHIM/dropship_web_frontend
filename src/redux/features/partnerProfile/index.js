@@ -29,7 +29,7 @@ const partnerProfileApi = baseApi.injectEndpoints({
     }),
     setPartnerLevel: builder.mutation({
       query: ({ id, level }) => ({ url: `/admin/marketers/${id}/level`, method: "PATCH", body: { level } }),
-      invalidatesTags: ["AdminMarketers", "MarketerCommission"],
+      invalidatesTags: ["AdminMarketers", "MarketerCommission", "Freelance"],
     }),
   }),
 });

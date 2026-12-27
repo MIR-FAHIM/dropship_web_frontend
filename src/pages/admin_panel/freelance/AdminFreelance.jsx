@@ -7,6 +7,7 @@ import {
   useVerifyFreelancerMutation,
 } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
+import ExpertReview, { PricingBar } from "./ExpertReview";
 import { Avatar, HIRE_STATUS, Stars, StatusPill, Verified, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
 
 /**
@@ -156,6 +157,7 @@ function JobsTab() {
 
 function FreelancersTab() {
   const [status, setStatus] = useState("waiting");
+  const [openId, setOpenId] = useState(null);
   const [search, setSearch] = useState("");
   const query = useDebounced(search);
   const { data, isLoading, isFetching, isError } = useGetAdminFreelancersQuery({ status, search: query || undefined });
@@ -174,8 +176,9 @@ function FreelancersTab() {
 
   return (
     <div className="space-y-4">
+      <PricingBar />
       <div className="flex flex-wrap items-center gap-2">
-        {[["waiting", `Waiting for verification${data?.data?.waiting ? ` (${data.data.waiting})` : ""}`], ["verified", "Verified"], ["all", "All"]].map(([v, l]) => (
+        {[["waiting", `Waiting for verification${data?.data?.waiting ? ` (${data.data.waiting})` : ""}`], ["pictures", `Pictures to check${data?.data?.pictures_waiting ? ` (${data.data.pictures_waiting})` : ""}`], ["verified", "Verified"], ["all", "All"]].map(([v, l]) => (
           <button key={v} type="button" onClick={() => setStatus(v)} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${status === v ? "border-teal-600 bg-teal-600 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>{l}</button>
         ))}
         <div className="relative ml-auto w-full sm:w-64">
@@ -183,7 +186,7 @@ function FreelancersTab() {
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or phone" className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm" />
         </div>
       </div>
-      <p className="text-xs text-gray-500">Partners appear here after they fill their freelance listing in the Partner Portal. Check their profile, portfolio and past results before verifying. Dropshippers see only the services of verified experts, without name, links or contact.</p>
+      <p className="text-xs text-gray-500">Partners appear here after they fill their freelance listing in the Partner Portal. Check their profile, portfolio and past results before verifying. Dropshippers see only verified experts: their services, and an ad expert&apos;s first name, checked screenshots and price. Never the business name, links or contact.</p>
       {isLoading ? <p className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
         : isError ? <p className="py-12 text-center text-sm text-red-600">Could not load experts.</p>
           : rows.length === 0 ? <p className="rounded-xl border border-gray-200 bg-white py-12 text-center text-sm text-gray-500">No experts here.</p> : (
@@ -200,6 +203,9 @@ function FreelancersTab() {
                       <p className="text-xs text-gray-600">{f.headline}</p>
                       <p className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-gray-600"><Stars value={f.stats?.avg_rating} count={f.stats?.reviews} /><span>✅ {f.stats?.completed} done · {f.stats?.active} active</span>{f.level && <span>Level: {f.level}</span>}</p>
                     </div>
+                    <button type="button" onClick={() => setOpenId(f.id)} className="shrink-0 rounded-lg border border-teal-600 bg-white px-3 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-50">
+                      Review{f.pictures_waiting > 0 && ` (${f.pictures_waiting})`}
+                    </button>
                     <button type="button" disabled={saving} onClick={() => toggle(f)}
                       className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold ${f.verified ? "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50" : "bg-teal-600 text-white hover:bg-teal-700"}`}>
                       {f.verified ? "Unverify" : "Verify"}
@@ -216,6 +222,7 @@ function FreelancersTab() {
               ))}
             </div>
           )}
+      {openId && <ExpertReview id={openId} onClose={() => setOpenId(null)} />}
     </div>
   );
 }
@@ -226,7 +233,7 @@ export default function AdminFreelance() {
     <div className="space-y-5 p-4 sm:p-6">
       <div>
         <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900"><BriefcaseBusiness className="h-5 w-5 text-teal-600" /> Freelance marketplace</h1>
-        <p className="mt-1 text-xs text-gray-600">Dropshippers see the work of verified experts, but not who they are, and send you a hire request. Talk with both sides and change the status here.</p>
+        <p className="mt-1 text-xs text-gray-600">Dropshippers see the work of verified experts, but not how to reach them, and send you a hire request. Talk with both sides and change the status here.</p>
       </div>
       <div role="tablist" className="flex gap-1 border-b border-gray-200">
         {[["jobs", "Requests & jobs"], ["freelancers", "Experts"]].map(([v, l]) => (

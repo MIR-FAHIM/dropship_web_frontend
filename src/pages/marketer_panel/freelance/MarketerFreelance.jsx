@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BriefcaseBusiness, Info, LayoutGrid, Lightbulb, Loader2, Plus, Trash2 } from "lucide-react";
+import { BriefcaseBusiness, Info, LayoutGrid, Lightbulb, Loader2, Megaphone, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useFreelancerHireActionMutation, useGetFreelancerHireQuery, useGetFreelancerHiresQuery, useGetMyListingQuery, useSaveMyListingMutation,
@@ -12,6 +12,7 @@ import { PageHeading, StateMessage } from "../partnerWorkspace";
 import { field, panel, primary } from "../partnerWorkspaceData";
 import { usePartnerPrefs } from "../partnerPrefs";
 import MarketerServices from "./MarketerServices";
+import AdExpertProfile from "./AdExpertProfile";
 
 /**
  * Partner panel → Freelance: the partner's marketplace listing (skills, services, listed switch)
@@ -219,8 +220,8 @@ export default function MarketerFreelance() {
   const counts = data?.data?.counts || {};
   const tabs = [["open", t("Open", "চলমান")], ["requested", t("New requests", "নতুন রিকোয়েস্ট")], ["completed", t("Completed", "সম্পন্ন")], ["all", t("All", "সব")]];
   const [params, setParams] = useSearchParams();
-  const view = params.get("tab") === "services" ? "services" : "jobs";
-  const views = [["jobs", BriefcaseBusiness, t("Profile & jobs", "প্রোফাইল ও কাজ")], ["services", LayoutGrid, t("My services", "আমার সার্ভিস")]];
+  const view = ["services", "ad-expert"].includes(params.get("tab")) ? params.get("tab") : "jobs";
+  const views = [["jobs", BriefcaseBusiness, t("Profile & jobs", "প্রোফাইল ও কাজ")], ["ad-expert", Megaphone, t("Ad expert", "অ্যাড এক্সপার্ট")], ["services", LayoutGrid, t("My services", "আমার সার্ভিস")]];
 
   return (
     <div className="space-y-6">
@@ -228,19 +229,19 @@ export default function MarketerFreelance() {
         description={t("5,000+ ResellerBrain dropshippers need ads, designs, videos and page management. Get verified and add your services. Dropshippers send their requests to ResellerBrain, and we contact you.",
           "ResellerBrain-এর ৫,০০০+ ড্রপশিপারের অ্যাড, ডিজাইন, ভিডিও ও পেজ ম্যানেজমেন্ট দরকার। ভেরিফায়েড হন, সার্ভিস যোগ করুন। ড্রপশিপাররা ResellerBrain-কে রিকোয়েস্ট পাঠাবে, আমরা আপনার সাথে যোগাযোগ করব।")} />
 
-      <div role="tablist" className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+      <div role="tablist" className="inline-flex max-w-full flex-wrap rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         {views.map(([v, Icon, l]) => (
           <button key={v} type="button" role="tab" aria-selected={view === v}
-            onClick={() => setParams(v === "services" ? { tab: "services" } : {}, { replace: true })}
+            onClick={() => setParams(v === "jobs" ? {} : { tab: v }, { replace: true })}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-bold transition ${view === v ? "bg-white text-teal-700 shadow-sm dark:bg-slate-900 dark:text-teal-400" : "text-slate-600 hover:text-slate-900 dark:text-slate-300"}`}>
             <Icon className="h-4 w-4" />{l}
           </button>
         ))}
       </div>
 
-      <ProfileVsServicesNote />
+      {view !== "ad-expert" && <ProfileVsServicesNote />}
 
-      {view === "services" ? <MarketerServices /> : (
+      {view === "services" ? <MarketerServices /> : view === "ad-expert" ? <AdExpertProfile /> : (
       <>
 
       {listing?.stats && (
