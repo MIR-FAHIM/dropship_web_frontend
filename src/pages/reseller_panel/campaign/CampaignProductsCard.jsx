@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
-import { CalendarCheck, Eye, HandHelping, Images, Megaphone, Package, Rocket, ShoppingBag, X } from "lucide-react";
+import { CalendarCheck, Eye, Images, Megaphone, Package, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { useAnswerCampaignProductMutation, useGetMyCampaignProductsQuery } from "../../../redux/features/myCampaign";
 import { track } from "../../../utils/activityTracker";
 import { getImpersonation } from "../../../utils/impersonation";
+import CampaignJourney from "./CampaignJourney";
 
 const taka = (n) => `৳${Number(n || 0).toLocaleString("bn-BD", { maximumFractionDigits: 0 })}`;
 const bn = (n) => Number(n || 0).toLocaleString("bn-BD");
@@ -15,7 +16,6 @@ const DONE = {
   running: "দারুণ! আপনার অর্ডার আমরা দেখছি।",
   no: "ঠিক আছে, এটি আর দেখানো হবে না।",
 };
-const button = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-bold disabled:opacity-60";
 
 function Item({ item, onAnswer, busy }) {
   const ref = useRef(null);
@@ -34,8 +34,6 @@ function Item({ item, onAnswer, busy }) {
     return () => watcher.disconnect();
   }, [id, seen, mark]);
 
-  const running = item.status === "running";
-  const agreed = item.status === "agreed";
   const to = `/app/productdetails/${item.product_id}`;
   const open = () => track("campaign.open", { subjectId: item.product_id });
 
@@ -67,29 +65,8 @@ function Item({ item, onAnswer, busy }) {
           আমাদের টিম আপনার সাথে যোগাযোগ করবে। তার আগে <Link to="/app/take-care" className="font-semibold text-blue-700 underline">Take Care ফর্মটি</Link> পূরণ করুন।
         </p>
       )}
-      {agreed && <p className="mt-3 text-sm text-gray-700">অ্যাড চালু করার পর নিচের বাটনে জানান।</p>}
-      {running && <p className="mt-3 text-sm font-semibold text-green-800">✓ আপনার অ্যাড চলছে</p>}
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {!running && (
-          <button type="button" disabled={busy} onClick={() => onAnswer(item, agreed ? "running" : "run")} className={`${button} bg-green-700 text-white hover:bg-green-800`}>
-            <Rocket className="h-4 w-4" aria-hidden="true" /> {agreed ? "অ্যাড চালু করেছি" : "আমি অ্যাড চালাব"}
-          </button>
-        )}
-        {(agreed || running) && (
-          <Link to={to} onClick={open} className={`${button} border border-gray-300 text-gray-800 hover:bg-gray-50`}>
-            <Images className="h-4 w-4" aria-hidden="true" /> ছবি ও ক্যাপশন নিন
-          </Link>
-        )}
-        {item.answer !== "help" && (
-          <button type="button" disabled={busy} onClick={() => onAnswer(item, "help")} className={`${button} border border-gray-300 text-gray-800 hover:bg-gray-50`}>
-            <HandHelping className="h-4 w-4" aria-hidden="true" /> সাহায্য লাগবে
-          </button>
-        )}
-        <button type="button" disabled={busy} onClick={() => onAnswer(item, "no")} className={`${button} text-gray-600 hover:bg-gray-100`}>
-          <X className="h-4 w-4" aria-hidden="true" /> {running ? "অ্যাড বন্ধ করেছি" : "আগ্রহী না"}
-        </button>
-      </div>
+      <CampaignJourney item={item} to={to} onOpen={open} onAnswer={onAnswer} busy={busy} />
     </li>
   );
 }
