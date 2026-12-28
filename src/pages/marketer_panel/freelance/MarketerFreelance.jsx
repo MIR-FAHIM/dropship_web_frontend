@@ -1,12 +1,14 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BriefcaseBusiness, Info, LayoutGrid, Lightbulb, Loader2, Megaphone, Plus, Trash2 } from "lucide-react";
+import { BriefcaseBusiness, Check, Info, LayoutGrid, Lightbulb, Loader2, Megaphone, Plus, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import {
-  useFreelancerHireActionMutation, useGetFreelancerHireQuery, useGetFreelancerHiresQuery, useGetMyListingQuery, useSaveMyListingMutation,
+  useFreelancerHireActionMutation, useGetFreelancerHireQuery, useGetFreelancerHiresQuery, useGetMyAdProfileQuery, useGetMyListingQuery, useGetMyServicesQuery, useSaveMyListingMutation,
 } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
+import { useAsk } from "../../../components/freelance/AskDialog";
+import { NextLine, NextStep, jobTitle } from "../../../components/freelance/hireSteps";
 import { ExpertMoney } from "../../../components/freelance/HireMoney";
 import { SKILLS, StatusPill, Stars, Verified, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
 import { PageHeading, StateMessage } from "../partnerWorkspace";
@@ -16,8 +18,8 @@ import MarketerServices from "./MarketerServices";
 import AdExpertProfile from "./AdExpertProfile";
 
 /**
- * Partner panel → Freelance: the partner's marketplace listing (skills, services, listed switch)
- * and their jobs: the ones the ResellerBrain admin gave them, and older direct ones (accept / decline, updates).
+ * Partner panel → Freelance. Jobs first (?open=ID opens one): the ones the ResellerBrain admin gave them, and older direct ones.
+ * Then the partner's profile (skills, listed switch), the ad expert page and the services.
  * A new hire request goes to the admin first; it shows here once the admin gives it to this partner.
  */
 const label = "block text-xs font-bold text-slate-700 mb-1";
@@ -119,67 +121,136 @@ function ListingForm({ listing }) {
 }
 
 /* ---------- one job ---------- */
+const solid = "rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50";
+const plain = "rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+const red = "rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50";
+
 function JobDetail({ id, onBack }) {
   const { t, lang } = usePartnerPrefs();
-  const { data, isLoading } = useGetFreelancerHireQuery(id, { pollingInterval: 30000 });
+  const { data, isLoading, isError, error } = useGetFreelancerHireQuery(id, { pollingInterval: 30000 });
   const [act, { isLoading: busy }] = useFreelancerHireActionMutation();
+  const [ask, question] = useAsk(lang);
+  const [writeTo, setWriteTo] = useState(null);
   const hire = data?.data;
-  const viaAdmin = hire?.mode === "admin";
-  const decline = async (question, done) => {
-    const r = window.prompt(question);
-    if (!r?.trim()) return;
-    try {
-      await run("decline", { reason: r.trim() }, done);
-      onBack(); // the job is no longer theirs
-    } catch { /* run() showed the message */ }
-  };
+  const back = <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline dark:text-teal-400">← {t("All jobs", "সব কাজ")}</button>;
 
   const run = async (action, body = {}, done) => {
     try {
       await act({ id, action, ...body }).unwrap();
       if (done) toast.success(done);
+      return true;
     } catch (err) {
       toast.error(err?.data?.message || t("Something went wrong.", "সমস্যা হয়েছে।"));
-      throw err;
+      return false;
     }
   };
-  const ask = (q) => window.prompt(q);
 
+  // A job that was given back or taken back is no longer theirs.
+  if (isError && !hire) return <div className="space-y-3">{back}<div className={panel}><StateMessage title={error?.status === 404 ? t("You do not have this job now", "এই কাজটি এখন আপনার কাছে নেই") : t("Could not load this job", "কাজটি লোড করা যায়নি")} /></div></div>;
   if (isLoading || !hire) return <div className={panel}><StateMessage loading title={t("Loading…", "লোড হচ্ছে…")} /></div>;
+
+  const viaAdmin = hire.mode === "admin";
+  const running = ["work", "quiet", "budget_used"].includes(hire.next?.key);
+  const hasSpend = hire.money?.spends?.some((s) => s.status !== "rejected");
+  const accept = () => run("accept", {}, viaAdmin ? t("Accepted. ResellerBrain will tell you when to start.", "গ্রহণ করা হয়েছে। কখন শুরু করবেন ResellerBrain জানাবে।") : t("Accepted. Contact the dropshipper now.", "গ্রহণ করা হয়েছে। এখন ড্রপশিপারের সাথে যোগাযোগ করুন।"));
+  const decline = async () => {
+    const answer = await ask({
+      title: t("Say no to this job?", "কাজটি নেবেন না?"), points: [t("ResellerBrain gives it to someone else.", "ResellerBrain কাজটি অন্য কাউকে দেবে।")], yes: t("Decline", "নেব না"), danger: true,
+      reason: { label: t("Why?", "কেন?"), required: viaAdmin, quick: [t("I have no time now", "এখন সময় নেই"), t("The budget is too small", "বাজেট কম"), t("Not my kind of product", "এই ধরনের প্রোডাক্টে কাজ করি না")] },
+    });
+    if (answer && await run("decline", { reason: answer.reason }, t("Declined.", "প্রত্যাখ্যান করা হয়েছে।")) && viaAdmin) onBack();
+  };
+  const giveBack = async () => {
+    const answer = await ask({
+      title: t("Give the job back?", "কাজটি ফেরত দেবেন?"), yes: t("Give it back", "ফেরত দিন"), danger: true,
+      points: [
+        t("You will no longer see this job.", "কাজটি আর দেখতে পাবেন না।"),
+        hire.money?.can_add && t("Stop the ads and add your last ad spend first. After this you can not.", "আগে অ্যাড বন্ধ করে শেষ খরচ যোগ করুন। এরপর আর পারবেন না।"),
+        hire.money && t("ResellerBrain pays the ad spend it approves, but no service charge.", "যাচাই করা অ্যাড খরচ ResellerBrain দেবে, কিন্তু সার্ভিস চার্জ পাবেন না।"),
+      ],
+      reason: { label: t("Why?", "কেন?"), required: true },
+    });
+    if (answer && await run("decline", { reason: answer.reason }, t("Job given back.", "কাজ ফেরত দেওয়া হয়েছে।"))) onBack();
+  };
+  const workDone = async () => {
+    const answer = await ask({
+      title: t("Is the work done?", "কাজ কি শেষ?"), yes: t("Yes, it is done", "হ্যাঁ, শেষ"),
+      points: hire.money ? [
+        t("The ads are stopped.", "অ্যাড বন্ধ করেছেন।"), t("Every ad spend is added with a screenshot.", "প্রতিটি অ্যাড খরচ স্ক্রিনশটসহ যোগ করেছেন।"), t("ResellerBrain checks the work, then you get your payment.", "ResellerBrain যাচাই করবে, তারপর পেমেন্ট পাবেন।"),
+      ] : [t("You sent the finished work or its link in a message.", "কাজটি বা তার লিংক মেসেজে পাঠিয়েছেন।"), t("ResellerBrain checks it and completes the job.", "ResellerBrain যাচাই করে কাজটি সম্পন্ন করবে।")],
+      reason: { label: t("Final result (optional)", "শেষ ফলাফল (ঐচ্ছিক)"), placeholder: hire.money ? t("Orders, cost per order, what worked best", "কত অর্ডার, প্রতি অর্ডারে খরচ, কী ভালো কাজ করেছে") : t("What you delivered", "কী কী দিয়েছেন") },
+    });
+    if (answer) run("done", { note: answer.reason || undefined }, t("Sent. ResellerBrain will check it.", "পাঠানো হয়েছে। ResellerBrain যাচাই করবে।"));
+  };
+  const cancelDirect = async () => {
+    const answer = await ask({ title: t("Cancel this job?", "কাজটি বাতিল করবেন?"), reason: { label: t("Reason", "কারণ"), required: true }, yes: t("Cancel job", "কাজ বাতিল"), danger: true });
+    if (answer) run("cancel", { reason: answer.reason }, t("Job cancelled.", "কাজ বাতিল হয়েছে।"));
+  };
+  const answerButtons = (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" disabled={busy} onClick={accept} className={solid}>{t("Accept", "গ্রহণ করুন")}</button>
+      <button type="button" disabled={busy} onClick={decline} className={plain}>{t("Decline", "প্রত্যাখ্যান")}</button>
+    </div>
+  );
+
   return (
     <div className="space-y-3">
-      <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← {t("All jobs", "সব কাজ")}</button>
+      {back}
+      {question}
+      <NextStep hire={hire} viewer="freelancer" lang={lang}>
+        {hire.next?.key === "answer" && answerButtons}
+        {(running || hire.next?.key === "stop") && (
+          <div>
+            <div className="flex flex-wrap gap-2">
+              {hire.money?.can_add && hire.next.key !== "budget_used" && <button type="button" onClick={() => document.getElementById("hire-money")?.scrollIntoView({ block: "start" })} className={hire.next.key === "quiet" ? plain : solid}>{t("Add ad spend", "অ্যাড খরচ যোগ করুন")}</button>}
+              {running && <button type="button" onClick={() => setWriteTo({ form: true, at: Date.now() })} className={hire.next.key === "quiet" || (hire.next.key === "work" && !hire.money) ? solid : plain}>{t("Send an update", "আপডেট দিন")}</button>}
+              {running && <button type="button" disabled={busy || (!!hire.money && !hasSpend)} onClick={workDone} className={`${hire.next.key === "budget_used" ? solid : plain} inline-flex items-center gap-1.5`}><Check className="h-4 w-4" />{t("Work is done", "কাজ শেষ")}</button>}
+            </div>
+            {running && hire.money && !hasSpend && <p className="mt-1.5 text-xs text-gray-600">{t("\"Work is done\" opens after you add your ad spend.", "অ্যাড খরচ যোগ করার পর \"কাজ শেষ\" চাপতে পারবেন।")}</p>}
+          </div>
+        )}
+      </NextStep>
       <ExpertMoney hire={hire} lang={lang} />
-      <HireThread hire={hire} viewer="freelancer" lang={lang} canPost={viaAdmin ? ["requested", "accepted", "active"].includes(hire.status) : hire.status === "active"} posting={busy}
-        onPost={(b) => run("updates", b)}
-        actions={viaAdmin && hire.status === "requested" ? (
-          <>
-            <button type="button" disabled={busy} onClick={() => run("accept", {}, t("Accepted. ResellerBrain will tell you when to start.", "গ্রহণ করা হয়েছে। কখন শুরু করবেন ResellerBrain জানাবে।")).catch(() => {})}
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50">{t("Accept", "গ্রহণ করুন")}</button>
-            <button type="button" disabled={busy} onClick={() => decline(t("Why can you not take this job? (required)", "কাজটি কেন নিতে পারছেন না? (আবশ্যক)"), t("Declined.", "প্রত্যাখ্যান করা হয়েছে।"))}
-              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">{t("Decline", "প্রত্যাখ্যান")}</button>
-          </>
-        ) : viaAdmin ? (["accepted", "active"].includes(hire.status) ? (
-          <button type="button" disabled={busy} onClick={() => decline(hire.money?.can_add
-            ? t("Add your last ad spend first; after this you can not. Why are you giving the job back? (required)", "আগে শেষ অ্যাড খরচ যোগ করুন; এরপর আর পারবেন না। কাজটি কেন ফেরত দিচ্ছেন? (আবশ্যক)")
-            : t("Why are you giving the job back? (required)", "কাজটি কেন ফেরত দিচ্ছেন? (আবশ্যক)"), t("Job given back.", "কাজ ফেরত দেওয়া হয়েছে।"))}
-            className="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">{t("Give the job back", "কাজ ফেরত দিন")}</button>
-        ) : null) : hire.status === "requested" ? (
-          <>
-            <button type="button" disabled={busy} onClick={() => run("accept", {}, t("Accepted. Contact the dropshipper now.", "গ্রহণ করা হয়েছে। এখন ড্রপশিপারের সাথে যোগাযোগ করুন।")).catch(() => {})}
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50">{t("Accept", "গ্রহণ করুন")}</button>
-            <button type="button" disabled={busy} onClick={() => { const r = ask(t("Why are you declining? (optional)", "কেন প্রত্যাখ্যান করছেন? (ঐচ্ছিক)")); if (r !== null) run("decline", { reason: r }, t("Declined.", "প্রত্যাখ্যান করা হয়েছে।")).catch(() => {}); }}
-              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">{t("Decline", "প্রত্যাখ্যান")}</button>
-          </>
-        ) : hire.status === "active" ? (
-          <button type="button" disabled={busy} onClick={() => { const r = ask(t("Reason for cancelling this job:", "কাজ বাতিলের কারণ:")); if (r) run("cancel", { reason: r }, t("Job cancelled.", "কাজ বাতিল হয়েছে।")).catch(() => {}); }}
-            className="rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">{t("Cancel job", "কাজ বাতিল")}</button>
-        ) : null} />
-      {hire.status === "accepted" && <p className="text-xs font-semibold text-slate-700">{t("Do not start the ads yet. ResellerBrain will change the status when the work can start.", "এখনই অ্যাড শুরু করবেন না। কাজ শুরুর সময় হলে ResellerBrain স্ট্যাটাস বদলে দেবে।")}</p>}
-      {hire.status === "active" && (
-        <p className="text-[11px] text-slate-500">{t("Post an update at least every 3 days. ResellerBrain monitors jobs with no updates.", "অন্তত প্রতি ৩ দিনে একটি আপডেট দিন। আপডেট না থাকলে ResellerBrain কাজটি পর্যবেক্ষণ করে।")}</p>
-      )}
+      <HireThread hire={hire} viewer="freelancer" lang={lang} writeTo={writeTo} canPost={viaAdmin ? ["requested", "accepted", "active"].includes(hire.status) : hire.status === "active"} posting={busy}
+        onPost={async (b) => { if (!(await run("updates", b))) throw new Error(); }}
+        actions={viaAdmin ? ["accepted", "active"].includes(hire.status) && !["finish", "stop"].includes(hire.next?.key) && <button type="button" disabled={busy} onClick={giveBack} className={red}>{t("Give the job back", "কাজ ফেরত দিন")}</button>
+          : hire.status === "requested" ? answerButtons : hire.status === "active" && <button type="button" disabled={busy} onClick={cancelDirect} className={red}>{t("Cancel job", "কাজ বাতিল")}</button>} />
     </div>
+  );
+}
+
+/* ---------- what is still missing before jobs can come ---------- */
+function Readiness({ listing, onGo }) {
+  const { t, lang } = usePartnerPrefs();
+  const { data: ad } = useGetMyAdProfileQuery();
+  const { data: own } = useGetMyServicesQuery();
+  if (!ad?.data || !own?.data) return null;
+  const adReady = !ad.data.missing.some((k) => ["details", "price"].includes(k));
+  const isAdMarketer = listing.skills?.includes("ad_marketer");
+  const hasService = own.data.services.some((s) => s.status === "active");
+  const steps = [
+    [!!listing.headline, "profile", t("Fill in your profile", "প্রোফাইল পূরণ করুন"), t("Who you are and your skills. ResellerBrain reads it.", "আপনি কে ও কী পারেন। এটি ResellerBrain পড়ে।")],
+    [listing.freelance_listed, "profile", t("Turn on \"Show me in the marketplace\"", "\"মার্কেটপ্লেসে আমাকে দেখান\" চালু করুন"), t("At the bottom of your profile.", "প্রোফাইলের একদম নিচে।")],
+    isAdMarketer
+      ? [adReady, "ad-expert", t("Fill in the ad expert page", "অ্যাড এক্সপার্ট পেজ পূরণ করুন"), t("Your price and screenshots of your results. Dropshippers choose by these.", "আপনার দাম ও রেজাল্টের স্ক্রিনশট। এগুলো দেখেই ড্রপশিপাররা বেছে নেয়।")]
+      : [hasService, "services", t("Add a service", "একটি সার্ভিস যোগ করুন"), t("Title, picture and what the dropshipper gets.", "টাইটেল, ছবি আর ড্রপশিপার কী পাবে।")],
+    [listing.verified, null, t("ResellerBrain verifies you", "ResellerBrain আপনাকে ভেরিফাই করবে"), t("We look at your profile and pictures. You do nothing here.", "আমরা আপনার প্রোফাইল ও ছবি দেখি। এখানে আপনার কিছু করার নেই।")],
+  ];
+  const left = steps.filter(([ok]) => !ok).length;
+  if (!left) return null;
+  return (
+    <section className={`${panel} space-y-3 p-4`}>
+      <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{t(`${left} ${left > 1 ? "steps" : "step"} left before you can get jobs`, `কাজ পেতে আর ${left.toLocaleString("bn-BD")}টি ধাপ বাকি`)}</h2>
+      <ol className="space-y-2">
+        {steps.map(([ok, tab, title, text], i) => (
+          <li key={title} className="flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400">
+            <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${ok ? "bg-teal-600 text-white" : "bg-slate-200 text-slate-700"}`}>{ok ? <Check className="h-3.5 w-3.5" aria-label={t("Done", "হয়েছে")} /> : (i + 1).toLocaleString(lang === "bn" ? "bn-BD" : "en-US")}</span>
+            <p className="min-w-0 flex-1"><b className={`block text-slate-900 dark:text-slate-100 ${ok ? "font-semibold line-through opacity-60" : ""}`}>{title}</b>{!ok && text}</p>
+            {!ok && tab && <button type="button" onClick={() => onGo(tab)} className="shrink-0 rounded-lg bg-teal-600 px-3 py-1.5 font-bold text-white hover:bg-teal-700">{t("Do it", "করুন")}</button>}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -232,42 +303,62 @@ function ProfileVsServicesNote() {
   );
 }
 
-/* ---------- page ---------- */
-export default function MarketerFreelance() {
+/* ---------- how a job goes ---------- */
+function HowJobsGo() {
+  const { t, lang } = usePartnerPrefs();
+  const steps = [
+    t("ResellerBrain gives you a job. Read it and accept or decline the same day.", "ResellerBrain আপনাকে কাজ দেবে। পড়ে সেদিনই গ্রহণ বা প্রত্যাখ্যান করুন।"),
+    t("Ad jobs: wait until the budget is locked and the work is started. Do not spend before that.", "অ্যাডের কাজ: বাজেট লক হয়ে কাজ শুরু হওয়া পর্যন্ত অপেক্ষা করুন। তার আগে খরচ করবেন না।"),
+    t("Do the work. Add each ad spend with a screenshot and send an update at least every 3 days.", "কাজ করুন। প্রতিটি অ্যাড খরচ স্ক্রিনশটসহ যোগ করুন, অন্তত প্রতি ৩ দিনে আপডেট দিন।"),
+    t("Press \"Work is done\". ResellerBrain checks it.", "\"কাজ শেষ\" চাপুন। ResellerBrain যাচাই করবে।"),
+    t("ResellerBrain pays you: the approved ad cost and your service charge.", "ResellerBrain আপনাকে টাকা দেবে: যাচাই করা অ্যাড খরচ ও আপনার সার্ভিস চার্জ।"),
+  ];
+  return (
+    <details className={`${panel} p-4 text-xs text-slate-700 dark:text-slate-300`}>
+      <summary className="cursor-pointer text-sm font-bold text-slate-900 dark:text-slate-100">{t("How a job goes, step by step", "একটি কাজ কীভাবে চলে, ধাপে ধাপে")}</summary>
+      <ol className="mt-3 space-y-2">{steps.map((s, i) => <li key={s} className="flex gap-2.5"><b className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-teal-600 text-[10px] text-white">{(i + 1).toLocaleString(lang === "bn" ? "bn-BD" : "en-US")}</b><span>{s}</span></li>)}</ol>
+      <p className="mt-3">{t("All talks go through ResellerBrain. You do not see who the dropshipper is, and they do not see your business name or number.", "সব কথা ResellerBrain-এর মাধ্যমে হয়। ড্রপশিপার কে আপনি দেখবেন না, আর তিনিও আপনার ব্যবসার নাম বা নাম্বার দেখবেন না।")}</p>
+    </details>
+  );
+}
+
+/* ---------- jobs ---------- */
+function Jobs({ listing, openId, onOpen, onGo }) {
   const { t, lang } = usePartnerPrefs();
   const [status, setStatus] = useState("open");
-  const [openId, setOpenId] = useState(null);
-  const { data: listingData, isLoading: listingLoading, isError: listingError, refetch } = useGetMyListingQuery();
   const { data, isFetching } = useGetFreelancerHiresQuery({ status, per_page: 30 }, { pollingInterval: 30000 });
-  const listing = listingData?.data;
   const rows = data?.data?.hires?.data || [];
   const counts = data?.data?.counts || {};
   const tabs = [["open", t("Open", "চলমান")], ["requested", t("New requests", "নতুন রিকোয়েস্ট")], ["completed", t("Completed", "সম্পন্ন")], ["all", t("All", "সব")]];
-  const [params, setParams] = useSearchParams();
-  const view = ["services", "ad-expert"].includes(params.get("tab")) ? params.get("tab") : "jobs";
-  const views = [["jobs", BriefcaseBusiness, t("Profile & jobs", "প্রোফাইল ও কাজ")], ["ad-expert", Megaphone, t("Ad expert", "অ্যাড এক্সপার্ট")], ["services", LayoutGrid, t("My services", "আমার সার্ভিস")]];
 
+  if (openId) return <JobDetail key={openId} id={openId} onBack={() => onOpen(null)} />;
   return (
-    <div className="space-y-6">
-      <PageHeading icon={BriefcaseBusiness} eyebrow={t("Freelance", "ফ্রিল্যান্স")} title={t("Get hired by dropshippers", "ড্রপশিপারদের কাজ নিন")}
-        description={t("5,000+ ResellerBrain dropshippers need ads, designs, videos and page management. Get verified and add your services. Dropshippers send their requests to ResellerBrain, and we give you the job here.",
-          "ResellerBrain-এর ৫,০০০+ ড্রপশিপারের অ্যাড, ডিজাইন, ভিডিও ও পেজ ম্যানেজমেন্ট দরকার। ভেরিফায়েড হন, সার্ভিস যোগ করুন। ড্রপশিপাররা ResellerBrain-কে রিকোয়েস্ট পাঠাবে, আমরা এখানে আপনাকে কাজ দেব।")} />
-
-      <div role="tablist" className="inline-flex max-w-full flex-wrap rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-        {views.map(([v, Icon, l]) => (
-          <button key={v} type="button" role="tab" aria-selected={view === v}
-            onClick={() => setParams(v === "jobs" ? {} : { tab: v }, { replace: true })}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-bold transition ${view === v ? "bg-white text-teal-700 shadow-sm dark:bg-slate-900 dark:text-teal-400" : "text-slate-600 hover:text-slate-900 dark:text-slate-300"}`}>
-            <Icon className="h-4 w-4" />{l}
+    <div className="space-y-4">
+      {listing && <Readiness listing={listing} onGo={onGo} />}
+      <div className="flex flex-wrap gap-1.5">
+        {tabs.map(([v, l]) => (
+          <button key={v} type="button" onClick={() => setStatus(v)} aria-pressed={status === v}
+            className={`rounded-lg px-3 py-2 text-xs font-bold ${status === v ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"}`}>
+            {l}{["open", "requested"].includes(v) && counts[v] ? ` · ${counts[v].toLocaleString(lang === "bn" ? "bn-BD" : "en-US")}` : ""}
           </button>
         ))}
       </div>
-
-      {view !== "ad-expert" && <ProfileVsServicesNote />}
-
-      {view === "services" ? <MarketerServices /> : view === "ad-expert" ? <AdExpertProfile /> : (
-      <>
-
+      {isFetching && !rows.length ? <div className={panel}><StateMessage loading title={t("Loading…", "লোড হচ্ছে…")} /></div>
+        : rows.length === 0 ? <div className={panel}><StateMessage title={t("No jobs here yet", "এখানে এখনো কোনো কাজ নেই")}
+          detail={listing?.visible ? t("When ResellerBrain gives you a job, it shows here.", "ResellerBrain আপনাকে কাজ দিলে এখানে দেখা যাবে।") : t("Finish the steps above, then jobs can come.", "উপরের ধাপগুলো শেষ করুন, তাহলে কাজ আসতে পারবে।")} /></div>
+          : rows.map((h) => (
+            <button key={h.id} type="button" onClick={() => onOpen(h.id)} className="block w-full space-y-1.5 rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-teal-400">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-bold text-slate-900">{jobTitle(h, "freelancer")}</span>
+                <StatusPill status={h.status} lang={lang} />
+              </div>
+              <NextLine hire={h} viewer="freelancer" lang={lang} />
+              <p className="text-xs text-slate-500">
+                {h.mode === "admin" ? "ResellerBrain" : h.dropshipper?.business_name || h.dropshipper?.name} · {skillLabel(h.skill, lang)} · {fmtDateTime(h.created_at)} · 💬 {h.updates_count}
+              </p>
+            </button>
+          ))}
+      <HowJobsGo />
       {listing?.stats && (
         <div className={`${panel} flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm`}>
           <span className="flex items-center gap-2">{t("Rating", "রেটিং")}: <Stars value={listing.stats.avg_rating} count={listing.stats.reviews} /></span>
@@ -275,48 +366,42 @@ export default function MarketerFreelance() {
           <span>{t("In progress", "চলমান")}: <b>{listing.stats.active}</b></span>
         </div>
       )}
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          {listingLoading ? <div className={panel}><StateMessage loading title={t("Loading…", "লোড হচ্ছে…")} /></div>
+/* ---------- page ---------- */
+export default function MarketerFreelance() {
+  const { t } = usePartnerPrefs();
+  const { data: listingData, isLoading: listingLoading, isError: listingError, refetch } = useGetMyListingQuery();
+  const listing = listingData?.data;
+  const [params, setParams] = useSearchParams();
+  const view = ["profile", "services", "ad-expert"].includes(params.get("tab")) ? params.get("tab") : "jobs";
+  const openId = view === "jobs" ? Number(params.get("open")) || null : null;
+  const go = (v) => setParams(v === "jobs" ? {} : { tab: v });
+  const views = [["jobs", BriefcaseBusiness, t("Jobs", "কাজ")], ["profile", UserRound, t("My profile", "প্রোফাইল")], ["ad-expert", Megaphone, t("Ad expert", "অ্যাড এক্সপার্ট")], ["services", LayoutGrid, t("My services", "আমার সার্ভিস")]];
+
+  return (
+    <div className="space-y-6">
+      {!openId && <PageHeading icon={BriefcaseBusiness} eyebrow={t("Freelance", "ফ্রিল্যান্স")} title={t("Get hired by dropshippers", "ড্রপশিপারদের কাজ নিন")}
+        description={t("Dropshippers send their requests to ResellerBrain. We give the job to you here, and we pay you.", "ড্রপশিপাররা ResellerBrain-কে রিকোয়েস্ট পাঠায়। আমরা এখানে আপনাকে কাজ দিই, টাকাও আমরা দিই।")} />}
+
+      <div role="tablist" className="inline-flex max-w-full flex-wrap rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        {views.map(([v, Icon, l]) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => go(v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-bold transition ${view === v ? "bg-white text-teal-700 shadow-sm dark:bg-slate-900 dark:text-teal-400" : "text-slate-600 hover:text-slate-900 dark:text-slate-300"}`}>
+            <Icon className="h-4 w-4" />{l}
+          </button>
+        ))}
+      </div>
+
+      {["profile", "services"].includes(view) && <ProfileVsServicesNote />}
+
+      {view === "services" ? <MarketerServices /> : view === "ad-expert" ? <AdExpertProfile />
+        : view === "jobs" ? <Jobs listing={listing} openId={openId} onOpen={(id) => setParams(id ? { open: String(id) } : {})} onGo={go} />
+          : listingLoading ? <div className={panel}><StateMessage loading title={t("Loading…", "লোড হচ্ছে…")} /></div>
             : listingError || !listing ? <div className={panel}><StateMessage title={t("Could not load your listing", "প্রোফাইল লোড করা যায়নি")} retry={refetch} /></div>
               : <ListingForm key={listing.headline ?? "new"} listing={listing} />}
-        </div>
-
-        <div className="space-y-4 lg:col-span-7">
-          {openId ? <JobDetail id={openId} onBack={() => setOpenId(null)} /> : (
-            <>
-              <div className={`${panel} flex flex-wrap items-center justify-between gap-3 p-4`}>
-                <h2 className="text-sm font-extrabold text-slate-900">{t("Hire requests & jobs", "হায়ার রিকোয়েস্ট ও কাজ")}</h2>
-                <div className="flex flex-wrap gap-1.5">
-                  {tabs.map(([v, l]) => (
-                    <button key={v} type="button" onClick={() => setStatus(v)} aria-pressed={status === v}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold ${status === v ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
-                      {l}{v === "requested" && counts.requested ? ` · ${counts.requested}` : ""}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {isFetching && !rows.length ? <div className={panel}><StateMessage loading title={t("Loading…", "লোড হচ্ছে…")} /></div>
-                : rows.length === 0 ? <div className={panel}><StateMessage title={t("No jobs here yet", "এখানে এখনো কোনো কাজ নেই")}
-                  detail={listing?.visible ? t("When ResellerBrain gives you a job, it shows here.", "ResellerBrain আপনাকে কাজ দিলে এখানে দেখা যাবে।") : t("Fill your listing and turn on \"Show me in the marketplace\".", "প্রোফাইল পূরণ করে \"মার্কেটপ্লেসে আমাকে দেখান\" চালু করুন।")} /></div>
-                  : rows.map((h) => (
-                    <button key={h.id} type="button" onClick={() => setOpenId(h.id)} className={`${panel} block w-full p-4 text-left hover:border-teal-300`}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-slate-900">{h.title}</span>
-                        <StatusPill status={h.status} lang={lang} />
-                      </div>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {h.mode === "admin" ? h.product_name || "ResellerBrain" : h.dropshipper?.business_name || h.dropshipper?.name} · {skillLabel(h.skill, lang)} · {fmtDateTime(h.created_at)} · 💬 {h.updates_count}
-                      </p>
-                    </button>
-                  ))}
-            </>
-          )}
-        </div>
-      </div>
-      </>
-      )}
     </div>
   );
 }

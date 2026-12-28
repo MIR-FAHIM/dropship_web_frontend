@@ -7,6 +7,7 @@ import {
 } from "../../../redux/features/freelance";
 import { useSetPartnerLevelMutation } from "../../../redux/features/partnerProfile";
 import { CAPABILITIES, ExpertCard, PLATFORMS, ProofTile, TRACKING, pick, slabRange } from "../../../components/freelance/adExpert";
+import { useAsk } from "../../../components/freelance/AskDialog";
 import ImageViewer from "../../../components/freelance/ImageViewer";
 import { imageUrl, money } from "../../../components/freelance/freelanceData";
 
@@ -46,13 +47,15 @@ function PricingForm({ start }) {
 }
 
 function Verdict({ status, onSave, busy }) {
-  const reject = () => {
-    const reason = window.prompt("Why is it not accepted? The expert will see this.");
-    if (reason?.trim()) onSave({ status: "rejected", reason: reason.trim() });
+  const [ask, question] = useAsk("en");
+  const reject = async () => {
+    const reason = (await ask({ title: "Do not accept this picture?", reason: { label: "Why? The expert will see this", required: true, quick: ["Your name or page is visible", "The picture can not be read", "The numbers do not match"] }, yes: "Do not accept", danger: true }))?.reason;
+    if (reason) onSave({ status: "rejected", reason });
   };
   const style = { pending: "bg-amber-100 text-gray-900", approved: "bg-emerald-100 text-emerald-800", rejected: "bg-rose-100 text-rose-800" };
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-1">
+      {question}
       <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${style[status]}`}>{{ pending: "To check", approved: "Approved", rejected: "Rejected" }[status]}</span>
       {status !== "approved" && <button type="button" disabled={busy} onClick={() => onSave({ status: "approved" })} className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-50"><CheckCircle2 className="h-3 w-3" />Approve</button>}
       {status !== "rejected" && <button type="button" disabled={busy} onClick={reject} className="inline-flex items-center gap-1 rounded border border-rose-200 px-2 py-1 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3 w-3" />Reject</button>}

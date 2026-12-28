@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, ImagePlus, Loader2, Lock, Trash2, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
@@ -7,12 +7,14 @@ import {
   useAddHirePaymentMutation, useAddHireSpendMutation, useDeleteHireSpendMutation, useDropshipperHireActionMutation, useReviewHireSpendMutation, useVoidHirePaymentMutation,
 } from "../../redux/features/freelance";
 import ImageViewer from "./ImageViewer";
+import { useAsk } from "./AskDialog";
+import { Tip } from "./hireSteps";
 import { taka, usd } from "./adExpert";
 import { fmtDateTime, imageUrl, makeT } from "./freelanceData";
 
 /**
  * Money of an ad job, one box per panel.
- *  Dropshipper: agree to the total (locked in the wallet), then what is locked, spent and at the end deducted.
+ *  Dropshipper: AgreeTotal (locked in the wallet) in the "your turn" box, then what is locked, spent and at the end deducted.
  *  Marketer: ad spend on their own card with screenshots, and what ResellerBrain paid them.
  *  Admin: check the spend, pay the marketer before or after the work, ResellerBrain's income.
  */
@@ -22,7 +24,7 @@ const label = "block text-xs font-semibold text-gray-700";
 const solid = "inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50";
 const ghost = "inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50";
 const METHODS = { bkash: "bKash", nagad: "Nagad", rocket: "Rocket", bank: "Bank", cash: "Cash" };
-const SPEND = { pending: ["Being checked", "যাচাই চলছে", "bg-amber-100 text-amber-900"], approved: ["Approved", "অনুমোদিত", "bg-emerald-100 text-emerald-800"], rejected: ["Not accepted", "গ্রহণ হয়নি", "bg-rose-100 text-rose-800"] };
+const SPEND = { pending: ["Being checked", "যাচাই চলছে", "bg-amber-100 text-gray-900"], approved: ["Approved", "অনুমোদিত", "bg-emerald-100 text-emerald-800"], rejected: ["Not accepted", "গ্রহণ হয়নি", "bg-rose-100 text-rose-800"] };
 const today = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10); // Dhaka
 
 function Line({ name, value, strong }) {
@@ -46,11 +48,12 @@ function SpendPill({ status, lang = "en" }) {
 
 /* ======================= dropshipper ======================= */
 
-export function DropshipperMoney({ hire }) {
+/** The total, what happens with the money and the button that locks it. */
+export function AgreeTotal({ hire }) {
   const [act, { isLoading }] = useDropshipperHireActionMutation();
   const m = hire.money;
-  if (!m || (!m.status && !m.to_agree)) return null;
-  const need = m.to_agree;
+  const need = m?.to_agree;
+  if (!need) return null;
   const agree = async () => {
     try {
       await act({ id: hire.id, action: "money", total: need.total }).unwrap();
@@ -59,38 +62,37 @@ export function DropshipperMoney({ hire }) {
       toast.error(err?.data?.message || "সমস্যা হয়েছে।");
     }
   };
-  const again = need && m.status === "locked";
 
   return (
     <div className="space-y-3">
-      {need && (
-        <section className="space-y-3 rounded-xl border-2 border-teal-400 bg-teal-50 p-4">
-          <div>
-            <h2 className="text-sm font-bold text-gray-900">{again ? "মোট খরচ বদলেছে, আপনার সম্মতি দরকার" : "আপনার এক্সপার্ট প্রস্তুত, এখন আপনার সম্মতি দরকার"}</h2>
-            <p className="mt-1 text-xs text-gray-700">রাজি হলে এই টাকা আপনার ওয়ালেটে লক থাকবে। এখন কোনো টাকা কাটা হবে না।</p>
-          </div>
-          <div className="space-y-1 rounded-lg bg-white p-3 text-xs text-gray-700">
-            <Line name={`অ্যাড বাজেট (${usd(need.usd, "bn")} × ${taka(need.dollar_rate, "bn")})`} value={taka(need.ads, "bn")} />
-            <Line name="সার্ভিস চার্জ" value={taka(need.fee, "bn")} />
-            <Line name="মোট লক হবে" value={taka(need.total, "bn")} strong />
-            {again && <p className="text-[11px] text-gray-600">এখন লক আছে {taka(m.locked_ads + m.locked_fee, "bn")}। রাজি হলে নতুন মোট লক হবে।</p>}
-          </div>
-          <ul className="list-disc space-y-1 pl-4 text-xs text-gray-700">
-            <li>কাজ শেষ হলে অ্যাডের আসল খরচ আর সার্ভিস চার্জ কাটা হবে। বাকি টাকা আনলক হবে।</li>
-            <li>মাঝপথে কাজ বন্ধ হলে শুধু অ্যাডে যা খরচ হয়েছে সেটাই কাটা হবে। সার্ভিস চার্জ পুরোটা আনলক হবে।</li>
-            <li>লক থাকা টাকা উইথড্র বা অর্ডারে ব্যবহার করা যাবে না।</li>
-          </ul>
-          {need.total > 0 && m.short_by > 0 ? (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-gray-900">
-              <p>আপনার ব্যবহারযোগ্য ব্যালেন্স {taka(m.available, "bn")}। আরও <b>{taka(m.short_by, "bn")}</b> রিচার্জ করুন।</p>
-              <Link to="/app/billing/payments" className={`${solid} mt-2`}><Wallet className="h-4 w-4" />রিচার্জ করুন</Link>
-            </div>
-          ) : (
-            <button type="button" disabled={isLoading} onClick={agree} className={solid}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}রাজি আছি, {taka(need.total, "bn")} লক করুন</button>
-          )}
-        </section>
+      <div className="space-y-1 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
+        <Line name={`অ্যাড বাজেট (${usd(need.usd, "bn")} × ${taka(need.dollar_rate, "bn")})`} value={taka(need.ads, "bn")} />
+        <Line name="সার্ভিস চার্জ" value={taka(need.fee, "bn")} />
+        <Line name="মোট লক হবে" value={taka(need.total, "bn")} strong />
+        {m.status === "locked" && <p className="text-[11px] text-gray-600">এখন লক আছে {taka(m.locked_ads + m.locked_fee, "bn")}। রাজি হলে নতুন মোট লক হবে।</p>}
+      </div>
+      <ul className="list-disc space-y-1 pl-4 text-xs text-gray-700">
+        <li><b className="text-gray-900">কাজ শেষ হলে:</b> অ্যাডের আসল খরচ আর সার্ভিস চার্জ কাটা হবে। বাকি টাকা আনলক হবে।</li>
+        <li><b className="text-gray-900">মাঝপথে বন্ধ হলে:</b> শুধু অ্যাডে যা খরচ হয়েছে সেটাই কাটা হবে। সার্ভিস চার্জ পুরোটা আনলক হবে।</li>
+        <li>লক থাকা টাকা উইথড্র বা অর্ডারে ব্যবহার করা যাবে না।</li>
+      </ul>
+      {need.total > 0 && m.short_by > 0 ? (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-gray-900">
+          <p>আপনার ব্যবহারযোগ্য ব্যালেন্স {taka(m.available, "bn")}। আরও <b>{taka(m.short_by, "bn")}</b> রিচার্জ করুন, তারপর এই পেজে ফিরে সম্মতি দিন।</p>
+          <Link to="/app/billing/payments" className={`${solid} mt-2`}><Wallet className="h-4 w-4" />রিচার্জ করুন</Link>
+        </div>
+      ) : (
+        <button type="button" disabled={isLoading} onClick={agree} className={`${solid} w-full sm:w-auto`}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}রাজি আছি, {taka(need.total, "bn")} লক করুন</button>
       )}
-      {m.status && (
+    </div>
+  );
+}
+
+export function DropshipperMoney({ hire }) {
+  const m = hire.money;
+  if (!m?.status) return null;
+
+  return (
         <section className={`${box} space-y-2 text-xs text-gray-700`}>
           <h2 className="flex items-center gap-1.5 text-sm font-bold text-gray-900"><Wallet className="h-4 w-4 text-teal-600" />{m.status === "settled" ? "কাজের হিসাব" : "ওয়ালেটে লক আছে"}</h2>
           {m.status === "settled" ? (
@@ -106,12 +108,11 @@ export function DropshipperMoney({ hire }) {
               <Line name="সার্ভিস চার্জ" value={taka(m.locked_fee, "bn")} />
               <Line name="মোট লক" value={taka(m.locked_ads + m.locked_fee, "bn")} strong />
               <p>এ পর্যন্ত অ্যাডে খরচ (যাচাই করা): <b className="text-gray-900">{usd(m.spent_usd, "bn")} = {taka(m.spent, "bn")}</b></p>
-              {m.stop_requested_at && <p className="rounded-lg bg-amber-50 px-3 py-2 text-gray-900">আপনি কাজ বন্ধ করতে বলেছেন। ResellerBrain অ্যাডের শেষ খরচ যাচাই করে কাজ বন্ধ করবে।</p>}
+              <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-teal-600" style={{ width: `${m.locked_ads > 0 ? Math.min(100, (m.spent / m.locked_ads) * 100) : 0}%` }} /></div>
+              <p className="text-[11px] text-gray-600">এই টাকা এখনো আপনার ওয়ালেটেই আছে। কাজ শেষ হলে আসল খরচ কাটা হবে।</p>
             </>
           )}
         </section>
-      )}
-    </div>
   );
 }
 
@@ -147,13 +148,14 @@ function SpendForm({ hire, lang }) {
     <form onSubmit={submit} className="grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-2">
       <label className={label}>{t("Spent on ads ($)", "অ্যাডে খরচ ($)")}
         <input type="number" inputMode="decimal" step="0.01" min="0.01" max={hire.money.left_usd} required value={form.usd} onChange={put("usd")} className={input} />
-        <span className="mt-1 block text-[11px] font-normal text-gray-500">{usd(hire.money.left_usd, lang)} {t("left in the budget", "বাজেটে বাকি")}</span>{Err("usd")}
+        <span className="mt-1 block text-[11px] font-normal text-gray-600">{usd(hire.money.left_usd, lang)} {t("left in the budget. Do not spend more: the rest is not paid.", "বাজেটে বাকি। এর বেশি খরচ করবেন না, বাড়তি টাকা দেওয়া হবে না।")}</span>{Err("usd")}
       </label>
       <label className={label}>{t("Date", "তারিখ")}
         <input type="date" max={today()} required value={form.spent_on} onChange={put("spent_on")} className={input} />{Err("spent_on")}
       </label>
       <label className={label}>{t("Screenshot of the billing page", "বিলিং পেজের স্ক্রিনশট")}
-        <input type="file" accept="image/png,image/jpeg,image/webp" required onChange={(e) => setFile(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs text-gray-700 file:mr-2 file:rounded-lg file:border-0 file:bg-teal-600 file:px-3 file:py-2 file:font-bold file:text-white" />{Err("image")}
+        <input type="file" accept="image/png,image/jpeg,image/webp" required onChange={(e) => setFile(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs text-gray-700 file:mr-2 file:rounded-lg file:border-0 file:bg-teal-600 file:px-3 file:py-2 file:font-bold file:text-white" />
+        <span className="mt-1 block text-[11px] font-normal text-gray-600">{t("Ads Manager → Billing. The amount, the date and the account must be readable.", "Ads Manager → Billing। টাকার পরিমাণ, তারিখ ও অ্যাকাউন্ট পড়া যেতে হবে।")}</span>{Err("image")}
       </label>
       <label className={label}>{t("Note (optional)", "নোট (ঐচ্ছিক)")}
         <input value={form.note} onChange={put("note")} maxLength={300} className={input} />
@@ -167,18 +169,19 @@ export function ExpertMoney({ hire, lang = "en" }) {
   const t = makeT(lang);
   const [remove] = useDeleteHireSpendMutation();
   const [zoom, setZoom] = useState(null);
+  const [ask, question] = useAsk(lang);
   const m = hire.money;
-  if (!m || (!m.can_add && !m.spends.length && !m.payments.length && hire.status !== "accepted")) return null;
+  if (!m || (!m.can_add && !m.spends.length && !m.payments.length)) return null;
   const a = m.account;
   const del = async (id) => {
-    if (!window.confirm(t("Delete this entry?", "এই হিসাবটি মুছবেন?"))) return;
+    if (!(await ask({ title: t("Delete this ad spend?", "এই খরচের হিসাবটি মুছবেন?"), text: t("You can add it again with the right amount or screenshot.", "সঠিক পরিমাণ বা স্ক্রিনশট দিয়ে আবার যোগ করতে পারবেন।"), yes: t("Delete", "মুছুন"), danger: true }))) return;
     try { await remove({ id: hire.id, spendId: id }).unwrap(); } catch (err) { toast.error(err?.data?.message || t("Could not delete.", "মোছা যায়নি।")); }
   };
   return (
-    <section className={`${box} space-y-3`}>
+    <section id="hire-money" className={`${box} scroll-mt-4 space-y-3`}>
       <h3 className="flex items-center gap-1.5 text-sm font-bold text-gray-900"><Wallet className="h-4 w-4 text-teal-600" />{t("Ad spend and payments", "অ্যাড খরচ ও পেমেন্ট")}</h3>
-      {m.stop_requested && m.can_add && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-gray-900">{t("Stop the ads now and add your last ad spend. ResellerBrain is closing this job.", "এখনই অ্যাড বন্ধ করুন এবং শেষ খরচটি যোগ করুন। ResellerBrain কাজটি বন্ধ করছে।")}</p>}
-      {!m.can_add && hire.status === "accepted" && <p className="text-xs text-gray-700">{t("The budget is not locked yet. Do not spend money on ads now.", "বাজেট এখনো লক হয়নি। এখন অ্যাডে টাকা খরচ করবেন না।")}</p>}
+      {question}
+      {m.has_pay_account === false && <Tip>{t("ResellerBrain does not know where to send your money yet.", "আপনার টাকা কোথায় পাঠাবে, ResellerBrain এখনো জানে না।")} <Link to="/marketer-panel/earnings" className="font-bold text-teal-700 underline">{t("Add a payment account", "পেমেন্ট অ্যাকাউন্ট যোগ করুন")}</Link></Tip>}
       {a && (m.can_add || a.earned > 0 || a.paid > 0) && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Tile name={t("Approved ad cost", "অনুমোদিত অ্যাড খরচ")} value={taka(a.cost, lang)} />
@@ -213,12 +216,21 @@ export function ExpertMoney({ hire, lang = "en" }) {
 
 /* ======================= admin ======================= */
 
+const accountText = (a) => [a.method_label, a.bank_name !== a.method_label && a.bank_name, a.account_no, a.acc_name, a.branch].filter(Boolean).join(" · ");
+
+/** The payment that is due after the job, for the "your turn" box. */
+export function PayNow({ hire }) {
+  const waiting = (hire.money?.accounts || []).filter((a) => !a.open && a.due !== 0);
+  return waiting.map((a) => <PayForm key={`${a.marketer_id}:${a.due}`} hire={hire} account={a} direction={a.due > 0 ? "out" : "back"} />);
+}
+
 function PayForm({ hire, account, direction, onClose }) {
   const back = direction === "back";
   const most = back ? Math.max(0, account.paid) : account.can_pay;
   // Only when it is clear: approved work not paid yet, or a closed job where the marketer received too much.
   const suggested = Math.min(most, back ? (account.open ? 0 : Math.max(0, -account.due)) : Math.max(0, account.due));
-  const [form, setForm] = useState({ amount: suggested > 0 ? String(suggested) : "", method: "bkash", trx_id: "", note: "" });
+  const payTo = back ? [] : account.pay_to || [];
+  const [form, setForm] = useState({ amount: suggested > 0 ? String(suggested) : "", method: payTo[0] ? payTo[0].method.replace("_transfer", "") : "bkash", trx_id: "", note: "" });
   const [pay, { isLoading }] = useAddHirePaymentMutation();
   const put = (k) => (e) => { const v = e.target.value; setForm((f) => ({ ...f, [k]: v })); };
   const submit = async (e) => {
@@ -226,7 +238,7 @@ function PayForm({ hire, account, direction, onClose }) {
     try {
       await pay({ id: hire.id, marketer_id: account.marketer_id, direction, ...form, amount: Number(form.amount) }).unwrap();
       toast.success("Payment saved.");
-      onClose();
+      onClose?.();
     } catch (err) {
       toast.error(err?.data?.message || "Could not save.");
     }
@@ -234,11 +246,12 @@ function PayForm({ hire, account, direction, onClose }) {
   return (
     <form onSubmit={submit} className="mt-2 grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-4">
       <p className="text-xs text-gray-700 sm:col-span-4">{back ? `Record money that ${account.name} gave back.` : `Send the money to ${account.name} yourself first, then record it here.`} At most {taka(most, "en")}.</p>
+      {!back && <p className="text-xs text-gray-900 sm:col-span-4">{payTo.length ? <>Send it to: {payTo.map((a) => <b key={a.id} className="mr-3 inline-block break-all">{accountText(a)}</b>)}</> : "The marketer has not added a payment account yet. Ask them to add one under Earnings, or ask for the number."}</p>}
       <label className={label}>Amount ৳<input type="number" inputMode="decimal" step="0.01" min="1" max={most} required value={form.amount} onChange={put("amount")} className={input} /></label>
       <label className={label}>Method<select value={form.method} onChange={put("method")} className={input}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <label className={label}>Transaction no.<input value={form.trx_id} onChange={put("trx_id")} required={form.method !== "cash"} maxLength={100} className={input} /></label>
       <label className={label}>Note<input value={form.note} onChange={put("note")} maxLength={300} className={input} /></label>
-      <div className="flex gap-2 sm:col-span-4"><button type="submit" disabled={isLoading} className={solid}>{isLoading && <Loader2 className="h-4 w-4 animate-spin" />}Save payment</button><button type="button" onClick={onClose} className={ghost}>Close</button></div>
+      <div className="flex gap-2 sm:col-span-4"><button type="submit" disabled={isLoading} className={solid}>{isLoading && <Loader2 className="h-4 w-4 animate-spin" />}Save payment</button>{onClose && <button type="button" onClick={onClose} className={ghost}>Close</button>}</div>
     </form>
   );
 }
@@ -248,28 +261,33 @@ export function AdminMoney({ hire }) {
   const [voidPay, { isLoading: voiding }] = useVoidHirePaymentMutation();
   const [form, setForm] = useState(null); // {id, direction}
   const [zoom, setZoom] = useState(null);
+  const [ask, question] = useAsk("en");
+  const close = useCallback(() => setForm(null), []);
   const m = hire.money;
   if (!m) return null;
   const tk = (n) => taka(n, "en");
   const need = m.need;
   const waiting = m.spends.filter((s) => s.status === "pending").length;
   const check = async (s, approve) => {
-    const reason = approve ? null : window.prompt("Why is it not accepted? (the marketer will see it)");
-    if (!approve && !reason?.trim()) return;
-    try { await review({ id: hire.id, spendId: s.id, approve, reason: reason?.trim() || undefined }).unwrap(); toast.success("Saved."); } catch (err) { toast.error(err?.data?.message || "Could not save."); }
+    const answer = approve ? {} : await ask({
+      title: `Do not accept ${usd(s.usd, "en")} of ${s.spent_on}?`, points: ["It is not paid to the marketer and not deducted from the dropshipper.", "The marketer can add it again with a better screenshot."],
+      reason: { label: "Why? The marketer will see this", required: true, quick: ["The screenshot can not be read", "The amount does not match", "The date does not match", "Wrong ad account"] }, yes: "Do not accept", danger: true,
+    });
+    if (!answer) return;
+    try { await review({ id: hire.id, spendId: s.id, approve, reason: answer.reason || undefined }).unwrap(); toast.success("Saved."); } catch (err) { toast.error(err?.data?.message || "Could not save."); }
   };
   const remove = async (p) => {
-    if (!window.confirm(`Remove this payment of ${tk(p.amount)}? It stays in the list, crossed out, and no longer counts.`)) return;
+    if (!(await ask({ title: `Remove this payment of ${tk(p.amount)}?`, text: "Use this only for a wrong entry. It stays in the list, crossed out, and no longer counts.", yes: "Remove", danger: true }))) return;
     try { await voidPay({ id: hire.id, paymentId: p.id }).unwrap(); toast.success("Removed."); } catch (err) { toast.error(err?.data?.message || "Could not remove."); }
   };
   const state = m.status === "settled" ? ["bg-emerald-50 border-emerald-200", `Closed. ${tk(m.charged_ads + m.charged_fee)} was deducted from the dropshipper's wallet, ${tk(m.unlocked)} was unlocked.`]
-    : m.stop_requested_at ? ["bg-rose-50 border-rose-200", `The dropshipper wants to stop this job${m.stop_reason ? ` (${m.stop_reason})` : ""}. Check the last ad spend, then press "Stop the job".`]
-      : m.waiting_dropshipper ? ["bg-indigo-50 border-indigo-200", `Waiting for the dropshipper to agree to ${tk(need.total)}${m.status ? ` (now locked: ${tk(m.locked_ads + m.locked_fee)})` : ""}.${m.short_by > 0 ? ` Their balance is ${tk(m.short_by)} too low.` : ""}`]
+    : m.waiting_dropshipper ? ["bg-indigo-50 border-indigo-200", `Waiting for the dropshipper to agree to ${tk(need.total)}${m.status ? ` (now locked: ${tk(m.locked_ads + m.locked_fee)})` : ""}.${m.short_by > 0 ? ` Their balance is ${tk(m.short_by)} too low.` : ""}`]
         : m.status === "locked" ? ["bg-emerald-50 border-emerald-200", `${tk(m.locked_ads + m.locked_fee)} is locked in the dropshipper's wallet. It is deducted when the job ends.`]
           : ["bg-gray-50 border-gray-200", "No money is locked yet. The dropshipper is asked to agree to the total after the expert accepts the job."];
 
   return (
-    <section className={`${box} space-y-4`}>
+    <section id="hire-money" className={`${box} scroll-mt-4 space-y-4`}>
+      {question}
       <h3 className="flex items-center gap-1.5 text-sm font-bold text-gray-900"><Wallet className="h-4 w-4 text-teal-600" />Money</h3>
       <p className={`rounded-lg border px-3 py-2 text-xs text-gray-900 ${state[0]}`}>{state[1]}</p>
       {m.status && (
@@ -283,7 +301,7 @@ export function AdminMoney({ hire }) {
 
       {m.spends.length > 0 && (
         <div>
-          <p className="text-xs font-bold text-gray-900">Ad spend{waiting > 0 && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-900">{waiting} to check</span>}</p>
+          <p className="text-xs font-bold text-gray-900">Ad spend{waiting > 0 && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-gray-900">{waiting} to check</span>}</p>
           <ul className="mt-1 divide-y divide-gray-100">{m.spends.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-3 py-2 text-xs text-gray-700">
               <button type="button" onClick={() => setZoom(imageUrl(s.image))} aria-label="Open screenshot" className="h-12 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded bg-gray-100"><img src={imageUrl(s.image)} alt="" loading="lazy" className="h-full w-full object-cover" /></button>
@@ -318,7 +336,7 @@ export function AdminMoney({ hire }) {
             {a.can_pay > 0 && <button type="button" onClick={() => setForm({ id: a.marketer_id, direction: "out" })} className={ghost}>Record a payment</button>}
             {a.paid > 0 && <button type="button" onClick={() => setForm({ id: a.marketer_id, direction: "back" })} className={ghost}>Record money given back</button>}
           </div>
-          {form?.id === a.marketer_id && <PayForm key={form.direction} hire={hire} account={a} direction={form.direction} onClose={() => setForm(null)} />}
+          {form?.id === a.marketer_id && <PayForm key={form.direction} hire={hire} account={a} direction={form.direction} onClose={close} />}
         </div>
       ))}
 

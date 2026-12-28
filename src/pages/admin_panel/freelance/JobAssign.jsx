@@ -1,5 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
+import { useAsk } from "../../../components/freelance/AskDialog";
+import { Tip } from "../../../components/freelance/hireSteps";
 import { Copy, Loader2, MessageCircle, Pencil, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAssignHireMutation, useGetHireExpertsQuery, useSaveHireFormMutation, useSearchAdminHireProductsQuery } from "../../../redux/features/freelance";
@@ -31,9 +33,12 @@ function ExpertPicker({ hire, onClose }) {
   const { data, isLoading, isError } = useGetHireExpertsQuery(hire.id, { refetchOnMountOrArgChange: true });
   const [assign, { isLoading: busy }] = useAssignHireMutation();
   const rows = data?.data?.experts || [];
+  const [ask, question] = useAsk("en");
   const give = async (e) => {
-    const question = e.needs_agreement ? `${e.name} has another price. The dropshipper must agree first. Send the new price to the dropshipper?` : `Send this job to ${e.name}?`;
-    if (!window.confirm(question)) return;
+    const answer = await ask(e.needs_agreement
+      ? { title: `Send the price of ${e.name} to the dropshipper?`, points: ["This expert has another price, so the dropshipper must agree first.", "After a yes, the job goes to the expert by itself."], yes: "Send the price" }
+      : { title: `Give this job to ${e.name}?`, points: ["The expert sees the work and their own price, not who the dropshipper is.", "They accept or decline, and you get a notification."], yes: "Give the job" });
+    if (!answer) return;
     try {
       const res = await assign({ id: hire.id, expert_id: e.id }).unwrap();
       toast.success(res.message);
@@ -42,6 +47,8 @@ function ExpertPicker({ hire, onClose }) {
   };
   return (
     <Shell title="Give the job to an expert" onClose={onClose}>
+      {question}
+      <Tip className="mb-3">Look at the rating and at how many jobs are active now. An expert at the same price can start sooner: the dropshipper is not asked again.</Tip>
       {isLoading ? <p className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
         : isError ? <p className="py-16 text-center text-sm text-red-600">Could not load the experts.</p>
           : rows.length === 0 ? <p className={`${box} text-center text-sm text-gray-600`}>No verified, active expert can do this job. Verify one under Experts.</p> : (
@@ -97,7 +104,7 @@ function FormEditor({ hire, onClose }) {
   );
 }
 
-const ACTIONS = { edited: "Corrected the request", assigned: "Gave the job to", unassigned: "Took the job back", price_sent: "Sent the dropshipper the price of", price_agreed: "Agreed to the price", price_refused: "Refused the price", accepted: "Accepted the job", declined: "Declined the job",
+const ACTIONS = { work_done: "Finished the work", not_done: "Sent it back, not finished yet", edited: "Corrected the request", assigned: "Gave the job to", unassigned: "Took the job back", price_sent: "Sent the dropshipper the price of", price_agreed: "Agreed to the price", price_refused: "Refused the price", accepted: "Accepted the job", declined: "Declined the job",
   money_locked: "Agreed to the total; money locked", money_settled: "Closed the money", stop_requested: "Asked to stop the job", spend_approved: "Approved ad spend", spend_rejected: "Did not accept ad spend", payment: "Recorded a payment to the marketer", payment_back: "Recorded money given back", payment_void: "Removed a payment" };
 const amounts = (d) => [d?.usd != null && `$${d.usd}`, d?.amount != null && money(d.amount), d?.ads != null && `ads ${money(d.ads)}`, d?.fee != null && `service charge ${money(d.fee)}`, d?.unlocked != null && `unlocked ${money(d.unlocked)}`].filter(Boolean).join(", ");
 const FIELDS = { brief: "Text", budget_note: "Budget note", preferred_time: "Time to talk", platform: "Platform", campaign: "Campaign", page_link: "Page link", website_url: "Website", category: "Category", product_name: "Product", video: "Video", video_link: "Video link", daily_budget_usd: "Daily budget $", days: "Days", experience: "Experience", experience_note: "Experience note" };
@@ -119,8 +126,9 @@ function History({ rows }) {
   );
 }
 
-export default function JobAssign({ hire }) {
-  const [panel, setPanel] = useState(null);
+/** panel ("experts" or "form") lives in the page, so the "your turn" box can open it too. */
+export default function JobAssign({ hire, panel, setPanel }) {
+  const [ask, question] = useAsk("en");
   const [assign, { isLoading }] = useAssignHireMutation();
   const f = hire.freelancer;
   const expert = f?.business_name || f?.name;
@@ -128,11 +136,11 @@ export default function JobAssign({ hire }) {
     price: ["bg-indigo-50 border-indigo-200", `Waiting for the dropshipper to agree to the price of ${hire.offer?.expert}${hire.offer?.estimate ? ` (${money(hire.offer.estimate.total)} in total)` : ""}.`],
     price_refused: ["bg-rose-50 border-rose-200", "The dropshipper refused the other price. Choose another expert or talk with the dropshipper."],
     offered: ["bg-sky-50 border-sky-200", `Sent to ${expert}. Waiting for the answer.`],
-    accepted: ["bg-emerald-50 border-emerald-200", `${expert} accepted the job.${hire.status === "active" || hire.money?.agreed === false ? "" : " Set the status to \"In progress\" when the work can start."}`],
+    accepted: ["bg-emerald-50 border-emerald-200", `${expert} accepted the job.`],
     declined: ["bg-rose-50 border-rose-200", `${expert} declined: ${hire.assign_note || "—"}`],
   }[hire.assign_status] || ["bg-amber-50 border-amber-200", `No expert has this job yet. The dropshipper asked for ${hire.asked_expert || expert}.`];
   const withdraw = async () => {
-    if (!window.confirm("Take the job back? The expert will no longer see it.")) return;
+    if (!(await ask({ title: "Take the job back?", points: [`${hire.assign_status === "price" ? hire.offer?.expert : expert} no longer has the job.`, "Then give it to another expert. The dropshipper is not told."], yes: "Take back", danger: true }))) return;
     try { toast.success((await assign({ id: hire.id, expert_id: null }).unwrap()).message); } catch (x) { fail(x); }
   };
   const copy = async () => {
@@ -140,6 +148,8 @@ export default function JobAssign({ hire }) {
   };
   const number = String(f?.whatsapp || f?.phone || "").replace(/\D/g, "").replace(/^88/, "");
   const waiting = ["price", "offered", "accepted"].includes(hire.assign_status);
+  // The "your turn" box on top has these buttons already.
+  const onTop = ["assign", "expert_declined", "price_refused"].includes(hire.next?.key);
 
   return (
     <div className="space-y-3">
@@ -149,15 +159,16 @@ export default function JobAssign({ hire }) {
         {hire.asked_expert && <p className="mt-1 text-xs text-gray-600">The dropshipper first asked for {hire.asked_expert}.</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           {isOpen(hire) && <>
-            <button type="button" onClick={() => setPanel("experts")} className={waiting ? ghost : solid}><UserPlus className="h-4 w-4" />{waiting ? "Change expert" : "Give to an expert"}</button>
+            {!onTop && <button type="button" onClick={() => setPanel("experts")} className={waiting ? ghost : solid}><UserPlus className="h-4 w-4" />{waiting ? "Change expert" : "Give to an expert"}</button>}
             {waiting && <button type="button" disabled={isLoading} onClick={withdraw} className={ghost}>Take back</button>}
-            <button type="button" onClick={() => setPanel("form")} className={ghost}><Pencil className="h-4 w-4" />Correct the request</button>
+            {hire.next?.key !== "assign" && <button type="button" onClick={() => setPanel("form")} className={ghost}><Pencil className="h-4 w-4" />Correct the request</button>}
           </>}
           {number && <a href={`https://wa.me/88${number}?text=${encodeURIComponent(hire.whatsapp_text)}`} target="_blank" rel="noreferrer" className={ghost}><MessageCircle className="h-4 w-4 text-emerald-600" />WhatsApp to {expert}</a>}
           <button type="button" onClick={copy} className={ghost}><Copy className="h-4 w-4" />Copy text</button>
         </div>
         <p className="mt-2 text-[11px] text-gray-500">The WhatsApp text has the work and the expert&apos;s own price, without the dropshipper&apos;s contact, page link or your markup.</p>
       </section>
+      {question}
       <History rows={hire.history} />
       {panel === "experts" && <ExpertPicker hire={hire} onClose={() => setPanel(null)} />}
       {panel === "form" && <FormEditor hire={hire} onClose={() => setPanel(null)} />}

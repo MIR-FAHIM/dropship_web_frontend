@@ -15,6 +15,27 @@ export const CAMPAIGNS = { purchase: ["Purchase", "পারচেজ (ওয়
 export const VIDEOS = { product: ["Use the product's video", "প্রোডাক্টের ভিডিও ব্যবহার হবে"], link: ["Own video (link)", "আমার ভিডিও আছে (লিংক)"], needed: ["A video must be made", "ভিডিও বানাতে হবে"] };
 export const EXPERIENCE = { none: ["Never ran ads", "আগে অ্যাড চালাইনি"], little: ["A few times / boosted posts", "কয়েকবার চালিয়েছি / বুস্ট করেছি"], regular: ["Runs ads regularly", "নিয়মিত চালাই"] };
 
+/** The dropshipper fills the form in three small parts; "brief" and the time to talk are on the last one. */
+export const FORM_PARTS = [
+  { title: "আপনার পেজ", fields: ["campaign", "platform", "page_link", "website_url"] },
+  { title: "প্রোডাক্ট", fields: ["category", "product_id", "sourcing_id", "video", "video_link"] },
+  { title: "বাজেট", fields: ["daily_budget_usd", "days", "experience", "experience_note", "brief", "budget_note", "preferred_time"] },
+];
+
+/** What is still missing in one part, before the API checks the whole form. */
+export function checkPart(part, v, expert) {
+  const min = Math.max(1, Number(expert?.min_daily_budget_usd) || 1);
+  const all = [
+    { page_link: !v.page_link?.trim() && "আপনার পেজের লিংক দিন।", website_url: v.campaign === "purchase" && !v.website_url?.trim() && "পারচেজ ক্যাম্পেইনের জন্য ওয়েবসাইটের লিংক দিন, অথবা মেসেজ ক্যাম্পেইন বাছাই করুন।" },
+    {
+      category: !v.category && "প্রোডাক্টের ধরন বাছাই করুন।", product_id: !v.product_id && !v.sourcing_id && "একটি প্রোডাক্ট বাছাই করুন।",
+      video: !v.video && "ভিডিও কোথা থেকে আসবে, বাছাই করুন।", video_link: v.video === "link" && !v.video_link?.trim() && "ভিডিওর লিংক দিন।",
+    },
+    { daily_budget_usd: !(Number(v.daily_budget_usd) >= min) && `দৈনিক বাজেট কমপক্ষে ${usd(min, "bn")} দিন।`, days: !(Number(v.days) >= 1 && Number(v.days) <= 90) && "১ থেকে ৯০ দিনের মধ্যে দিন।" },
+  ][part];
+  return Object.fromEntries(Object.entries(all).filter(([, text]) => text));
+}
+
 export const emptyDetails = (expert) => ({
   platform: expert?.platforms?.[0] || "facebook", campaign: "message", page_link: "", website_url: "", category: "", product_id: null, sourcing_id: "",
   video: "", video_link: "", daily_budget_usd: expert?.min_daily_budget_usd || "", days: 7, experience: "none", experience_note: "",
@@ -48,6 +69,7 @@ export function EstimateBox({ estimate, lang = "bn", title }) {
 
 const field = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900";
 const label = "block text-xs font-semibold text-gray-700";
+const Hint = ({ children }) => <span className="mt-1 block text-[11px] font-normal text-gray-600">{children}</span>;
 const Err = ({ text }) => (text ? <span className="mt-1 block text-[11px] font-semibold text-rose-600">{text}</span> : null);
 
 /** Search and choose one product. useProducts: the search query hook of the panel. */
@@ -97,8 +119,9 @@ function ProductPicker({ chosen, onChoose, useProducts, lang }) {
 /**
  * All fields. value: the details object, onChange: its state setter. product: the chosen product row (name, image, has_video).
  * sourcing: open sourcing requests, or null where they can not be changed (admin).
+ * part: show only this part (index in FORM_PARTS); without it everything shows. tips: short help under the fields.
  */
-export function HireFields({ value: v, onChange, product, onProduct, errors, expert, useProducts, sourcing, onRefreshSourcing, lang = "bn" }) {
+export function HireFields({ value: v, onChange, product, onProduct, errors, expert, useProducts, sourcing, onRefreshSourcing, lang = "bn", part, tips = false }) {
   const t = makeT(lang);
   const [other, setOther] = useState(!!v.sourcing_id);
   const put = (patch) => onChange((s) => ({ ...s, ...patch }));
@@ -116,19 +139,25 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
     </div>
   );
   const platforms = expert?.platforms?.length ? expert.platforms : [v.platform];
+  const shows = (p) => part === undefined || part === p;
 
   return (
     <div className="space-y-3">
-      <div className={label}>{t("Campaign", "কী ধরনের ক্যাম্পেইন?")} *{radios("campaign", CAMPAIGNS)}<Err text={errors.campaign} /></div>
+      {shows(0) && <>
+      <div className={label}>{t("Campaign", "কী ধরনের ক্যাম্পেইন?")} *{radios("campaign", CAMPAIGNS)}
+        {tips && <Hint>{v.campaign === "purchase" ? "কাস্টমার আপনার ওয়েবসাইটে নিজেই অর্ডার করে। ওয়েবসাইট না থাকলে মেসেজ বাছাই করুন।" : "কাস্টমার আপনার ইনবক্সে মেসেজ দেয়। দ্রুত উত্তর দিলে বেশি অর্ডার পাবেন।"}</Hint>}<Err text={errors.campaign} /></div>
       {platforms.length > 1 && <div className={label}>{t("Platform", "কোথায় অ্যাড চলবে?")} *{radios("platform", PLATFORMS, platforms)}<Err text={errors.platform} /></div>}
       <label className={label}>{t("Page link", "আপনার পেজের লিংক")} *
-        <input type="text" inputMode="url" value={v.page_link || ""} onChange={set("page_link")} maxLength={300} placeholder="facebook.com/yourpage" className={field} /><Err text={errors.page_link} />
+        <input type="text" inputMode="url" value={v.page_link || ""} onChange={set("page_link")} maxLength={300} placeholder="facebook.com/yourpage" aria-invalid={!!errors.page_link} className={field} />
+        {tips && <Hint>ফোনে আপনার পেজ খুলে ⋯ চাপুন, তারপর Copy link। পেজের পাসওয়ার্ড কখনো দেবেন না।</Hint>}<Err text={errors.page_link} />
       </label>
       <label className={label}>{t("Website link", "ওয়েবসাইটের লিংক")} {v.campaign === "purchase" ? "*" : t("(optional)", "(ঐচ্ছিক)")}
-        <input type="text" inputMode="url" value={v.website_url || ""} onChange={set("website_url")} maxLength={300} placeholder="yourshop.com" className={field} />
+        <input type="text" inputMode="url" value={v.website_url || ""} onChange={set("website_url")} maxLength={300} placeholder="yourshop.com" aria-invalid={!!errors.website_url} className={field} />
         {v.campaign === "purchase" && !errors.website_url && <span className="mt-0.5 block font-normal text-gray-500">{t("Needed for a Purchase campaign.", "পারচেজ ক্যাম্পেইনের জন্য ওয়েবসাইট লাগবে।")}</span>}
         <Err text={errors.website_url} />
       </label>
+      </>}
+      {shows(1) && <>
       <label className={label}>{t("Category", "প্রোডাক্টের ধরন")} *
         <select value={v.category || ""} onChange={set("category")} className={field}>
           <option value="">{t("Choose…", "বাছাই করুন…")}</option>
@@ -137,6 +166,7 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
       </label>
 
       <div className={label}>{t("Product", "কোন প্রোডাক্টের অ্যাড?")} *
+        {tips && !product && !other && <Hint>একটি প্রোডাক্ট দিয়ে শুরু করুন। স্টক আছে এবং লাভ ভালো, এমনটি বাছুন।</Hint>}
         {other && sourcing ? (
           <>
             <select value={v.sourcing_id || ""} onChange={set("sourcing_id")} aria-label={t("Sourcing request", "সোর্সিং রিকোয়েস্ট")} className={field}>
@@ -162,12 +192,16 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
         {product && !product.has_video && <span className="block font-normal text-gray-500">{t("This product has no video.", "এই প্রোডাক্টের কোনো ভিডিও নেই।")}</span>}
         {radios("video", VIDEOS, product?.has_video ? ["product", "link", "needed"] : ["link", "needed"])}
         {v.video === "link" && <input type="text" inputMode="url" value={v.video_link || ""} onChange={set("video_link")} maxLength={500} placeholder="YouTube / Google Drive / Facebook" aria-label={t("Video link", "ভিডিও লিংক")} className={field} />}
+        {tips && v.video === "needed" && <Hint>ভিডিও কীভাবে হবে, ResellerBrain আপনার সাথে কথা বলে ঠিক করবে।</Hint>}
+        {tips && v.video === "link" && <Hint>ড্রাইভের লিংক হলে “Anyone with the link” চালু রাখুন।</Hint>}
         <Err text={errors.video || errors.video_link} />
       </div>
+      </>}
+      {shows(2) && <>
 
       <div className="grid grid-cols-2 gap-3">
         <label className={label}>{t("Daily budget ($)", "দৈনিক বাজেট ($)")} *
-          <input type="number" min={expert?.min_daily_budget_usd || 1} max="1000" step="0.5" value={v.daily_budget_usd ?? ""} onChange={set("daily_budget_usd")} className={field} />
+          <input type="number" min={expert?.min_daily_budget_usd || 1} max="1000" step="0.5" value={v.daily_budget_usd ?? ""} onChange={set("daily_budget_usd")} aria-invalid={!!errors.daily_budget_usd} className={field} />
           {expert?.min_daily_budget_usd > 0 && <span className="mt-0.5 block font-normal text-gray-500">{t("At least", "কমপক্ষে")} {usd(expert.min_daily_budget_usd, lang)}</span>}
           <Err text={errors.daily_budget_usd} />
         </label>
@@ -175,11 +209,14 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
           <input type="number" min="1" max="90" value={v.days ?? ""} onChange={set("days")} className={field} /><Err text={errors.days} />
         </label>
       </div>
+      {tips && <Hint>নতুন প্রোডাক্ট হলে অল্প বাজেটে ৫–৭ দিন চালিয়ে দেখুন। রেজাল্ট ভালো হলে পরে বাড়াতে পারবেন।</Hint>}
       <EstimateBox estimate={estimateFor(expert?.price, v.daily_budget_usd, v.days)} lang={lang} />
+      {tips && <Hint>এখন কিছু কাটা হবে না। এক্সপার্ট রাজি হলে আপনি মোট খরচ দেখে সম্মতি দেবেন, তখন এই টাকা ওয়ালেটে থাকতে হবে।</Hint>}
 
       <div className={label}>{t("Experience with ads", "আগে অ্যাড চালিয়েছেন?")} *{radios("experience", EXPERIENCE)}
         {v.experience !== "none" && <input value={v.experience_note || ""} onChange={set("experience_note")} maxLength={500} placeholder={t("What was the result? (optional)", "কেমন রেজাল্ট পেয়েছিলেন? (ঐচ্ছিক)")} aria-label={t("Result", "রেজাল্ট")} className={field} />}
       </div>
+      </>}
     </div>
   );
 }
@@ -187,7 +224,7 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
 const Out = ({ href }) => <a href={href} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-teal-700 underline">{href}</a>;
 
 /** The form as text. Fields the API left out (links, for an expert who has not accepted yet) show a short note. */
-export function HireDetails({ details: d, lang = "bn", viewer }) {
+export function HireDetails({ details: d, lang = "bn", viewer, ended }) {
   const t = makeT(lang);
   if (!d) return null;
   const locked = viewer === "freelancer" && !("page_link" in d);
@@ -205,7 +242,7 @@ export function HireDetails({ details: d, lang = "bn", viewer }) {
       <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
         {rows.map(([k, val]) => <div key={k}><dt className="text-gray-500">{k}</dt><dd className="font-semibold text-gray-900">{val}</dd></div>)}
       </dl>
-      {locked && <p className="mt-2 text-[11px] text-gray-500">🔒 {t("The page and video links show after you accept.", "কাজ গ্রহণ করলে পেজ ও ভিডিওর লিংক দেখা যাবে।")}</p>}
+      {locked && <p className="mt-2 text-[11px] text-gray-500">🔒 {ended ? t("The job has ended, so the page and video links are hidden.", "কাজ শেষ, তাই পেজ ও ভিডিওর লিংক আর দেখা যাবে না।") : t("The page and video links show after you accept.", "কাজ গ্রহণ করলে পেজ ও ভিডিওর লিংক দেখা যাবে।")}</p>}
     </div>
   );
 }

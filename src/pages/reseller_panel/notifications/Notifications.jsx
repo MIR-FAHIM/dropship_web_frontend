@@ -71,7 +71,7 @@ const NotificationItem = ({ item, onToggle, busy }) => {
           </div>
           {to && (
             <Link to={to} onClick={() => !isSeen && onToggle(item)} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-blue-700 underline">
-              প্রোডাক্ট দেখুন
+              {item.type === "product_campaign" ? "প্রোডাক্ট দেখুন" : "দেখুন"}
             </Link>
           )}
         </div>

@@ -4,6 +4,7 @@ import { CheckCircle2, CircleAlert, ImagePlus, Loader2, Plus, Trash2 } from "luc
 import { toast } from "sonner";
 import { useAddMyProofMutation, useDeleteMyProofMutation, useGetMyAdProfileQuery, useSaveMyAdProfileMutation } from "../../../redux/features/freelance";
 import { CAPABILITIES, ExpertCard, METRICS, PLATFORMS, PROOF_CAMPAIGNS, PROOF_KINDS, ProofTile, TRACKING, pick } from "../../../components/freelance/adExpert";
+import { useAsk } from "../../../components/freelance/AskDialog";
 import ImageViewer from "../../../components/freelance/ImageViewer";
 import { StateMessage } from "../partnerWorkspace";
 import { field, panel, primary } from "../partnerWorkspaceData";
@@ -167,6 +168,7 @@ function Proofs({ proofs, max }) {
   const [busy, setBusy] = useState(false);
   const [add] = useAddMyProofMutation();
   const [remove, { isLoading: removing }] = useDeleteMyProofMutation();
+  const [ask, question] = useAsk(lang);
   const put = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const metrics = form.kind === "spend" ? ["spend_usd"] : Object.keys(METRICS);
 
@@ -198,12 +200,13 @@ function Proofs({ proofs, max }) {
     }
   };
   const del = async (p) => {
-    if (!window.confirm(t("Delete this screenshot?", "এই স্ক্রিনশটটি মুছে ফেলবেন?"))) return;
+    if (!(await ask({ title: t("Delete this screenshot?", "এই স্ক্রিনশটটি মুছে ফেলবেন?"), yes: t("Delete", "মুছুন"), danger: true }))) return;
     try { await remove(p.id).unwrap(); } catch (x) { toast.error(x?.data?.message || t("Could not delete.", "মুছে ফেলা যায়নি।")); }
   };
 
   return (
     <section className={`${panel} space-y-4 p-5`}>
+      {question}
       <div>
         <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">{t("Proof screenshots", "প্রুফ স্ক্রিনশট")} <span className="font-semibold text-slate-400">· {proofs.length}/{max}</span></h2>
         <p className="mt-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-gray-900">{t("Cover your name, page name, account ID, card number and photo before you upload. Screenshots that show them are not accepted.", "আপলোডের আগে আপনার নাম, পেজের নাম, অ্যাকাউন্ট আইডি, কার্ড নম্বর ও ছবি ঢেকে দিন। এগুলো দেখা গেলে স্ক্রিনশট গ্রহণ করা হবে না।")}</p>
@@ -270,7 +273,7 @@ export default function AdExpertProfile() {
   if (isError || !d) return <div className={panel}><StateMessage title={t("Could not load your profile", "প্রোফাইল লোড করা যায়নি")} retry={refetch} /></div>;
   const steps = {
     details: t("Fill in the form below", "নিচের ফর্মটি পূরণ করুন"), price: t("Set your dollar rate and service charge", "ডলার রেট ও সার্ভিস চার্জ দিন"),
-    listed: t("Turn on \"Show me in the marketplace\" under Profile & jobs", "\"প্রোফাইল ও কাজ\" ট্যাবে \"মার্কেটপ্লেসে আমাকে দেখান\" চালু করুন"),
+    listed: t("Turn on \"Show me in the marketplace\" under My profile", "\"প্রোফাইল\" ট্যাবে \"মার্কেটপ্লেসে আমাকে দেখান\" চালু করুন"),
     verified: t("Wait for ResellerBrain to verify you", "ResellerBrain আপনাকে ভেরিফাই করবে, অপেক্ষা করুন"),
   };
   return (

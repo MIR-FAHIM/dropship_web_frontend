@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   useDeleteMyServiceMutation, useGetMyServicesQuery, useSaveMyServiceMutation, useSetMyServiceStatusMutation,
 } from "../../../redux/features/freelance";
+import { useAsk } from "../../../components/freelance/AskDialog";
 import { ServiceCard, ServiceDetails } from "../../../components/freelance/ServiceCard";
 import { SKILLS, imageUrl, skillLabel } from "../../../components/freelance/freelanceData";
 import { StateMessage } from "../partnerWorkspace";
@@ -229,6 +230,7 @@ export default function MarketerServices() {
   const [remove, { isLoading: removing }] = useDeleteMyServiceMutation();
   const [editing, setEditing] = useState(null); // null | "new" | service
   const [viewing, setViewing] = useState(null);
+  const [ask, question] = useAsk(lang);
   const services = data?.data?.services || [];
   const max = data?.data?.max ?? 10;
 
@@ -241,7 +243,7 @@ export default function MarketerServices() {
     }
   };
   const del = async (s) => {
-    if (!window.confirm(t(`Delete "${s.title}"?`, `"${s.title}" মুছে ফেলবেন?`))) return;
+    if (!(await ask({ title: t(`Delete "${s.title}"?`, `"${s.title}" মুছে ফেলবেন?`), text: t("Dropshippers no longer see it. To hide it only for some time, pause it.", "ড্রপশিপাররা এটি আর দেখবে না। কিছুদিনের জন্য লুকাতে চাইলে বন্ধ (pause) করুন।"), yes: t("Delete", "মুছুন"), danger: true }))) return;
     try {
       await remove(s.id).unwrap();
       toast.success(t("Service deleted.", "সার্ভিস মুছে ফেলা হয়েছে।"));
@@ -259,6 +261,7 @@ export default function MarketerServices() {
   const iconBtn = "inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition disabled:opacity-50";
   return (
     <div className="space-y-4">
+      {question}
       <div className={`${panel} flex flex-wrap items-center justify-between gap-3 p-4`}>
         <div>
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{t("My services", "আমার সার্ভিস")} <span className="font-semibold text-slate-400">· {services.length}/{max}</span></h2>
