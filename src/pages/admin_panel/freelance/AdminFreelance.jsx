@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import PropTypes from "prop-types";
 import { BriefcaseBusiness, ExternalLink, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -241,7 +242,8 @@ function FreelancersTab() {
 }
 
 export default function AdminFreelance() {
-  const [tab, setTab] = useState("jobs");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(params.get("tab") === "freelancers" ? "freelancers" : "jobs");
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <div>

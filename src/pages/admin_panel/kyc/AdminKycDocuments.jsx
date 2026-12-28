@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ShieldCheck,
   CheckCircle,
@@ -121,7 +122,8 @@ const formatDate = (isoString) => {
 
 const AdminKycDocuments = () => {
   // Filters & State
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [params] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState(params.get("status") || "all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(1);

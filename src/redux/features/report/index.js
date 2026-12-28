@@ -28,6 +28,11 @@ const reportApi = baseApi.injectEndpoints({
       providesTags: ["ActivityPoints"],
     }),
 
+    // Admin dashboard: what waits for the team now, most important first
+    getTodayTasks: builder.query({
+      query: () => ({ url: "/reports/today-tasks" }),
+    }),
+
     // Total points of every day + the points table. Params: from, to (YYYY-MM-DD)
     getActivityPoints: builder.query({
       query: (params) => ({ url: "/reports/activity/points", params }),
@@ -101,6 +106,7 @@ export const {
   useGetActivityReportUsersQuery,
   useGetActivityPointsQuery,
   useSaveActivityPointsMutation,
+  useGetTodayTasksQuery,
   useGetProductClicksMonthwiseReportQuery,
   useGetProductClicksDaywiseReportQuery,
   useGetProductClicksLast7DaysReportQuery,

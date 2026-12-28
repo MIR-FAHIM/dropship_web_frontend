@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Copy, Package, Plus, Search, Trash2, Eye, Loader2, MousePointerClick, Star } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Clock, Copy, Package, Plus, Search, Trash2, Eye, Loader2, MousePointerClick, Star } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { useListProductsQuery, useDeleteProductMutation, useUpdateProductMutation, useApproveProductMutation, useDuplicateProductMutation, useSetProductAdminFavMutation } from "../../../redux/features/product";
 import { CONTENT_ITEMS } from "./product_detail/ProductFocusCard";
@@ -34,6 +34,10 @@ const AdminProducts = () => {
   const [vendorSearch, setVendorSearch] = useState("");
   const [selectedVendorId, setSelectedVendorId] = useState("");
   const [focusOnly, setFocusOnly] = useState(false);
+  // ?approved=0 (from the dashboard): only products that still wait for approval.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const waitingOnly = searchParams.get("approved") === "0";
+  const toggleWaiting = () => { setSearchParams(waitingOnly ? {} : { approved: "0" }, { replace: true }); setCurrentPage(1); };
   // Search runs on the server over all products (name, product code / SKU like p495v63, slug,
   // category, brand), sent a moment after typing stops.
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -51,6 +55,7 @@ const AdminProducts = () => {
     admin_view: 1,
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
     ...(focusOnly ? { admin_fav: 1 } : {}),
+    ...(waitingOnly ? { approved: 0 } : {}),
     ...(selectedVendorId ? { vendor_id: selectedVendorId } : {}),
   };
   const [setAdminFav, { isLoading: favSaving, originalArgs: favArgs }] = useSetProductAdminFavMutation();
@@ -466,6 +471,18 @@ const AdminProducts = () => {
             >
               <Star className={`w-4 h-4 ${focusOnly ? "fill-white" : "text-amber-500"}`} />
               ফোকাস
+            </button>
+            <button
+              type="button"
+              onClick={toggleWaiting}
+              aria-pressed={waitingOnly}
+              className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border text-sm font-semibold transition lg:flex-none ${
+                waitingOnly ? "border-red-600 bg-red-600 text-white" : "border-gray-300 bg-white text-gray-700 hover:border-red-400"
+              }`}
+              title="শুধু অনুমোদন বাকি প্রোডাক্ট দেখুন"
+            >
+              <Clock className="w-4 h-4" />
+              অনুমোদন বাকি
             </button>
             <Link
               to="/admin-panel/products/focus-board"

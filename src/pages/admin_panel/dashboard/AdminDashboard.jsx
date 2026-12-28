@@ -3,6 +3,7 @@ import { useGetAdminDashboardReportQuery } from "../../../redux/features/report"
 import { useGetUnacknowledgedPaidOrdersQuery } from "../../../redux/features/delivery_company/carrybeeWebhookApi";
 import CarrybeePaidOrderModal from "./CarrybeePaidOrderModal";
 import MoneyBoard from "./MoneyBoard";
+import TodayTasks from "./TodayTasks";
 import ActivityDashboardSection from "../report/ActivityDashboardSection";
 import {
   ShoppingBag,
@@ -274,13 +275,8 @@ const AdminDashboard = () => {
         />
       )}
 
-      {/* Welcome */}
-      <div className="bg-gradient-to-r from-gray-800 to-gray-900 rounded-xl p-6 text-white">
-        <h1 className="text-xl sm:text-2xl font-bold">স্বাগতম, অ্যাডমিন!</h1>
-        <p className="mt-1 text-gray-300 text-sm">
-          প্ল্যাটফর্মের সকল তথ্য এক নজরে দেখুন এবং পরিচালনা করুন।
-        </p>
-      </div>
+      {/* What waits for the team now, main task first */}
+      <TodayTasks />
 
       {/* Activity report: what users did today / this week / this month */}
       <ActivityDashboardSection />

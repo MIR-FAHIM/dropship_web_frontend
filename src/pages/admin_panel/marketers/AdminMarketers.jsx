@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   useGetAdminMarketersQuery,
   useCreateAdminMarketerMutation,
@@ -230,7 +231,8 @@ const ApplicationActions = ({ marketer }) => {
 
 const AdminMarketers = () => {
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState("all"); // partner applications (F8)
+  const [params] = useSearchParams();
+  const [status, setStatus] = useState(params.get("status") || "all"); // partner applications (F8)
   const [expandedId, setExpandedId] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", business_name: "" });

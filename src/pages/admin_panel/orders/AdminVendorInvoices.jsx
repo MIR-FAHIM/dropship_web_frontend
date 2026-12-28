@@ -68,9 +68,9 @@ const STATUS_CONFIG = {
 };
 
 export default function AdminVendorInvoices() {
-  const [statusFilter, setStatusFilter] = useState("all");
   // ?search=<invoice no.> (e.g. from an order's "Supplier invoice" badge) pre-fills the search.
   const [searchParams] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
   const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [shareModalInvoice, setShareModalInvoice] = useState(null);

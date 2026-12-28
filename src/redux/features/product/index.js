@@ -47,6 +47,8 @@ const productApi = baseApi.injectEndpoints({
           ...(vendorId ? { vendor_id: vendorId } : {}),
           ...(adminView ? { admin_view: 1 } : {}),
           ...(adminFav ? { admin_fav: 1 } : {}),
+          // approved: 0 = still waits for approval, 1 = approved
+          ...(typeof args === "object" && args.approved !== undefined ? { is_active: args.approved } : {}),
         };
         return {
           url: API_ENDPOINTS.products.list.path,
