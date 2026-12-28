@@ -11,8 +11,11 @@ import { router } from "./routes/router";
 import { Toaster } from "sonner";
 // Many pages call react-toastify's toast(); without this container those messages never show.
 import { ToastContainer } from "react-toastify";
+import { trackSiteVisit } from "./utils/trackActivity";
 import "./index.css";
 import "./i18n"; 
+
+trackSiteVisit();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

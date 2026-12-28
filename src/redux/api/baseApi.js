@@ -111,6 +111,7 @@ const baseApi = createApi({
   reducerPath: "api",
   baseQuery: baseQueryWithAuth,
   tagTypes: [
+    "ActivityPoints",
     "AppVersion",
     "BankAccount",
     "Nursing",

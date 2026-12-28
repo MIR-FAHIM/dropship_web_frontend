@@ -25,6 +25,18 @@ const reportApi = baseApi.injectEndpoints({
     // Activity report: counts per activity for a Dhaka day / week (Sat-Fri) / month. Params: period, date
     getActivityReport: builder.query({
       query: (params) => ({ url: "/reports/activity", params: params || undefined }),
+      providesTags: ["ActivityPoints"],
+    }),
+
+    // Total points of every day + the points table. Params: from, to (YYYY-MM-DD)
+    getActivityPoints: builder.query({
+      query: (params) => ({ url: "/reports/activity/points", params }),
+      providesTags: ["ActivityPoints"],
+    }),
+    // body: { points: { orders_placed: 5, ... } }
+    saveActivityPoints: builder.mutation({
+      query: (body) => ({ url: "/reports/activity/points", method: "PUT", body }),
+      invalidatesTags: ["ActivityPoints"],
     }),
 
     // Who did one activity in that period. Params: period, date, user_type
@@ -87,6 +99,8 @@ export const {
   useGetCheckoutAttemptsQuery,
   useGetActivityReportQuery,
   useGetActivityReportUsersQuery,
+  useGetActivityPointsQuery,
+  useSaveActivityPointsMutation,
   useGetProductClicksMonthwiseReportQuery,
   useGetProductClicksDaywiseReportQuery,
   useGetProductClicksLast7DaysReportQuery,

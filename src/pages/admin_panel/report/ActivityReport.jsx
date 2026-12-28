@@ -4,6 +4,7 @@ import { Activity, ChevronDown, ChevronLeft, ChevronRight, Copy, Check, Loader2 
 import { toast } from "sonner";
 import { useGetActivityReportQuery, useGetActivityReportUsersQuery } from "../../../redux/features/report";
 import DropshipperLink from "../../../components/shared/DropshipperLink";
+import DailyPoints from "./DailyPoints";
 
 import { bdToday, shiftDate, periodStart, fmtDateTime, PERIODS, TYPE_ORDER, TYPE_LABEL, SECTIONS, num, sentence, periodTitle, HighlightedSentence } from "./activityReportText";
 
@@ -25,6 +26,13 @@ const PeoplePanel = ({ line, period, date, lang }) => {
 
   return (
     <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+      {line.points_each > 0 && (
+        <p className="mb-2 text-xs text-gray-500">
+          {bn
+            ? `প্রতিবার ${num(line.points_each, lang)} পয়েন্ট${line.daily_limit ? `, একজনের দিনে সর্বোচ্চ ${num(line.daily_limit, lang)} বার গোনা হয়` : ""}। টিম মেম্বাররা পয়েন্ট পান না।`
+            : `${line.points_each} ${line.points_each === 1 ? "point" : "points"} each time${line.daily_limit ? `, at most ${line.daily_limit} per person per day` : ""}. Team members give no points.`}
+        </p>
+      )}
       {types.length > 1 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {["", ...types].map((t) => (
@@ -79,6 +87,7 @@ const PeoplePanel = ({ line, period, date, lang }) => {
 
 const ReportLine = ({ line, period, date, lang }) => {
   const [open, setOpen] = useState(false);
+  const bn = lang === "bn";
   const zero = !line.events;
   return (
     <li className="py-2">
@@ -91,6 +100,11 @@ const ReportLine = ({ line, period, date, lang }) => {
       >
         <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${zero ? "bg-gray-300" : "bg-blue-600"}`} />
         <span className={`flex-1 text-[15px] leading-relaxed ${zero ? "text-gray-400" : "text-gray-800 group-hover:underline decoration-gray-300 underline-offset-4"}`}><HighlightedSentence line={line} lang={lang} /></span>
+        {line.points > 0 && (
+          <span className="mt-0.5 shrink-0 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-bold tabular-nums text-gray-800">
+            +{num(line.points, lang)} {bn ? "পয়েন্ট" : "pts"}
+          </span>
+        )}
         {!zero && <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />}
       </button>
       {open && !zero && <PeoplePanel line={line} period={period} date={date} lang={lang} />}
@@ -119,7 +133,7 @@ const ActivityReport = () => {
 
   const plainText = useMemo(() => {
     if (!data) return "";
-    const out = [`ResellerBrain — ${bn ? "অ্যাক্টিভিটি রিপোর্ট" : "Activity report"}`, periodTitle(data, lang), ""];
+    const out = [`ResellerBrain — ${bn ? "অ্যাক্টিভিটি রিপোর্ট" : "Activity report"}`, periodTitle(data, lang), `${bn ? "মোট পয়েন্ট" : "Total points"}: ${num(data.points, lang)}`, ""];
     SECTIONS.forEach((s) => {
       const sl = lines.filter((l) => l.section === s.key && (!hideZero || l.events));
       if (!sl.length) return;
@@ -166,6 +180,15 @@ const ActivityReport = () => {
         </div>
       </div>
 
+      <DailyPoints
+        lang={lang}
+        selected={period === "day" ? date : null}
+        onSelect={(day) => {
+          setPeriod("day");
+          setDate(day);
+        }}
+      />
+
       {/* period controls */}
       <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="grid grid-cols-3 rounded-lg bg-gray-100 p-1 sm:w-72">
@@ -194,6 +217,7 @@ const ActivityReport = () => {
       <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
           <h2 className="text-base font-bold text-gray-900">{periodTitle(data, lang) || (bn ? "রিপোর্ট" : "Report")}</h2>
+          {data && <span className="text-sm font-bold text-gray-900">{bn ? "মোট" : "Total"} {num(data.points, lang)} {bn ? "পয়েন্ট" : "points"}</span>}
           <label className="flex items-center gap-1.5 text-xs text-gray-500">
             <input type="checkbox" checked={hideZero} onChange={(e) => setHideZero(e.target.checked)} />
             {bn ? "শূন্য লাইন লুকান" : "Hide zero lines"}

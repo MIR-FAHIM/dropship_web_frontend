@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { trackPanelPage } from "../../../utils/trackActivity";
 import PropTypes from "prop-types";
 import { useDispatch } from "react-redux";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
@@ -83,6 +84,10 @@ const VendorPanelLayout = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { pathname } = useLocation();
+  useEffect(() => {
+    trackPanelPage(pathname);
+  }, [pathname]);
+
   const ordersSection = getOrdersSection(pathname);
   const [ordersMenu, setOrdersMenu] = useState({ path: pathname, open: Boolean(ordersSection) });
   const ordersExpanded = ordersMenu.path === pathname ? ordersMenu.open : Boolean(ordersSection);

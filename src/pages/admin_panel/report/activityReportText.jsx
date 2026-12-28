@@ -1,5 +1,5 @@
 // Shared words for the admin activity report (report page + dashboard section).
-import { LogIn, ShoppingCart, PhoneCall, Wallet } from "lucide-react";
+import { LogIn, ShoppingCart, PhoneCall, Wallet, Wrench, Handshake } from "lucide-react";
 
 // ---------- dates (Asia/Dhaka) ----------
 export const bdToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
@@ -51,6 +51,8 @@ export const TYPE_LABEL = {
 export const SECTIONS = [
   { key: "access", icon: LogIn, bn: "লগইন ও অ্যাকাউন্ট", en: "Sign-in & accounts", tone: "bg-blue-50 text-blue-700" },
   { key: "orders", icon: ShoppingCart, bn: "প্রোডাক্ট, কার্ট ও অর্ডার", en: "Products, carts & orders", tone: "bg-emerald-50 text-emerald-700" },
+  { key: "tools", icon: Wrench, bn: "বিক্রির টুলস ও প্যানেল", en: "Selling tools & panel", tone: "bg-indigo-50 text-indigo-700" },
+  { key: "partners", icon: Handshake, bn: "মার্কেটার, এক্সপার্ট ও সাপ্লায়ার", en: "Marketers, experts & suppliers", tone: "bg-teal-50 text-teal-700" },
   { key: "leads", icon: PhoneCall, bn: "লিড ও যোগাযোগ", en: "Leads & contact", tone: "bg-amber-50 text-amber-700" },
   { key: "money", icon: Wallet, bn: "টাকা ও KYC", en: "Money & KYC", tone: "bg-violet-50 text-violet-700" },
 ];
@@ -83,6 +85,40 @@ export const whoText = (line, lang, by = "users") => {
 
 /** One sentence per activity. */
 export const TEMPLATES = {
+  site_visits: { bn: (c) => `লগইন ছাড়া ${c.E} জন ওয়েবসাইট দেখেছে`, en: (c) => `${c.E} ${c.pl("visitor", "visitors")} opened the website without login` },
+  registration_failed: { bn: (c) => `রেজিস্ট্রেশন করতে গিয়ে ${c.E} বার সমস্যা হয়েছে`, en: (c) => `${c.E} registration ${c.pl("try", "tries")} failed` },
+  product_searches: { bn: (c) => `${c.who} ${c.E} বার প্রোডাক্ট বা ক্যাটাগরি খুঁজেছে`, en: (c) => `${c.who} searched products or picked a category ${c.E} ${c.pl("time", "times")}` },
+  favourites: { bn: (c) => `${c.who} ${c.E}টি প্রোডাক্ট পছন্দের তালিকায় রেখেছে`, en: (c) => `${c.who} added ${c.E} ${c.pl("product", "products")} to favourites` },
+  product_downloads: { bn: (c) => `${c.who} ${c.E} বার প্রোডাক্টের ছবি, ভিডিও বা লেখা নিয়েছে`, en: (c) => `${c.who} took product photos, videos or texts ${c.E} ${c.pl("time", "times")}` },
+  checkout_tries: { bn: (c) => `${c.who} ${c.E} বার কুইক অর্ডার থেকে চেকআউটে গেছে`, en: (c) => `${c.who} went to checkout from quick order ${c.E} ${c.pl("time", "times")}` },
+  reviews_written: { bn: (c) => `${c.who} ${c.E}টি রিভিউ লিখেছে`, en: (c) => `${c.who} wrote ${c.E} ${c.pl("review", "reviews")}` },
+
+  claude_connected: { bn: (c) => `${c.who} Claude AI যুক্ত করেছে`, en: (c) => `${c.who} connected Claude AI` },
+  claude_used: { bn: (c) => `${c.who} Claude দিয়ে তথ্য দেখেছে`, en: (c) => `${c.who} asked Claude about ResellerBrain` },
+  facebook_pages_connected: { bn: (c) => `${c.who} ${c.E}টি Facebook পেজ যুক্ত করেছে`, en: (c) => `${c.who} connected ${c.E} Facebook ${c.pl("page", "pages")}` },
+  facebook_posts: { bn: (c) => `${c.who} Facebook-এ ${c.E}টি পোস্ট দিয়েছে`, en: (c) => `${c.who} made ${c.E} Facebook ${c.pl("post", "posts")}` },
+  websites_connected: { bn: (c) => `${c.who} নিজের ওয়েবসাইট যুক্ত করেছে (API)`, en: (c) => `${c.who} connected their own website (API)` },
+  take_care_forms: { bn: (c) => `${c.who} Take Care ফর্ম জমা দিয়েছে`, en: (c) => `${c.who} sent the Take Care form` },
+  campaign_answers: { bn: (c) => `${c.who} ${c.E}টি ক্যাম্পেইন প্রোডাক্টে উত্তর দিয়েছে`, en: (c) => `${c.who} answered about ${c.E} campaign ${c.pl("product", "products")}` },
+  videos_watched: { bn: (c) => `${c.who} ${c.E} বার ভিডিও দেখেছে`, en: (c) => `${c.who} played videos ${c.E} ${c.pl("time", "times")}` },
+  referral_shares: { bn: (c) => `${c.who} ${c.E} বার রেফারেল লিংক কপি বা শেয়ার করেছে`, en: (c) => `${c.who} copied or shared the referral link ${c.E} ${c.pl("time", "times")}` },
+  team_joins: { bn: (c) => `${c.who} রেফার করে ${c.E} জন নতুন ড্রপশিপার এনেছে`, en: (c) => `${c.who} brought in ${c.E} new ${c.pl("dropshipper", "dropshippers")} by referral` },
+  feed_activity: { bn: (c) => `${c.who} Facebook কনটেন্টে ${c.E}টি কমেন্ট বা রিঅ্যাকশন দিয়েছে`, en: (c) => `${c.who} left ${c.E} ${c.pl("comment or reaction", "comments or reactions")} on content posts` },
+  panel_pages: { bn: (c) => `${c.who} প্যানেলে মোট ${c.E}টি পেজ খুলেছে`, en: (c) => `${c.who} opened ${c.E} panel ${c.pl("page", "pages")}` },
+  panel_actions: { bn: (c) => `${c.who} প্যানেলের অন্য বাটনে ${c.E} বার ক্লিক করেছে`, en: (c) => `${c.who} used other panel buttons ${c.E} ${c.pl("time", "times")}` },
+
+  hire_requests: { bn: (c) => `${c.who} এক্সপার্ট হায়ারের ${c.E}টি রিকোয়েস্ট দিয়েছে`, en: (c) => `${c.who} sent ${c.E} hire ${c.pl("request", "requests")} for experts` },
+  hire_messages: { bn: (c) => `${c.who} হায়ারের কাজে ${c.E}টি মেসেজ দিয়েছে`, en: (c) => `${c.who} wrote ${c.E} ${c.pl("message", "messages")} about hired work` },
+  sourcing_requests: { bn: (c) => `${c.who} ${c.E}টি প্রোডাক্ট সোর্সিং রিকোয়েস্ট দিয়েছে`, en: (c) => `${c.who} sent ${c.E} product sourcing ${c.pl("request", "requests")}` },
+  marketer_partnerships: { bn: (c) => `${c.who} ${c.E} জন নতুন ক্লায়েন্ট পেয়েছে`, en: (c) => `${c.who} got ${c.E} new ${c.pl("client", "clients")}` },
+  marketer_invites: { bn: (c) => `${c.who} ড্রপশিপারকে ${c.E}টি আমন্ত্রণ পাঠিয়েছে`, en: (c) => `${c.who} sent ${c.E} ${c.pl("invitation", "invitations")} to dropshippers` },
+  marketer_services: { bn: (c) => `${c.who} প্রোফাইলে ${c.E}টি সার্ভিস বা কাজের প্রমাণ যোগ করেছে`, en: (c) => `${c.who} added ${c.E} ${c.pl("service or proof", "services or proofs")} to their profile` },
+  products_added: { bn: (c) => `${c.who} ${c.E}টি নতুন প্রোডাক্ট যোগ করেছে`, en: (c) => `${c.who} added ${c.E} new ${c.pl("product", "products")}` },
+  supplier_order_updates: { bn: (c) => `${c.who} ${c.E} বার অর্ডারের স্ট্যাটাস বদলেছে`, en: (c) => `${c.who} changed order status ${c.E} ${c.pl("time", "times")}` },
+  went_quiet: { bn: (c) => `অনেক দিন চুপ থাকায় ${c.E} জন ড্রপশিপার অটো লিড লিস্টে এসেছে`, en: (c) => `${c.E} quiet ${c.pl("dropshipper was", "dropshippers were")} added to the lead list automatically` },
+  whatsapp_chats: { bn: (c) => `WhatsApp-এ ${c.E}টি চ্যাটে মেসেজ এসেছে`, en: (c) => `Messages came in ${c.E} WhatsApp ${c.pl("chat", "chats")}` },
+  payment_accounts: { bn: (c) => `${c.who} পেমেন্ট অ্যাকাউন্ট যোগ করেছে`, en: (c) => `${c.who} added a payment account` },
+
   active_users: { bn: (c) => `${c.who} অ্যাপ/ওয়েবসাইট ব্যবহার করেছে`, en: (c) => `${c.who} used the app/website` },
   logins: { bn: (c) => `${c.who} নতুন করে লগইন করেছে`, en: (c) => `${c.who} signed in` },
   login_wrong_password: {
@@ -131,6 +167,54 @@ export const TEMPLATES = {
   withdraw_requests: { bn: (c) => `${c.who} ${c.E}টি উইথড্র রিকোয়েস্ট দিয়েছে`, en: (c) => `${c.who} sent ${c.E} withdraw ${c.pl("request", "requests")}` },
 };
 
+/** Short names for the points table and the chart's tooltip. */
+export const ACTIVITY_NAME = {
+  site_visits: ["ওয়েবসাইট ভিজিটর (লগইন ছাড়া)", "Website visitor (no login)"],
+  active_users: ["দিনে অ্যাপ/ওয়েবসাইট ব্যবহার", "Used the app/website that day"],
+  logins: ["লগইন", "Login"],
+  registrations: ["রেজিস্ট্রেশন", "Registration"],
+  product_clicks: ["প্রোডাক্ট ডিটেইলস দেখা", "Product details click"],
+  product_searches: ["প্রোডাক্ট/ক্যাটাগরি খোঁজা", "Product or category search"],
+  favourites: ["পছন্দের তালিকায় রাখা", "Added to favourites"],
+  product_downloads: ["প্রোডাক্টের ছবি/ভিডিও/লেখা নেওয়া", "Took product photo/video/text"],
+  cart_adds: ["কার্টে যোগ", "Added to cart"],
+  checkout_tries: ["চেকআউটে যাওয়া", "Went to checkout"],
+  orders_placed: ["অর্ডার", "Order"],
+  landing_pages_created: ["ল্যান্ডিং পেজ বানানো", "Landing page made"],
+  landing_page_orders: ["ল্যান্ডিং পেজের অর্ডার", "Landing page order"],
+  reviews_written: ["রিভিউ", "Review"],
+  claude_connected: ["Claude যুক্ত করা", "Claude connected"],
+  claude_used: ["Claude ব্যবহার", "Claude used"],
+  facebook_pages_connected: ["Facebook পেজ যুক্ত করা", "Facebook page connected"],
+  facebook_posts: ["Facebook পোস্ট", "Facebook post"],
+  websites_connected: ["নিজের ওয়েবসাইট যুক্ত করা", "Own website connected"],
+  take_care_forms: ["Take Care ফর্ম", "Take Care form"],
+  campaign_answers: ["ক্যাম্পেইন প্রোডাক্টে উত্তর", "Campaign product answer"],
+  videos_watched: ["ভিডিও দেখা", "Video played"],
+  referral_shares: ["রেফারেল লিংক শেয়ার", "Referral link shared"],
+  team_joins: ["রেফারে নতুন ড্রপশিপার", "New dropshipper by referral"],
+  feed_activity: ["কনটেন্টে কমেন্ট/রিঅ্যাকশন", "Content comment or reaction"],
+  hire_requests: ["এক্সপার্ট হায়ার রিকোয়েস্ট", "Hire request"],
+  hire_messages: ["হায়ারে মেসেজ", "Hire message"],
+  sourcing_requests: ["সোর্সিং রিকোয়েস্ট", "Sourcing request"],
+  marketer_partnerships: ["মার্কেটারের নতুন ক্লায়েন্ট", "Marketer got a client"],
+  marketer_invites: ["মার্কেটারের আমন্ত্রণ", "Marketer invitation"],
+  marketer_services: ["মার্কেটারের সার্ভিস/প্রমাণ", "Marketer service or proof"],
+  products_added: ["সাপ্লায়ারের নতুন প্রোডাক্ট", "Supplier added a product"],
+  supplier_order_updates: ["সাপ্লায়ারের অর্ডার আপডেট", "Supplier order update"],
+  dropshipper_leads: ["ড্রপশিপার লিড", "Dropshipper lead"],
+  supplier_leads: ["সাপ্লায়ার লিড", "Supplier lead"],
+  ecommerce_leads: ["ইকমার্স ওয়েবসাইট লিড", "Ecommerce website lead"],
+  contact_clicks: ["যোগাযোগ বাটনে ক্লিক", "Contact button click"],
+  whatsapp_chats: ["WhatsApp চ্যাট", "WhatsApp chat"],
+  support_tickets: ["সাপোর্ট টিকিট", "Support ticket"],
+  kyc_uploads: ["KYC আপলোড", "KYC upload"],
+  payment_accounts: ["পেমেন্ট অ্যাকাউন্ট যোগ", "Payment account added"],
+  wallet_topups: ["ওয়ালেট রিচার্জ", "Wallet top-up"],
+  withdraw_requests: ["উইথড্র রিকোয়েস্ট", "Withdraw request"],
+};
+export const activityName = (key, lang) => ACTIVITY_NAME[key]?.[lang === "bn" ? 0 : 1] || key.replace(/_/g, " ");
+
 export const sentence = (line, lang) => {
   const t = TEMPLATES[line.key];
   if (!t) return line.key;
@@ -166,7 +250,7 @@ export const TYPE_COLOR = {
 };
 
 /** Lines about something that went wrong get red numbers. */
-export const FAILURE_KEYS = ["login_wrong_password", "login_unknown_account", "login_blocked", "order_failed"];
+export const FAILURE_KEYS = ["registration_failed", "went_quiet", "login_wrong_password", "login_unknown_account", "login_blocked", "order_failed"];
 
 // Words that name a user type, longest first so "dropshippers" wins over "dropshipper".
 const TYPE_TERMS = (() => {

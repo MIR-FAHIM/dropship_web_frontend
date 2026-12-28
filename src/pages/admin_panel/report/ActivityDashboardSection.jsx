@@ -42,7 +42,10 @@ const ActivityDashboardSection = () => {
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white"><Activity className="h-5 w-5" /></span>
           <div>
             <h2 className="text-base font-bold text-gray-900">অ্যাক্টিভিটি রিপোর্ট</h2>
-            <p className="text-xs text-gray-500">কে কী করছে — এক নজরে</p>
+            <p className="text-xs text-gray-500">
+              কে কী করছে — এক নজরে
+              {res?.data ? <b className="text-gray-900"> · মোট {num(res.data.points, "bn")} পয়েন্ট</b> : null}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">

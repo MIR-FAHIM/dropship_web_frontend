@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { toast } from "sonner";
 import { logout } from "../../redux/slices/authSlice";
 import { getFromLocalstorage, removeFromLocalstorage } from "../../utils/localstorage.utils";
+import { trackPanelPage } from "../../utils/trackActivity";
 import { workspacePath } from "./partnerWorkspaceData";
 import { PartnerPrefsProvider, usePartnerPrefs } from "./partnerPrefs";
 
@@ -38,6 +39,10 @@ function PanelShell() {
   const { pathname, hash } = location;
   const client = new URLSearchParams(location.search).get("client");
   const initials = (user?.name || "RB").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+
+  useEffect(() => {
+    trackPanelPage(pathname);
+  }, [pathname]);
 
   useLayoutEffect(() => {
     if (hash === "#invite-client") {
