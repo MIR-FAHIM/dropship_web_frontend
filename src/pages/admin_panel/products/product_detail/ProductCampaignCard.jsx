@@ -1,11 +1,12 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { Check, Loader2, Megaphone, MessageCircle, Pencil, Phone, Plus, Search, Send, Trash2, X } from "lucide-react";
+import { Loader2, Megaphone, Pencil, Plus, Search, Send, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   useGetProductCampaignCandidatesQuery, useGetProductCampaignQuery, useProductCampaignActionMutation,
 } from "../../../../redux/features/product";
+import CampaignResellerCard, { bn, hasOrders, isWaiting, needsHelp, nextStep } from "./CampaignResellerCard";
 
 /**
  * Admin product page → product command center, phase 3 ("ক্যাম্পেইন ড্রপশিপার"):
@@ -14,29 +15,20 @@ import {
  * They see the product on their dashboard as soon as they are added, and answer there.
  */
 
-const STATUS = {
-  invited: { label: "ইনভাইট করা", cls: "bg-slate-100 text-slate-700" },
-  agreed: { label: "রাজি হয়েছে", cls: "bg-sky-100 text-sky-800" },
-  running: { label: "অ্যাড চলছে", cls: "bg-green-100 text-green-800" },
-  stopped: { label: "বন্ধ", cls: "bg-gray-200 text-gray-600" },
-};
+const PAGE = 12;
 
-/** What the dropshipper answered on the dashboard. */
-const ANSWER = {
-  run: { label: "অ্যাড চালাতে রাজি", cls: "bg-sky-100 text-sky-800" },
-  help: { label: "সাহায্য চেয়েছেন", cls: "bg-red-100 text-red-800" },
-  running: { label: "অ্যাড চালু করেছেন", cls: "bg-green-100 text-green-800" },
-  no: { label: "আগ্রহী না", cls: "bg-gray-200 text-gray-700" },
-};
+/** Filter chips over the list. */
+const FILTERS = [
+  { key: "all", label: "সবাই", test: () => true },
+  { key: "help", label: "সাহায্য চেয়েছেন", test: needsHelp },
+  { key: "agreed", label: "রাজি", test: (r) => r.status === "agreed" },
+  { key: "running", label: "অ্যাড চলছে", test: (r) => r.status === "running" },
+  { key: "orders", label: "অর্ডার পেয়েছেন", test: hasOrders },
+  { key: "waiting", label: "দেখেছেন, উত্তর নেই", test: isWaiting },
+  { key: "unseen", label: "দেখেননি", test: (r) => !r.seen_at && r.status !== "stopped" },
+  { key: "stopped", label: "বন্ধ", test: (r) => r.status === "stopped" },
+];
 
-const bn = (n) => Number(n || 0).toLocaleString("bn-BD");
-const when = (iso) => (iso ? new Date(String(iso).replace(" ", "T")).toLocaleDateString("bn-BD", { day: "numeric", month: "short" }) : "");
-const waLink = (phone, text) => {
-  const d = String(phone || "").replace(/\D/g, "");
-  if (!d) return null;
-  const num = d.startsWith("880") ? d : d.startsWith("0") ? `88${d}` : d;
-  return `https://wa.me/${num}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
-};
 const input = "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20";
 
 /* ---------- add dropshippers ---------- */
@@ -109,80 +101,6 @@ function AddDropshippers({ productId, act, busy, onDone }) {
   );
 }
 
-/* ---------- one dropshipper ---------- */
-function Row({ r, message, act, busy, selected, onSelect }) {
-  const [editing, setEditing] = useState(false);
-  const [note, setNote] = useState(r.note || "");
-  const o = r.orders;
-  const wa = waLink(r.phone, message);
-
-  return (
-    <li className={`rounded-xl border p-3 ${r.status === "running" ? "border-green-200 bg-green-50/30" : r.status === "stopped" ? "border-gray-200 bg-gray-50 opacity-70" : "border-gray-200 bg-white"}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <label className="flex min-w-0 cursor-pointer items-start gap-2">
-          <input type="checkbox" checked={selected} onChange={onSelect} aria-label={`${r.name} বেছে নিন`} className="mt-1 h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500" />
-          <span className="min-w-0">
-            <span className="flex flex-wrap items-center gap-1.5">
-              <span className="font-semibold text-gray-800">{r.name}</span>
-              <span className="text-xs text-gray-400">#{r.user_id}</span>
-              {o.since_added > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">🎉 অর্ডার পেয়েছে</span>}
-              {r.is_banned && <span className="rounded bg-red-50 px-1.5 text-[10px] font-bold text-red-700">ব্যানড</span>}
-            </span>
-            {r.phone && <a href={`tel:${r.phone}`} className="inline-flex items-center gap-0.5 text-xs text-gray-500 hover:text-gray-800"><Phone className="h-3 w-3" />{r.phone}</a>}
-          </span>
-        </label>
-        <select aria-label="স্ট্যাটাস" value={r.status} disabled={busy}
-          onChange={(e) => act("update", { rowId: r.id, status: e.target.value }, `স্ট্যাটাস: ${STATUS[e.target.value].label}`)}
-          className={`rounded-full border-0 px-2.5 py-1 text-xs font-bold focus:ring-2 focus:ring-red-500/30 ${STATUS[r.status]?.cls}`}>
-          {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-        </select>
-      </div>
-
-      <div className="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-gray-50 p-2 text-center">
-        <div><div className="text-sm font-bold text-gray-900">{bn(o.since_added)}</div><div className="text-[10px] text-gray-500">অর্ডার</div></div>
-        <div><div className="text-sm font-bold text-gray-900">{bn(o.qty)}</div><div className="text-[10px] text-gray-500">পিস</div></div>
-        <div><div className="text-sm font-bold text-green-700">{bn(o.delivered)}</div><div className="text-[10px] text-gray-500">ডেলিভারড</div></div>
-        <div><div className="text-sm font-bold text-red-600">{bn(o.failed)}</div><div className="text-[10px] text-gray-500">বাতিল/রিটার্ন</div></div>
-      </div>
-      <p className="mt-1 text-[11px] text-gray-500">
-        যোগ করার পর থেকে · মোট {bn(o.all_time)}টি অর্ডার{o.last_order_at ? ` · শেষ অর্ডার ${when(o.last_order_at)}` : ""}
-        {r.seen_at ? ` · ড্যাশবোর্ডে দেখেছেন (${when(r.seen_at)})` : r.seen_at === null ? " · ড্যাশবোর্ডে এখনো দেখেননি" : ""}
-        {r.sent_count > 0 ? ` · ${bn(r.sent_count)} বার পাঠানো (${when(r.last_sent_at)})` : " · এখনো পাঠানো হয়নি"}
-      </p>
-
-      {ANSWER[r.answer] && (
-        <p className="mt-1.5 text-xs text-gray-600">
-          উত্তর: <span className={`rounded-full px-2 py-0.5 font-bold ${ANSWER[r.answer].cls}`}>{ANSWER[r.answer].label}</span> {when(r.answered_at)}
-        </p>
-      )}
-
-      {editing ? (
-        <div className="mt-2 flex gap-2">
-          <input aria-label="নোট" value={note} onChange={(e) => setNote(e.target.value)} placeholder="যেমন: দিনে ৫০০ টাকা বুস্ট করছে" className={input} />
-          <button type="button" disabled={busy} aria-label="সেভ"
-            onClick={async () => { if (await act("update", { rowId: r.id, note: note.trim() || null }, "নোট সেভ হয়েছে")) setEditing(false); }}
-            className="rounded-lg bg-red-600 px-3 text-white hover:bg-red-700 disabled:opacity-60"><Check className="h-4 w-4" /></button>
-          <button type="button" onClick={() => setEditing(false)} aria-label="বাতিল" className="rounded-lg border border-gray-300 px-3 text-gray-500 hover:bg-gray-50"><X className="h-4 w-4" /></button>
-        </div>
-      ) : r.note && <p className="mt-1 text-xs text-gray-600">📝 {r.note}</p>}
-
-      <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-gray-100 pt-2">
-        <button type="button" disabled={busy} onClick={() => act("send", { ids: [r.id], message }, `${r.name}-কে পাঠানো হয়েছে`)}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"><Send className="h-3.5 w-3.5" />অ্যাপে পাঠান</button>
-        {wa && (
-          <a href={wa} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-green-700 hover:bg-green-50">
-            <MessageCircle className="h-3.5 w-3.5" />WhatsApp
-          </a>
-        )}
-        {!editing && <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100"><Pencil className="h-3.5 w-3.5" />নোট</button>}
-        <button type="button" disabled={busy} aria-label="সরান"
-          onClick={() => window.confirm(`${r.name}-কে ক্যাম্পেইন থেকে সরাবেন?`) && act("remove", { rowId: r.id }, "সরানো হয়েছে")}
-          className="ml-auto rounded-lg p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
-      </div>
-    </li>
-  );
-}
-
 /* ---------- card ---------- */
 export default function ProductCampaignCard({ productId }) {
   const id = String(productId);
@@ -192,7 +110,12 @@ export default function ProductCampaignCard({ productId }) {
   const [selected, setSelected] = useState({});
   const [message, setMessage] = useState("");
   const [editingMsg, setEditingMsg] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(PAGE);
   const c = data?.data;
+  // Whoever needs the team first comes first.
+  const sorted = useMemo(() => [...(c?.dropshippers || [])].sort((a, b) => nextStep(a).rank - nextStep(b).rank), [c?.dropshippers]);
 
   useEffect(() => { if (c?.message && !message) setMessage(c.message); }, [c?.message, message]);
 
@@ -216,7 +139,20 @@ export default function ProductCampaignCard({ productId }) {
     return <div className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-500">ক্যাম্পেইন ড্রপশিপার লোড করা যায়নি। <button type="button" onClick={refetch} className="font-semibold text-red-600 hover:underline">আবার চেষ্টা করুন</button></div>;
   }
 
-  const rows = c.dropshippers;
+  const rows = sorted;
+  const chips = FILTERS.map((f) => ({ ...f, count: rows.filter(f.test).length })).filter((f) => f.key === "all" || f.count > 0);
+  // The last one of a group moved on: its chip is gone, so show everyone.
+  const current = chips.find((f) => f.key === filter) || chips[0];
+  const q = search.trim().toLowerCase();
+  const found = rows.filter((r) => current.test(r) && (!q || [r.name, r.phone, r.user_id, r.note].some((v) => String(v || "").toLowerCase().includes(q))));
+  const shown = found.slice(0, limit);
+  const pickable = found.filter((r) => r.status !== "stopped");
+  const allPicked = pickable.length > 0 && pickable.every((r) => selected[r.id]);
+  const pickAll = () => setSelected((p) => {
+    const next = { ...p };
+    pickable.forEach((r) => { if (allPicked) delete next[r.id]; else next[r.id] = true; });
+    return next;
+  });
   const selIds = rows.filter((r) => selected[r.id]).map((r) => r.id);
   const activeCount = rows.filter((r) => r.status !== "stopped").length;
   const msg = message || c.message;
@@ -228,74 +164,130 @@ export default function ProductCampaignCard({ productId }) {
     if (await act("send", { ...(ids ? { ids } : {}), message: msg })) setSelected({});
   };
 
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-gray-800"><Megaphone className="h-4 w-4 text-gray-500" />ক্যাম্পেইন ড্রপশিপার</h2>
-        <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700">👥 {bn(c.totals.dropshippers)} জন</span>
-          {c.totals.seen !== undefined && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700">👁 {bn(c.totals.seen)} জন দেখেছেন</span>}
-          {c.totals.need_help > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-800">🙋 {bn(c.totals.need_help)} জন সাহায্য চেয়েছেন</span>}
-          <span className="rounded-full bg-green-50 px-2 py-0.5 text-green-700">▶ {bn(c.totals.running)} জন অ্যাড চালাচ্ছে</span>
-          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">🛒 {bn(c.totals.orders)}টি অর্ডার · {bn(c.totals.delivered)} ডেলিভারড</span>
-        </div>
-      </div>
+  const funnel = [
+    ["ড্রপশিপার", c.totals.dropshippers],
+    ...(c.totals.seen !== undefined ? [["দেখেছেন", c.totals.seen]] : []),
+    ["রাজি", rows.filter((r) => r.status === "agreed" || r.status === "running").length],
+    ["অ্যাড চলছে", c.totals.running],
+    ["অর্ডার", c.totals.orders],
+    ["ডেলিভারড", c.totals.delivered],
+  ];
 
-      {/* message + send */}
-      <div className="mt-4 rounded-xl bg-red-50/50 p-3 ring-1 ring-red-100">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-gray-700">ড্রপশিপারকে যে মেসেজ যাবে</span>
-          <button type="button" onClick={() => setEditingMsg((v) => !v)} className="text-xs font-semibold text-red-600 hover:underline">{editingMsg ? "ঠিক আছে" : "এডিট"}</button>
-        </div>
-        {editingMsg ? (
-          <>
-            <textarea aria-label="মেসেজ" rows={5} maxLength={1000} value={msg} onChange={(e) => setMessage(e.target.value)} className={`${input} mt-2`} />
-            <button type="button" onClick={() => setMessage(c.message)} className="mt-1 text-[11px] text-gray-500 hover:underline">ডিফল্ট মেসেজে ফিরে যান</button>
-          </>
-        ) : <p className="mt-1 whitespace-pre-line break-words text-xs text-gray-600">{msg}</p>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={busy || !activeCount} onClick={() => sendNow(null)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50">
-            <Send className="h-3.5 w-3.5" />সবাইকে পাঠান ({bn(activeCount)})
-          </button>
-          {selIds.length > 0 && (
-            <button type="button" disabled={busy} onClick={() => sendNow(selIds)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
-              <Send className="h-3.5 w-3.5" />নির্বাচিত {bn(selIds.length)} জনকে পাঠান
+  return (
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-base font-bold text-gray-900"><Megaphone className="h-5 w-5 text-red-600" aria-hidden="true" />ক্যাম্পেইন ড্রপশিপার</h2>
+          {!adding && (
+            <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-bold text-gray-800 hover:bg-gray-50">
+              <UserPlus className="h-4 w-4" aria-hidden="true" />ড্রপশিপার যোগ করুন
             </button>
           )}
         </div>
-        <p className="mt-1 text-[11px] text-gray-500">ড্রপশিপারের ড্যাশবোর্ডে প্রোডাক্টটি আগে থেকেই দেখায়। এখানে পাঠালে অ্যাপে নোটিফিকেশন ও ফোনে পুশও যাবে (বন্ধ করা ড্রপশিপার বাদে)। WhatsApp-এ পাঠাতে প্রতিটি ড্রপশিপারের WhatsApp বাটন চাপুন।</p>
-      </div>
 
-      {/* suggestions */}
-      {c.suggested.length > 0 && (
-        <div className="mt-3">
-          <p className="mb-1 text-[11px] font-semibold text-gray-500">গত ৯০ দিনে এই প্রোডাক্ট বিক্রি করেছে, কিন্তু তালিকায় নেই:</p>
-          <div className="flex flex-wrap gap-1.5">
-            {c.suggested.map((s) => (
-              <button key={s.id} type="button" disabled={busy} onClick={() => act("add", { user_ids: [s.id] }, `${s.name} যোগ হয়েছে`)}
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-green-300 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800 hover:bg-green-100">
-                <Plus className="h-3 w-3" />{s.name} · {bn(s.orders_90d)}টি অর্ডার
-              </button>
-            ))}
+        <dl className="mt-4 grid grid-cols-3 gap-y-4 sm:grid-cols-6 sm:divide-x sm:divide-gray-200">
+          {funnel.map(([label, value]) => (
+            <div key={label} className="flex flex-col-reverse text-center">
+              <dt className="text-xs text-gray-600">{label}</dt>
+              <dd className={`text-2xl font-bold leading-tight ${value ? "text-gray-900" : "text-gray-400"}`}>{bn(value)}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {adding && <AddDropshippers productId={id} act={act} busy={busy} onDone={() => setAdding(false)} />}
+
+        {c.suggested.length > 0 && (
+          <div className="mt-4">
+            <p className="mb-1.5 text-xs font-semibold text-gray-600">গত ৯০ দিনে এই প্রোডাক্ট বিক্রি করেছে, কিন্তু তালিকায় নেই:</p>
+            <div className="flex flex-wrap gap-1.5">
+              {c.suggested.map((s) => (
+                <button key={s.id} type="button" disabled={busy} onClick={() => act("add", { user_ids: [s.id] }, `${s.name} যোগ হয়েছে`)}
+                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-green-400 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800 hover:bg-green-100">
+                  <Plus className="h-3 w-3" />{s.name} · {bn(s.orders_90d)}টি অর্ডার
+                </button>
+              ))}
+            </div>
           </div>
+        )}
+
+        {/* message + send */}
+        <div className="mt-4 flex flex-col gap-3 rounded-xl bg-gray-50 p-3 sm:flex-row sm:items-start">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-gray-800">যে মেসেজ যাবে</span>
+              <button type="button" onClick={() => setEditingMsg((v) => !v)} className="inline-flex items-center gap-1 rounded px-1 text-xs font-semibold text-red-700 hover:underline">
+                {!editingMsg && <Pencil className="h-3 w-3" aria-hidden="true" />}{editingMsg ? "ঠিক আছে" : "দেখুন / এডিট"}
+              </button>
+            </div>
+            {editingMsg ? (
+              <>
+                <textarea aria-label="মেসেজ" rows={6} maxLength={1000} value={msg} onChange={(e) => setMessage(e.target.value)} className={`${input} mt-2`} />
+                <button type="button" onClick={() => setMessage(c.message)} className="mt-1 text-xs text-gray-600 hover:underline">ডিফল্ট মেসেজে ফিরে যান</button>
+              </>
+            ) : <p className="mt-1 truncate text-xs text-gray-600">{msg}</p>}
+            <p className="mt-1 text-xs text-gray-500">ড্যাশবোর্ডে প্রোডাক্টটি আগে থেকেই দেখায়। পাঠালে অ্যাপে নোটিফিকেশন ও ফোনে পুশও যাবে।</p>
+          </div>
+          <button type="button" disabled={busy || !activeCount} onClick={() => sendNow(null)}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50">
+            <Send className="h-4 w-4" aria-hidden="true" />সবাইকে পাঠান ({bn(activeCount)})
+          </button>
         </div>
-      )}
+      </section>
 
       {rows.length > 0 ? (
-        <ul className="mt-4 grid grid-cols-1 gap-2 lg:grid-cols-2">
-          {rows.map((r) => (
-            <Row key={r.id} r={r} message={msg} act={act} busy={busy} selected={!!selected[r.id]}
-              onSelect={() => setSelected((p) => ({ ...p, [r.id]: !p[r.id] }))} />
-          ))}
-        </ul>
-      ) : !adding && (
-        <p className="mt-4 rounded-lg bg-gray-50 px-3 py-4 text-center text-xs text-gray-500">এখনো কোনো ড্রপশিপার নেই। যাদের দিয়ে এই প্রোডাক্টের অ্যাড চালাতে চান তাদের যোগ করুন — তাদের অর্ডার এখানে নিজে থেকেই গোনা হবে।</p>
-      )}
+        <>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="flex flex-1 flex-wrap gap-1.5" role="group" aria-label="ফিল্টার">
+              {chips.map((f) => {
+                const on = f.key === current.key;
+                return (
+                  <button key={f.key} type="button" aria-pressed={on} onClick={() => { setFilter(f.key); setLimit(PAGE); }}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${on ? "border-gray-900 bg-gray-900 text-white" : f.key === "help" ? "border-red-300 bg-red-50 text-red-800 hover:bg-red-100" : "border-gray-300 bg-white text-gray-700 hover:border-gray-500"}`}>
+                    {f.label}<span className="font-bold">{bn(f.count)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="relative lg:w-64">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+              <input type="search" aria-label="ড্রপশিপার খুঁজুন" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} placeholder="নাম, ফোন বা ID" className={`${input} bg-white pl-9`} />
+            </div>
+          </div>
 
-      {adding ? <AddDropshippers productId={id} act={act} busy={busy} onDone={() => setAdding(false)} /> : (
-        <button type="button" onClick={() => setAdding(true)} className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-red-600 hover:underline"><Plus className="h-3.5 w-3.5" />ড্রপশিপার যোগ করুন</button>
+          <div className="flex items-center justify-between gap-2 text-xs text-gray-600">
+            <span>{bn(found.length)} জনের মধ্যে {bn(shown.length)} জন দেখাচ্ছে</span>
+            {pickable.length > 0 && <button type="button" onClick={pickAll} className="font-semibold text-red-700 hover:underline">{allPicked ? "বাছাই বাদ দিন" : `${bn(pickable.length)} জনকেই বেছে নিন`}</button>}
+          </div>
+
+          {shown.length > 0 ? (
+            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+              {shown.map((r) => (
+                <CampaignResellerCard key={r.id} r={r} message={msg} act={act} busy={busy} selected={!!selected[r.id]}
+                  onSelect={() => setSelected((p) => ({ ...p, [r.id]: !p[r.id] }))} />
+              ))}
+            </ul>
+          ) : <p className="rounded-2xl border border-gray-200 bg-white py-10 text-center text-sm text-gray-600">কাউকে পাওয়া যায়নি</p>}
+
+          {found.length > shown.length && (
+            <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="w-full rounded-xl border border-gray-300 bg-white py-2.5 text-sm font-bold text-gray-800 hover:bg-gray-50">
+              আরও {bn(Math.min(PAGE, found.length - shown.length))} জন দেখুন
+            </button>
+          )}
+
+          {selIds.length > 0 && (
+            <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-900 px-4 py-3 text-white shadow-lg">
+              <span className="text-sm font-semibold">{bn(selIds.length)} জন বাছাই করা</span>
+              <span className="flex items-center gap-2">
+                <button type="button" onClick={() => setSelected({})} className="rounded-lg px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/10">বাদ দিন</button>
+                <button type="button" disabled={busy} onClick={() => sendNow(selIds)} className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50">
+                  <Send className="h-4 w-4" aria-hidden="true" />অ্যাপে পাঠান
+                </button>
+              </span>
+            </div>
+          )}
+        </>
+      ) : !adding && (
+        <p className="rounded-2xl border border-dashed border-gray-300 bg-white px-4 py-10 text-center text-sm text-gray-600">এখনো কোনো ড্রপশিপার নেই। যাদের দিয়ে এই প্রোডাক্টের অ্যাড চালাতে চান তাদের যোগ করুন — তাদের অর্ডার এখানে নিজে থেকেই গোনা হবে।</p>
       )}
     </div>
   );

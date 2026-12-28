@@ -62,7 +62,7 @@ export default function ProductFocusCard({ productId, onOpenTab, refreshKey }) {
   const pct = Math.round((checklist.done / checklist.total) * 100);
 
   return (
-    <div className={`rounded-xl border bg-white p-5 ${focus.admin_fav ? "border-amber-300 ring-1 ring-amber-200" : "border-gray-200"}`}>
+    <div className={`rounded-2xl border bg-white p-4 sm:p-5 ${focus.admin_fav ? "border-amber-300 ring-1 ring-amber-200" : "border-gray-200"}`}>
       {/* Focus switch */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

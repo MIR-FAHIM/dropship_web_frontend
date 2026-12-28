@@ -1,13 +1,12 @@
 import React, { useState } from "react";
 import {
-  ArrowLeft, Package, Loader2, Tag, Truck, Image as ImageIcon, DollarSign, Share2, HelpCircle, Trophy,
+  Package, Loader2, Tag, Truck, Image as ImageIcon, DollarSign, Share2, HelpCircle, Trophy, LayoutDashboard, Megaphone, SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useNavigate, useParams } from "react-router-dom";
-import { useGetProductDetailsQuery, useApproveProductMutation } from "../../../redux/features/product";
-import Switch from "@mui/material/Switch";
-import { imgBaseUrl } from "../../../../config";
-import { Badge } from "./product_detail/shared";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useApproveProductMutation, useGetProductCampaignQuery, useGetProductDetailsQuery } from "../../../redux/features/product";
+import ProductHero from "./product_detail/ProductHero";
+import { bn } from "./product_detail/CampaignResellerCard";
 import BasicInfoTab from "./product_detail/BasicInfoTab";
 import MediaTab from "./product_detail/MediaTab";
 import PricingTab from "./product_detail/PricingTab";
@@ -20,7 +19,6 @@ import StarRatingControl from "./product_detail/StarRatingControl";
 import ProductFocusCard from "./product_detail/ProductFocusCard";
 import ProductSourcingCard from "./product_detail/ProductSourcingCard";
 import ProductCampaignCard from "./product_detail/ProductCampaignCard";
-import { getAdminBasePrice } from "../../../utils/pricing.utils";
 
 const tabs = [
   { id: "basic", label: "মৌলিক তথ্য", icon: Package },
@@ -34,6 +32,13 @@ const tabs = [
   { id: "winning", label: "Winning Product", icon: Trophy },
 ];
 
+// The page is split in three, so nobody scrolls past 25 dropshippers to edit a price.
+const views = [
+  { id: "overview", label: "ওভারভিউ", icon: LayoutDashboard },
+  { id: "resellers", label: "ড্রপশিপার", icon: Megaphone },
+  { id: "info", label: "প্রোডাক্ট তথ্য", icon: SlidersHorizontal },
+];
+
 const AdminProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -43,11 +48,16 @@ const AdminProductDetail = () => {
 
   const { data, isLoading, isError } = useGetProductDetailsQuery(id);
   const product = data?.data;
-  const tabsRef = React.useRef(null);
+  const { data: campaign } = useGetProductCampaignQuery(String(id));
+  const totals = campaign?.data?.totals;
+  // The open view is in the address (?view=), so it survives a reload and can be shared.
+  const [params, setParams] = useSearchParams();
+  const view = views.some((v) => v.id === params.get("view")) ? params.get("view") : "overview";
+  const openView = (next) => setParams((p) => { const n = new URLSearchParams(p); n.set("view", next); return n; }, { replace: true });
   // Content checklist item clicked → open the tab where it is added.
   const openTab = (tabId) => {
     setActiveTab(tabId);
-    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    openView("info");
   };
 
   React.useEffect(() => {
@@ -92,80 +102,38 @@ const AdminProductDetail = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate("/admin-panel/products")}
-          className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-bold text-gray-800 truncate">{product.name}</h1>
-          <p className="text-xs text-gray-400 mt-0.5">ID: {product.id} • তৈরি: {new Date(product.created_at).toLocaleDateString("bn-BD")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge active={product.published} trueLabel="পাবলিশড" falseLabel="ড্রাফট" />
-          <Badge active={product.approved} trueLabel="অনুমোদিত" falseLabel="অপেক্ষমান" />
-          <div className="flex items-center ml-2">
-            <span className="text-xs mr-1">Approve</span>
-            <Switch
-              checked={approvalChecked}
-              onChange={handleApprovalChange}
-              color="success"
-              disabled={approving}
-              inputProps={{ "aria-label": "Approve Product" }}
-            />
-          </div>
-        </div>
+    <div className="space-y-4">
+      <ProductHero product={product} approved={approvalChecked} approving={approving} onApprove={handleApprovalChange}
+        onBack={() => navigate("/admin-panel/products")} />
+
+      <nav aria-label="প্রোডাক্ট পেজের অংশ" className="flex gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1">
+        {views.map((v) => {
+          const Icon = v.icon;
+          const on = v.id === view;
+          return (
+            <button key={v.id} type="button" aria-current={on ? "page" : undefined} onClick={() => openView(v.id)}
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2.5 text-xs font-bold sm:gap-2 sm:px-3 sm:text-sm transition ${on ? "bg-red-600 text-white" : "text-gray-700 hover:bg-gray-100"}`}>
+              <Icon className="hidden h-4 w-4 sm:block" aria-hidden="true" />{v.label}
+              {v.id === "resellers" && totals && <span className={`rounded-full px-1.5 text-xs ${on ? "bg-white/25" : "bg-gray-100"}`}>{bn(totals.dropshippers)}</span>}
+              {v.id === "resellers" && totals?.need_help > 0 && <span className={`h-2 w-2 rounded-full ${on ? "bg-white" : "bg-red-600"}`} role="img" aria-label="সাহায্য চেয়েছেন" title="সাহায্য চেয়েছেন" />}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Hidden, not removed: a half-edited form or message stays when switching. */}
+      <div className={view === "overview" ? "space-y-4" : "hidden"}>
+        <ProductFocusCard productId={id} refreshKey={`${view}-${activeTab}`} onOpenTab={openTab} />
+        <ProductSourcingCard product={product} />
+        <StarRatingControl product={product} />
       </div>
 
-      {/* Thumbnail + Quick Info Card */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 flex flex-col sm:flex-row gap-5">
-        {product.primary_image?.file_name ? (
-          <img
-            src={`${imgBaseUrl}/${product.primary_image.file_name}`}
-            alt={product.name}
-            className="w-32 h-32 rounded-xl object-cover border border-gray-200 shrink-0"
-          />
-        ) : (
-          <div className="w-32 h-32 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-            <Package className="w-10 h-10 text-gray-300" />
-          </div>
-        )}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
-          <div className="bg-gray-50 rounded-lg p-3">
-            <p className="text-xs text-gray-500 mb-1">Vendor Price</p>
-            <p className="text-lg font-bold text-gray-800">৳{product.unit_price}</p>
-          </div>
-          <div className="bg-gray-50 rounded-lg p-3">
-            <p className="text-xs text-gray-500 mb-1">Admin/Base Price</p>
-            <p className="text-lg font-bold text-gray-800">৳{getAdminBasePrice(product)}</p>
-          </div>
-          <div className="bg-gray-50 rounded-lg p-3">
-            <p className="text-xs text-gray-500 mb-1">স্টক</p>
-            <p className={`text-lg font-bold ${product.current_stock > 0 ? "text-green-600" : "text-red-600"}`}>
-              {product.current_stock ?? 0}
-            </p>
-          </div>
-          <div className="bg-gray-50 rounded-lg p-3">
-            <p className="text-xs text-gray-500 mb-1">বিক্রি</p>
-            <p className="text-lg font-bold text-gray-800">{product.num_of_sale ?? 0}</p>
-          </div>
-        </div>
+      <div className={view === "resellers" ? "" : "hidden"}>
+        <ProductCampaignCard productId={id} />
       </div>
-
-      <ProductFocusCard productId={id} refreshKey={activeTab} onOpenTab={openTab} />
-
-      <ProductSourcingCard product={product} />
-
-      <ProductCampaignCard productId={id} />
-
-      <StarRatingControl product={product} />
 
       {/* Tabs */}
-      <div ref={tabsRef} className="bg-white rounded-xl border border-gray-200 scroll-mt-4">
+      <div className={view === "info" ? "bg-white rounded-2xl border border-gray-200" : "hidden"}>
         <div className="flex border-b border-gray-200 overflow-x-auto">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -185,7 +153,7 @@ const AdminProductDetail = () => {
           })}
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {activeTab === "basic" && <BasicInfoTab product={product} productId={id} />}
           {activeTab === "media" && <MediaTab product={product} productId={id} />}
           {activeTab === "pricing" && <PricingTab product={product} productId={id} />}

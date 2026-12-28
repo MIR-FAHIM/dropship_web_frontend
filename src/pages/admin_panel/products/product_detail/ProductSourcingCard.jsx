@@ -320,7 +320,7 @@ export default function ProductSourcingCard({ product }) {
   const suppliers = s.potential_vendors.filter((p) => p.status !== "rejected");
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-bold text-gray-800"><Factory className="h-4 w-4 text-gray-500" />ভেন্ডর ও স্টক</h2>
         <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
