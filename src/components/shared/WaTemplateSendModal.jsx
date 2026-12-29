@@ -8,6 +8,7 @@ import {
   useRecordWaTemplateUseMutation,
   useRenderWaTemplateMutation,
 } from "../../redux/features/waTemplates";
+import { needsPassword, withoutPassword } from "./loginHelpMessages";
 
 export const AUDIENCE_LABELS = {
   general: "সবার জন্য",
@@ -39,10 +40,11 @@ const fmt = (v) =>
  *     audiences={["lead", lead.role]} onClose={...} />
  *
  * targetType: lead | ecommerce_lead | user | wa_conversation | phone
- * defaultBody: optional text with {placeholders}, filled in and ready when the window opens (keep it a constant).
+ * readyMessages: optional [{title, subtitle, body, password}], offered in place of the saved templates;
+ *   startWith is the one that is open first. Keep the array the same between renders (useMemo).
  * onUseText(text, templateId): optional, shows "Put in message box" (WhatsApp CRM) instead of opening wa.me.
  */
-const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name, audiences, defaultBody, onUseText, onSent }) => {
+const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name, audiences, readyMessages, startWith = 0, onUseText, onSent }) => {
   const [render, { isLoading: rendering }] = useRenderWaTemplateMutation();
   const [recordUse] = useRecordWaTemplateUseMutation();
 
@@ -51,6 +53,8 @@ const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name,
   const [text, setText] = useState("");
   const [missing, setMissing] = useState([]);
   const [search, setSearch] = useState("");
+  const [readyIndex, setReadyIndex] = useState(0);
+  const ready = readyMessages?.[readyIndex];
 
   const audienceList = useMemo(
     () => Array.from(new Set([...(audiences || []), ...(context?.audiences || [])].filter(Boolean))),
@@ -59,7 +63,7 @@ const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name,
 
   const { data: templatesData, isFetching: loadingTemplates } = useGetWaTemplatesQuery(
     { audience: audienceList.join(",") || undefined, active: 1 },
-    { skip: !open }
+    { skip: !open || Boolean(readyMessages) }
   );
   const templates = (templatesData?.data || []).filter(
     (t) => !search.trim() || `${t.name} ${t.body}`.toLowerCase().includes(search.trim().toLowerCase())
@@ -78,17 +82,22 @@ const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name,
     setText("");
     setMissing([]);
     setSearch("");
-    render({ target_type: targetType, target_id: targetId || undefined, phone: phone || undefined, body: defaultBody })
+    if (readyMessages) {
+      setContext(null);
+      setReadyIndex(startWith);
+      setText(readyMessages[startWith]?.body || "");
+      return;
+    }
+    render({ target_type: targetType, target_id: targetId || undefined, phone: phone || undefined })
       .unwrap()
-      .then((res) => {
-        setContext(res?.data || null);
-        if (defaultBody) {
-          setText(res?.data?.text || "");
-          setMissing(res?.data?.missing || []);
-        }
-      })
+      .then((res) => setContext(res?.data || null))
       .catch(() => setContext(null));
-  }, [open, targetType, targetId, phone, defaultBody, render]);
+  }, [open, targetType, targetId, phone, readyMessages, startWith, render]);
+
+  const pickReady = (index) => {
+    setReadyIndex(index);
+    setText(readyMessages[index].body);
+  };
 
   const pick = async (template) => {
     setSelectedId(template?.id ?? null);
@@ -121,13 +130,21 @@ const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name,
       target_id: targetId || undefined,
       phone: toPhone || undefined,
       channel,
-      body: text,
+      body: ready ? withoutPassword(text, ready.password) : text,
     })
       .unwrap()
       .then((res) => onSent?.(res?.data?.send, channel))
       .catch(() => {});
 
+  // Stops a "new password" message that has no password in it.
+  const notReady = () => {
+    if (!ready || !needsPassword(text)) return false;
+    toast.error("মেসেজে আগে নতুন পাসওয়ার্ডটি লিখুন");
+    return true;
+  };
+
   const openWhatsApp = () => {
+    if (notReady()) return;
     const link = buildWaLink(toPhone, text.trim());
     if (!link) return toast.error("এই ব্যক্তির কোনো ফোন নম্বর নেই");
     window.open(link, "_blank", "noopener"); // in the click itself, so the browser does not block it
@@ -137,7 +154,7 @@ const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name,
   };
 
   const copy = async () => {
-    if (!text.trim()) return;
+    if (!text.trim() || notReady()) return;
     try {
       await navigator.clipboard.writeText(text);
       toast.success("মেসেজ কপি হয়েছে");
@@ -176,45 +193,64 @@ const WaTemplateSendModal = ({ open, onClose, targetType, targetId, phone, name,
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 overflow-hidden md:grid-cols-[260px_1fr]">
           {/* Templates */}
           <div className="flex min-h-0 flex-col border-b md:border-b-0 md:border-r">
-            <div className="p-3">
-              <div className="flex items-center gap-2 rounded-lg border px-2">
-                <Search className="h-4 w-4 text-gray-400" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="টেমপ্লেট খুঁজুন"
-                  className="w-full border-0 py-1.5 text-sm focus:ring-0"
-                />
+            {readyMessages ? (
+              <div className="grid grid-cols-2 gap-2 p-3 md:grid-cols-1">
+                {readyMessages.map((r, i) => (
+                  <button
+                    key={r.title}
+                    type="button"
+                    onClick={() => pickReady(i)}
+                    aria-pressed={readyIndex === i}
+                    className={`rounded-lg border px-3 py-2.5 text-left ${readyIndex === i ? "border-emerald-500 bg-emerald-50" : "border-gray-200 hover:bg-gray-50"}`}
+                  >
+                    <span className="block text-sm font-semibold text-gray-800">{r.title}</span>
+                    <span className="mt-0.5 block text-xs text-gray-500">{r.subtitle}</span>
+                  </button>
+                ))}
               </div>
-            </div>
-            <div className="max-h-48 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-3 md:max-h-none">
-              <button
-                type="button"
-                onClick={() => pick(null)}
-                className={`w-full rounded-lg border px-3 py-2 text-left text-xs ${selectedId === null ? "border-emerald-500 bg-emerald-50" : "border-gray-200 hover:bg-gray-50"}`}
-              >
-                <span className="font-semibold text-gray-700">✏️ নিজে লিখুন (টেমপ্লেট ছাড়া)</span>
-              </button>
-              {loadingTemplates && <p className="px-1 py-2 text-xs text-gray-400">লোড হচ্ছে...</p>}
-              {!loadingTemplates && templates.length === 0 && (
-                <p className="px-1 py-2 text-xs text-gray-400">এই ধরনের কোনো টেমপ্লেট নেই। WhatsApp → টেমপ্লেট পেজ থেকে যোগ করুন।</p>
-              )}
-              {templates.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => pick(t)}
-                  className={`w-full rounded-lg border px-3 py-2 text-left ${selectedId === t.id ? "border-emerald-500 bg-emerald-50" : "border-gray-200 hover:bg-gray-50"}`}
-                >
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-800">
-                    <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    <span className="truncate">{t.name}</span>
-                  </span>
-                  <span className="mt-0.5 block text-[10.5px] text-gray-500">{AUDIENCE_LABELS[t.audience] || t.audience}</span>
-                  <span className="mt-1 line-clamp-2 block text-[11px] text-gray-500">{t.body}</span>
-                </button>
-              ))}
-            </div>
+            ) : (
+              <>
+                <div className="p-3">
+                  <div className="flex items-center gap-2 rounded-lg border px-2">
+                    <Search className="h-4 w-4 text-gray-400" />
+                    <input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="টেমপ্লেট খুঁজুন"
+                      className="w-full border-0 py-1.5 text-sm focus:ring-0"
+                    />
+                  </div>
+                </div>
+                <div className="max-h-48 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-3 md:max-h-none">
+                  <button
+                    type="button"
+                    onClick={() => pick(null)}
+                    className={`w-full rounded-lg border px-3 py-2 text-left text-xs ${selectedId === null ? "border-emerald-500 bg-emerald-50" : "border-gray-200 hover:bg-gray-50"}`}
+                  >
+                    <span className="font-semibold text-gray-700">✏️ নিজে লিখুন (টেমপ্লেট ছাড়া)</span>
+                  </button>
+                  {loadingTemplates && <p className="px-1 py-2 text-xs text-gray-400">লোড হচ্ছে...</p>}
+                  {!loadingTemplates && templates.length === 0 && (
+                    <p className="px-1 py-2 text-xs text-gray-400">এই ধরনের কোনো টেমপ্লেট নেই। WhatsApp → টেমপ্লেট পেজ থেকে যোগ করুন।</p>
+                  )}
+                  {templates.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => pick(t)}
+                      className={`w-full rounded-lg border px-3 py-2 text-left ${selectedId === t.id ? "border-emerald-500 bg-emerald-50" : "border-gray-200 hover:bg-gray-50"}`}
+                    >
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-800">
+                        <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        <span className="truncate">{t.name}</span>
+                      </span>
+                      <span className="mt-0.5 block text-[10.5px] text-gray-500">{AUDIENCE_LABELS[t.audience] || t.audience}</span>
+                      <span className="mt-1 line-clamp-2 block text-[11px] text-gray-500">{t.body}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Message */}

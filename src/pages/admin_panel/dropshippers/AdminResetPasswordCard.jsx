@@ -34,7 +34,7 @@ const AdminResetPasswordCard = ({ dropshipper, onDone }) => {
       toast.success(res?.message || "পাসওয়ার্ড রিসেট হয়েছে");
       setForm(EMPTY);
       setErrors({});
-      onDone?.();
+      onDone?.(form.password);
     } catch (err) {
       const serverErrors = fieldErrorsFrom(err);
       setErrors(serverErrors);

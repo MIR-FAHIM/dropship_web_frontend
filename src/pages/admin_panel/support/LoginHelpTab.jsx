@@ -1,7 +1,8 @@
 /* eslint-disable react/prop-types */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, KeyRound, Loader2, MessageCircle, RefreshCw, Search, X } from "lucide-react";
 import DropshipperLink from "../../../components/shared/DropshipperLink";
+import { loginHelpMessages } from "../../../components/shared/loginHelpMessages";
 import WaTemplateSendModal from "../../../components/shared/WaTemplateSendModal";
 import { useGetLoginHelpQuery } from "../../../redux/features/support";
 import AdminResetPasswordCard from "../dropshippers/AdminResetPasswordCard";
@@ -18,21 +19,6 @@ const STATUSES = [
   { key: "waiting", label: "Not messaged" },
   { key: "messaged", label: "Messaged" },
 ];
-
-// {name|ভাই} and {admin_name} are filled in by the server; the admin can edit before sending.
-const HELP_MESSAGE = [
-  "আসসালামু আলাইকুম {name|ভাই}!",
-  "",
-  "আমরা দেখলাম আপনি ResellerBrain-এ লগইন করার চেষ্টা করেছেন, কিন্তু পাসওয়ার্ড না মেলায় লগইন হয়নি।",
-  "",
-  "আমরা কি আপনাকে সাহায্য করব, নাকি আপনার পাসওয়ার্ড রিসেট করে দেব?",
-  "",
-  "নিজে রিসেট করতে চাইলে এই লিংকে যান:",
-  `👉 ${window.location.origin}/forgot-password`,
-  "",
-  "ধন্যবাদ,",
-  "{admin_name}, ResellerBrain Team",
-].join("\n");
 
 const TYPE_LABELS = { dropshipper: "Dropshipper", vendor: "Vendor", marketer: "Marketer" };
 
@@ -55,8 +41,9 @@ const LoginHelpTab = () => {
   const [days, setDays] = useState(30);
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
-  const [messageTo, setMessageTo] = useState(null);
+  const [messageTo, setMessageTo] = useState(null); // a person, with new_password right after a reset
   const [resetFor, setResetFor] = useState(null);
+  const messages = useMemo(() => loginHelpMessages(messageTo, messageTo?.new_password), [messageTo]);
 
   const { data, isLoading, isFetching, isError, refetch } = useGetLoginHelpQuery(
     { days },
@@ -187,7 +174,8 @@ const LoginHelpTab = () => {
         targetId={messageTo?.user_id}
         phone={messageTo?.phone}
         name={messageTo?.name}
-        defaultBody={HELP_MESSAGE}
+        readyMessages={messages}
+        startWith={messageTo?.new_password ? 1 : 0}
       />
 
       {resetFor && (
@@ -201,7 +189,13 @@ const LoginHelpTab = () => {
               </div>
               <button type="button" onClick={() => setResetFor(null)} aria-label="Close" className="rounded-lg p-2 text-gray-400 hover:bg-gray-100"><X className="h-5 w-5" /></button>
             </div>
-            <AdminResetPasswordCard dropshipper={{ id: resetFor.user_id, name: resetFor.name }} onDone={() => setResetFor(null)} />
+            <AdminResetPasswordCard
+              dropshipper={{ id: resetFor.user_id, name: resetFor.name }}
+              onDone={(password) => {
+                setResetFor(null);
+                if (resetFor.phone) setMessageTo({ ...resetFor, new_password: password }); // next step: send it to them
+              }}
+            />
           </div>
         </div>
       )}
