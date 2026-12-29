@@ -105,6 +105,9 @@ const ProductCard = ({
 		return false;
 	}, [product?.current_stock, product?.stock_qty, product?.stock]);
 
+	// The vendor is switched off or the product is not approved: the server refuses the order.
+	const unavailable = product?.is_orderable === false;
+
 	const categoryLabel =
 		product?.category?.name ?? product?.category?.title ?? "Uncategorized";
 
@@ -363,7 +366,7 @@ const ProductCard = ({
 					alt={product?.name || "product"}
 					loading="lazy"
 					onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = defaultImageUrl; }}
-					className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+					className={`absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${unavailable ? "grayscale opacity-60" : ""}`}
 				/>
 
 				{/* Badges: stock on the left, product star on the right (drops below if there is no room) */}
@@ -375,8 +378,8 @@ const ProductCard = ({
 							</span>
 						)}
 						<span className={`text-[10px] font-bold px-2 py-0.5 rounded-full leading-tight
-							${outOfStock ? "bg-gray-700 text-white" : "bg-green-500 text-white"}`}>
-							{outOfStock ? "Out of stock" : "In stock"}
+							${outOfStock || unavailable ? "bg-gray-700 text-white" : "bg-green-500 text-white"}`}>
+							{unavailable ? "Not available" : outOfStock ? "Out of stock" : "In stock"}
 						</span>
 					</div>
 					<span className="ml-auto flex rounded-full shadow-sm"><ProductStarBadge product={product} /></span>
@@ -442,13 +445,23 @@ const ProductCard = ({
 
 				{/* Bottom action bar */}
 				<div className="flex flex-col gap-2 mt-auto pt-2 border-t border-gray-50">
-					<button
-						onClick={handleQuickOrder}
-						className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold bg-black text-white hover:bg-gray-800 active:scale-95 transition-all shadow-sm"
-					>
-						<Zap className="w-3.5 h-3.5 text-yellow-400 fill-current" />
-						Quick Order
-					</button>
+					{unavailable ? (
+						<button
+							type="button"
+							disabled
+							className="w-full py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-500 cursor-not-allowed"
+						>
+							এখন পাওয়া যাচ্ছে না
+						</button>
+					) : (
+						<button
+							onClick={handleQuickOrder}
+							className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold bg-black text-white hover:bg-gray-800 active:scale-95 transition-all shadow-sm"
+						>
+							<Zap className="w-3.5 h-3.5 text-yellow-400 fill-current" />
+							Quick Order
+						</button>
+					)}
 
 					{/* <button
 						disabled={outOfStock}

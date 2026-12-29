@@ -1226,7 +1226,7 @@ const StandardCartCheckoutView = ({
 				window.dispatchEvent(new Event("cart-updated"));
 				setTimeout(() => navigate("/app/order"), 1200);
 			} else {
-				notify(res?.data?.message || "Failed to place order.", "error");
+				notify(res?.data?.message || res?.error?.data?.message || "Failed to place order.", "error");
 			}
 		} catch {
 			notify("Error placing order.", "error");
@@ -1623,6 +1623,9 @@ const StandardCartCheckoutView = ({
 																<p className="font-bold text-slate-900 text-sm leading-tight line-clamp-1">
 																	{it.product?.name || "Product Item"}
 																</p>
+																{it.product?.is_orderable === false && (
+																	<p className="mt-1 text-[11px] font-bold text-rose-600">এখন পাওয়া যাচ্ছে না, কার্ট থেকে সরিয়ে দিন</p>
+																)}
 																<div className="flex flex-wrap items-center gap-2 mt-1">
 																	<span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
 																		SKU: {it.product?.sku || it.product?.id || "N/A"}

@@ -169,6 +169,7 @@ const ProductPage = () => {
   const { data, isLoading, isError, error } = useGetResellerProductPageBySlugQuery(slug, { skip: !slug });
   const page = getPayload(data);
   const product = useMemo(() => page?.product || {}, [page?.product]);
+  const unavailable = product.is_orderable === false;
   const storeProfile =
     page?.reseller ||
     page?.store_profile ||
@@ -778,11 +779,11 @@ const ProductPage = () => {
 
               <button
                 type="submit"
-                disabled={placingOrder}
+                disabled={placingOrder || unavailable}
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--rb-accent)] px-4 py-4 text-base font-black text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {placingOrder ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
-                {placingOrder ? "Placing order..." : ctaText}
+                {unavailable ? "এই পণ্যটি এখন পাওয়া যাচ্ছে না" : placingOrder ? "Placing order..." : ctaText}
               </button>
             </form>
           </section>

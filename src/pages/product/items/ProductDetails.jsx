@@ -169,6 +169,8 @@ const ProductDetails = () => {
   };
   
   const product = detail?.data;
+  // The vendor is switched off or the product is not approved: the server refuses the order.
+  const unavailable = product?.is_orderable === false;
 
   // Which parts of the page the dropshipper actually scrolled to (once per section per visit).
   useEffect(() => {
@@ -883,8 +885,16 @@ const ProductDetails = () => {
               </div>
             )}
 
+            {unavailable && (
+              <div role="status" style={{ marginBottom: "12px", padding: "12px 14px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: "10px", color: "#991b1b" }}>
+                <p style={{ margin: 0, fontSize: "14px", fontWeight: 800 }}>এই পণ্যটি এখন পাওয়া যাচ্ছে না</p>
+                <p style={{ margin: "4px 0 0", fontSize: "12px" }}>এখন এই পণ্যের অর্ডার নেওয়া হচ্ছে না। অন্য পণ্য দেখুন।</p>
+              </div>
+            )}
+
             <button
               type="button"
+              disabled={unavailable}
               onClick={() => {
                 track("product.quick_order_open", { subjectId: id });
                 setQuickOrderOpen(true);
@@ -893,8 +903,8 @@ const ProductDetails = () => {
               style={{
                 width: "100%",
                 padding: "16px 20px",
-                background: "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
-                boxShadow: "0 6px 20px rgba(37, 99, 235, 0.35)",
+                background: unavailable ? "#9ca3af" : "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
+                boxShadow: unavailable ? "none" : "0 6px 20px rgba(37, 99, 235, 0.35)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -903,7 +913,7 @@ const ProductDetails = () => {
                 fontWeight: 800,
                 fontSize: "16px",
                 borderRadius: "14px",
-                cursor: "pointer",
+                cursor: unavailable ? "not-allowed" : "pointer",
                 border: "none",
                 transition: "all 0.2s ease-in-out",
               }}
@@ -984,9 +994,10 @@ const ProductDetails = () => {
                 ) : hasStoreProfile ? (
                   <button
                     type="button"
+                    disabled={unavailable}
                     onClick={() => setProductPageOpen(true)}
                     className="action-btn secondary"
-                    style={{ width: "100%", justifyContent: "center" }}
+                    style={{ width: "100%", justifyContent: "center", ...(unavailable && { opacity: 0.55, cursor: "not-allowed" }) }}
                   >
                     Make Product Page
                   </button>
