@@ -52,6 +52,7 @@ import {
   ReceiptText,
   PackageSearch,
   Bot,
+  Flame,
 } from "lucide-react";
 
 const adminMenuLinks = [
@@ -144,6 +145,12 @@ const adminMenuLinks = [
         label: "সকল ড্রপশিপার",
         icon: <Users className="w-4 h-4" />,
         end: true,
+      },
+      {
+        // People whose actions show they may sell soon, with the team's follow-up
+        path: "/admin-panel/dropshippers/potential",
+        label: "Potential Dropshippers",
+        icon: <Flame className="w-4 h-4" />,
       },
       {
         path: "/admin-panel/dropshippers/leaderboard",

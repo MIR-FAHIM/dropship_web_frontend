@@ -74,6 +74,7 @@ import AdminDropshipperDetails from "../pages/admin_panel/dropshippers/AdminDrop
 import DropshipperLeaderboard from "../pages/admin_panel/dropshippers/DropshipperLeaderboard";
 import SellerTeamAdmin from "../pages/admin_panel/dropshippers/SellerTeamAdmin";
 import ProductClickLeaderboard from "../pages/admin_panel/dropshippers/ProductClickLeaderboard";
+import AdminPotentialDropshippers from "../pages/admin_panel/dropshippers/potential/AdminPotentialDropshippers";
 import AdminPasswordLogs from "../pages/admin_panel/dropshippers/AdminPasswordLogs";
 import AdminEmployees from "../pages/admin_panel/employees/AdminEmployees";
 // Same page as the dropshipper panel's: any signed-in user changes their own password.
@@ -308,6 +309,7 @@ export const router = createBrowserRouter([
       { path: "vendors/:id", element: <VendorDetailsTab /> },
       { path: "kyc-documents", element: <AdminKycDocuments /> },
       { path: "dropshippers", element: <AdminDropshippers /> },
+      { path: "dropshippers/potential", element: <AdminPotentialDropshippers /> },
       { path: "dropshippers/password-logs", element: <AdminPasswordLogs /> },
       { path: "dropshippers/:id", element: <AdminDropshipperDetails /> },
       { path: "dropshippers/leaderboard", element: <DropshipperLeaderboard /> },
