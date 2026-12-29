@@ -14,6 +14,8 @@ const QUESTIONS = [
   "Show this month's cash in and cash out in ResellerBrain",
   "Which vendors will the admin give money to in ResellerBrain, and how much?",
   "Which dropshippers stopped ordering in the last 30 days in ResellerBrain?",
+  "Give me the update report of potential dropshippers in ResellerBrain for the last 7 days, in detail",
+  "Which potential dropshippers in ResellerBrain are ready to start or need a follow-up today?",
   "Which best selling ResellerBrain products have less than 10 in stock?",
   "What does not match with CarryBee in ResellerBrain?",
   "Which WhatsApp chats in ResellerBrain wait for our reply, and what do they want?",
