@@ -78,7 +78,7 @@ const PassiveIncomePage = () => {
             <div className="rounded-xl border border-slate-200 bg-white p-5">
               <BadgeCheck className="h-7 w-7 text-blue-700" />
               <p className="mt-5 text-3xl font-black">১০ অর্ডার</p>
-              <p className="mt-1 text-sm text-slate-600">কোড পেতে সম্পূর্ণ ডেলিভারি</p>
+              <p className="mt-1 text-sm text-slate-600">ভেরিফাইড সেলার হতে সম্পূর্ণ ডেলিভারি</p>
             </div>
           </div>
         </div>
@@ -115,7 +115,7 @@ const PassiveIncomePage = () => {
           </div>
           <div className="mt-5 flex gap-4 rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
             <BadgeCheck className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />
-            <p className="leading-7"><strong>সেলার কোড কীভাবে পাবেন?</strong> আপনার অ্যাকাউন্ট থেকে ১০টি অর্ডার সম্পূর্ণভাবে ডেলিভারি হলে আপনি ভেরিফাইড সেলার হবেন এবং একটি সেলার কোড পাবেন।</p>
+            <p className="leading-7"><strong>সেলার কোড কীভাবে পাবেন?</strong> অ্যাকাউন্ট চালু হলেই আপনার প্রোফাইলে সেলার কোড পাবেন এবং শেয়ার করতে পারবেন। ১০টি অর্ডার সম্পূর্ণভাবে ডেলিভারি হলে আপনি ভেরিফাইড সেলার হবেন; টিমের কমিশন ভেরিফাইড সেলারদের জন্য।</p>
           </div>
         </div>
       </section>

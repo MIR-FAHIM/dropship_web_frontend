@@ -1,6 +1,6 @@
 import baseApi from "../../api/baseApi";
 
-// Passive Income phase 1 — seller team (referral): seller code after 10 delivered orders,
+// Passive Income phase 1 — seller team (referral): every dropshipper has a seller code; verified after 10 delivered orders;
 // sign-up with a code, my 4-level team, and admin tools.
 const sellerTeamApi = baseApi.enhanceEndpoints({ addTagTypes: ["SellerTeam", "AdminSellerTeam"] }).injectEndpoints({
   endpoints: (builder) => ({

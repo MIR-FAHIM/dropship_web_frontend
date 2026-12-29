@@ -70,8 +70,8 @@ function UserDrawer({ id, onClose }) {
               </div>
               <div className="rounded-xl border border-slate-200 p-3">
                 <p className="text-xs text-slate-500">সেলার কোড</p>
-                <p className={`font-mono text-lg font-black ${u.verified ? "text-emerald-700" : "text-slate-400"}`}>{u.seller_code || "—"}</p>
-                <p className="text-[11px] text-slate-500">{u.verified ? "ভেরিফাইড" : u.seller_code ? "ভেরিফিকেশন বাতিল (কোড কাজ করে না)" : "এখনো ভেরিফাইড নয়"}</p>
+                <p className={`font-mono text-lg font-black ${u.verified ? "text-emerald-700" : u.code_blocked ? "text-slate-400 line-through" : "text-slate-900"}`}>{u.seller_code || "—"}</p>
+                <p className="text-[11px] text-slate-500">{u.verified ? "ভেরিফাইড" : u.code_blocked ? "ভেরিফিকেশন বাতিল (কোড কাজ করে না)" : u.seller_code ? "কোড কাজ করে, এখনো ভেরিফাইড নয়" : "এখনো ভেরিফাইড নয়"}</p>
               </div>
             </section>
 
@@ -175,7 +175,7 @@ export default function SellerTeamAdmin() {
       <header>
         <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900"><Users className="h-6 w-6 text-blue-700" /> Seller Team (Referral)</h1>
         <p className="mt-1 text-sm text-slate-600">
-          ১০টি ডেলিভারির পর ড্রপশিপার সেলার কোড পায়; সেই কোডে রেজিস্ট্রেশন করলে তার টিমে যুক্ত হয়। ভেরিফাইড: <b>{d?.counts?.verified ?? 0}</b> · কোনো টিমে আছে: <b>{d?.counts?.in_a_team ?? 0}</b>
+          প্রতিটি সক্রিয় ড্রপশিপারের সেলার কোড আছে (প্রোফাইল বা My Team খুললে তৈরি হয়); সেই কোডে রেজিস্ট্রেশন করলে তার টিমে যুক্ত হয়। ১০টি ডেলিভারির পর সে ভেরিফাইড সেলার হয়। ভেরিফাইড: <b>{d?.counts?.verified ?? 0}</b> · কোনো টিমে আছে: <b>{d?.counts?.in_a_team ?? 0}</b>
         </p>
       </header>
 
@@ -222,7 +222,7 @@ export default function SellerTeamAdmin() {
                 <td className="px-4 py-3 font-semibold">{r.delivered_orders}</td>
                 <td className="px-4 py-3">
                   {r.seller_code ? (
-                    <span className={`inline-flex items-center gap-1 font-mono font-bold ${r.verified ? "text-emerald-700" : "text-slate-400 line-through"}`}>
+                    <span className={`inline-flex items-center gap-1 font-mono font-bold ${r.verified ? "text-emerald-700" : r.code_blocked ? "text-slate-400 line-through" : "text-slate-800"}`}>
                       {r.verified && <BadgeCheck className="h-4 w-4" />}{r.seller_code}
                     </span>
                   ) : <span className="text-slate-400">—</span>}

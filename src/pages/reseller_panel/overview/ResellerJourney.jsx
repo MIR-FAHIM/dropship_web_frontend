@@ -39,7 +39,7 @@ export const JOURNEY_STATIONS = [
   { id: "rest-team", rest: true, at: 50, short: "টিম গড়ুন", title: "রেস্ট ও লার্ন: নিজের টিম গড়ুন", icon: Coffee, color: "#14b8a6",
     meaning: "আপনি এখন অভিজ্ঞ সেলার। অন্যদের রিসেলিং শেখান, নিজের টিম গড়ুন আর টিমের বিক্রি থেকে প্যাসিভ ইনকাম করুন।",
     tasks: [
-      { label: "সেলার কোড শেয়ার করে রিসেলিং টিম গড়ুন", hint: "১০টি সফল ডেলিভারির পর সেলার কোড পাওয়া যায়", to: "/app/my-team" },
+      { label: "সেলার কোড শেয়ার করে রিসেলিং টিম গড়ুন", hint: "আপনার সেলার কোড প্রোফাইল ও My Team পেজে আছে", to: "/app/my-team" },
       { label: "প্যাসিভ ইনকাম কীভাবে কাজ করে জানুন", to: "/app/passive-income" },
     ] },
   { id: "vip", at: 100, short: "VIP", title: "VIP ব্যাজ", icon: Crown, color: "#fbbf24",

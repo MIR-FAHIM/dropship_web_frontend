@@ -7,6 +7,7 @@ import ProfileInfoTab from "./ProfileInfoTab";
 import ProfileContactTab from "./ProfileContactTab";
 import AddPaymentAccount from "../../billing/payment_account/add_payment_account";
 import StoreProfile from "../store_profile/StoreProfile";
+import { MySellerCodeCard } from "../my_team/SellerCodeCard";
 import FacebookPages from "../facebook_pages/FacebookPages";
 
 const TABS = [
@@ -87,6 +88,9 @@ const ProfilePage = () => {
           </div>
         </div>
       </div>
+
+      {/* Referral: the code a new dropshipper signs up with */}
+      {user.user_type === "dropshipper" && <MySellerCodeCard />}
 
       {/* Tabs */}
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-sm">

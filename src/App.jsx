@@ -127,7 +127,7 @@ const menuSections = [
         ],
       },
       {
-        // Passive Income: seller code after 10 deliveries, 4-level team.
+        // Passive Income: my seller code, verified after 10 deliveries, 4-level team.
         path: "/app/my-team",
         label: "My Team",
         icon: <Users />,

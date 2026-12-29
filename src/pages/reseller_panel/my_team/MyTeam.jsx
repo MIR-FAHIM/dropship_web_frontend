@@ -1,82 +1,33 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { toast } from "sonner";
-import { BadgeCheck, CheckCircle2, Copy, Loader2, Lock, Share2, UserPlus, Users } from "lucide-react";
+import { Ban, BadgeCheck, CheckCircle2, Loader2, UserPlus, Users } from "lucide-react";
 import { useGetMySellerTeamMembersQuery, useGetMySellerTeamQuery } from "../../../redux/features/sellerTeam";
-import { track } from "../../../utils/activityTracker";
+import SellerCodeCard from "./SellerCodeCard";
 
 /**
  * Dropshipper panel → আমার টিম (Passive Income phase 1).
- * Not verified yet: progress to 10 delivered orders. Verified: seller code + share link, team per level (1–4).
+ * Everyone: seller code + share link, team per level (1–4). Not verified yet: also progress to 10 delivered orders.
  * Commission on the team's sales comes in the next phase.
  */
 const bn = (n) => String(n ?? 0).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
 const LEVEL_NAMES = { 1: "১ম লেভেল", 2: "২য় লেভেল", 3: "৩য় লেভেল", 4: "৪র্থ লেভেল" };
-
-const copy = async (text, label) => {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(`${label} কপি হয়েছে`);
-  } catch {
-    toast.error("কপি করা যায়নি");
-  }
-};
 
 function Progress({ done, need }) {
   const pct = Math.min(100, Math.round((done / need) * 100));
   return (
     <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-blue-700 ring-1 ring-blue-200"><Lock className="h-5 w-5" /></span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-blue-700 ring-1 ring-blue-200"><BadgeCheck className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-slate-900">সেলার কোড পেতে আর {bn(Math.max(0, need - done))}টি ডেলিভারি</h2>
-          <p className="mt-0.5 text-sm text-slate-600">আপনার অ্যাকাউন্ট থেকে {bn(need)}টি অর্ডার সম্পূর্ণ ডেলিভারি হলে আপনি ভেরিফাইড সেলার হবেন এবং নিজের সেলার কোড পাবেন।</p>
+          <h2 className="text-base font-bold text-slate-900">ভেরিফাইড সেলার হতে আর {bn(Math.max(0, need - done))}টি ডেলিভারি</h2>
+          <p className="mt-0.5 text-sm text-slate-600">আপনার অ্যাকাউন্ট থেকে {bn(need)}টি অর্ডার সম্পূর্ণ ডেলিভারি হলে আপনি ভেরিফাইড সেলার হবেন। কোড শেয়ার করে টিম গড়া এখনই শুরু করতে পারেন; টিমের কমিশন চালু হলে তা ভেরিফাইড সেলারদের জন্য।</p>
         </div>
       </div>
       <div className="mt-4 h-3 overflow-hidden rounded-full bg-white ring-1 ring-blue-100">
         <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-1.5 text-right text-xs font-semibold text-blue-800">{bn(done)} / {bn(need)} ডেলিভারি</p>
-    </section>
-  );
-}
-
-function CodeCard({ code }) {
-  const link = `${window.location.origin}/register?ref=${code}`;
-  const share = async () => {
-    track("team.share");
-    const text = `ResellerBrain-এ ফ্রি রেজিস্ট্রেশন করে রিসেলিং শুরু করুন। আমার সেলার কোড: ${code}\n${link}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "ResellerBrain", text });
-        return;
-      } catch {
-        /* user closed the share sheet */
-      }
-    }
-    copy(text, "মেসেজ");
-  };
-
-  return (
-    <section className="rounded-2xl border-2 border-emerald-300 bg-white p-5 shadow-sm">
-      <p className="flex items-center gap-1.5 text-sm font-bold text-emerald-800"><BadgeCheck className="h-4 w-4" /> আপনি ভেরিফাইড সেলার</p>
-      <p className="mt-3 text-xs text-slate-500">আপনার সেলার কোড</p>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <span className="rounded-xl bg-slate-900 px-4 py-2 font-mono text-2xl font-black tracking-widest text-white">{code}</span>
-        <button type="button" onClick={() => { track("team.copy_link", { value: "code" }); copy(code, "কোড"); }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-          <Copy className="h-3.5 w-3.5" /> কোড কপি
-        </button>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
-          <Share2 className="h-4 w-4" /> রেজিস্ট্রেশন লিংক শেয়ার করুন
-        </button>
-        <button type="button" onClick={() => { track("team.copy_link", { value: "link" }); copy(link, "লিংক"); }} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-          <Copy className="h-4 w-4" /> লিংক কপি
-        </button>
-      </div>
-      <p className="mt-3 text-xs text-slate-500">এই লিংক বা কোড দিয়ে কেউ রেজিস্ট্রেশন করলে তিনি আপনার টিমের ১ম লেভেলে যুক্ত হবেন। কোড শুধু রেজিস্ট্রেশনের সময়ই দেওয়া যায়।</p>
     </section>
   );
 }
@@ -149,7 +100,12 @@ export default function MyTeam() {
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">টিমের তথ্য আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।</div>
       ) : (
         <>
-          {t.verified ? <CodeCard code={t.seller_code} /> : <Progress done={t.delivered_orders} need={t.orders_to_verify} />}
+          {t.seller_code && <SellerCodeCard code={t.seller_code} verified={t.verified} />}
+          {t.code_blocked ? (
+            <p className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+              <Ban className="mt-0.5 h-4 w-4 shrink-0" /> আপনার সেলার কোড এখন বন্ধ আছে। বিস্তারিত জানতে সাপোর্টে যোগাযোগ করুন।
+            </p>
+          ) : !t.verified && <Progress done={t.delivered_orders} need={t.orders_to_verify} />}
 
           {t.upline && (
             <p className="flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-2.5 text-sm text-slate-700 ring-1 ring-slate-200">
