@@ -23,11 +23,13 @@ const COLUMNS = [
 const percent = (part, whole) => (whole > 0 && part <= whole ? `${Math.round((part / whole) * 100)}%` : null);
 
 const Value = ({ row, column }) => {
-  const share = column === "registered" ? percent(row.registered - row.by_answer, row.visitors) : null; // without people who never opened a link
+  // Only people with a counted visit: not those who just answered the question or joined before counting started.
+  const counted = row.registered - row.by_answer - (row.before_tracking || 0);
+  const share = column === "registered" && counted > 0 ? percent(counted, row.visitors) : null;
   return (
     <>
       <span className={row[column] ? "font-bold text-gray-900" : "text-gray-500"}>{row[column].toLocaleString("en-US")}</span>
-      {share && row.registered > row.by_answer && <span className="ml-1 text-xs text-gray-600">{share}</span>}
+      {share && <span className="ml-1 text-xs text-gray-600">{share}</span>}
     </>
   );
 };
@@ -38,6 +40,7 @@ const ChannelRow = ({ row }) => (
     <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))] lg:items-center lg:gap-3">
       <div className="min-w-0">
         <p className="font-bold text-gray-900">{channelLabel(row.channel)}</p>
+        {row.before_tracking > 0 && <p className="text-xs text-gray-600">{row.before_tracking} registered before counting started</p>}
         {row.by_answer > 0 && <p className="text-xs text-gray-600">{row.by_answer} by their own answer on the form</p>}
       </div>
       <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-5 lg:contents">
@@ -113,7 +116,7 @@ const MarketingChannels = () => {
               {report.total.visitors.toLocaleString("en-US")} visitors, {report.total.registered} new dropshippers, {report.total.ordered} of them placed an order ({report.total.orders} orders, {report.total.delivered_orders} delivered).
             </p>
             {report.tracking_since ? (
-              report.tracking_since > report.from && <p className="px-4 pt-1 text-xs text-gray-600">Counting started on {fmtDate(report.tracking_since)}. People before that are under “Mobile app / not known”.</p>
+              report.tracking_since > report.from && <p className="px-4 pt-1 text-xs text-gray-600">Counting started on {fmtDate(report.tracking_since)}. Dropshippers from before that are under “Website”.</p>
             ) : (
               <p className="px-4 pt-1 text-xs text-gray-600">No visit counted yet. Share a link made above to start.</p>
             )}
