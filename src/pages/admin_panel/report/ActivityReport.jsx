@@ -2,11 +2,12 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Activity, ChevronDown, ChevronLeft, ChevronRight, Copy, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useGetActivityReportQuery, useGetActivityReportUsersQuery } from "../../../redux/features/report";
+import { useGetActivityHoursQuery, useGetActivityReportQuery, useGetActivityReportUsersQuery } from "../../../redux/features/report";
 import DropshipperLink from "../../../components/shared/DropshipperLink";
 import DailyPoints from "./DailyPoints";
+import HourlyActivity from "./HourlyActivity";
 
-import { bdToday, shiftDate, periodStart, fmtDateTime, PERIODS, TYPE_ORDER, TYPE_LABEL, SECTIONS, num, sentence, periodTitle, HighlightedSentence } from "./activityReportText";
+import { bdToday, hourText, shiftDate, periodStart, fmtDateTime, PERIODS, TYPE_ORDER, TYPE_LABEL, SECTIONS, num, sentence, periodTitle, HighlightedSentence } from "./activityReportText";
 
 // ---------- who did it ----------
 const TypeBadge = ({ type, lang }) => {
@@ -16,11 +17,11 @@ const TypeBadge = ({ type, lang }) => {
 
 const LEAD_KEYS = ["dropshipper_leads", "supplier_leads"];
 
-const PeoplePanel = ({ line, period, date, lang }) => {
+const PeoplePanel = ({ line, period, date, hour, lang }) => {
   const isLead = LEAD_KEYS.includes(line.key);
   const types = [...TYPE_ORDER, "guest"].filter((t) => (line.by_type?.[t]?.events || 0) > 0);
   const [userType, setUserType] = useState("");
-  const { data, isFetching, isError } = useGetActivityReportUsersQuery({ key: line.key, period, date, ...(userType ? { user_type: userType } : {}) });
+  const { data, isFetching, isError } = useGetActivityReportUsersQuery({ key: line.key, period, date, ...(hour === null ? {} : { hour }), ...(userType ? { user_type: userType } : {}) });
   const rows = data?.data?.rows || [];
   const bn = lang === "bn";
 
@@ -85,7 +86,7 @@ const PeoplePanel = ({ line, period, date, lang }) => {
   );
 };
 
-const ReportLine = ({ line, period, date, lang }) => {
+const ReportLine = ({ line, period, date, hour, lang }) => {
   const [open, setOpen] = useState(false);
   const bn = lang === "bn";
   const zero = !line.events;
@@ -107,7 +108,7 @@ const ReportLine = ({ line, period, date, lang }) => {
         )}
         {!zero && <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />}
       </button>
-      {open && !zero && <PeoplePanel line={line} period={period} date={date} lang={lang} />}
+      {open && !zero && <PeoplePanel line={line} period={period} date={date} hour={hour} lang={lang} />}
     </li>
   );
 };
@@ -119,11 +120,14 @@ const ActivityReport = () => {
   const [period, setPeriod] = useState(() => (["day", "week", "month"].includes(searchParams.get("period")) ? searchParams.get("period") : "day"));
   const [date, setDate] = useState(today);
   const [lang, setLang] = useState("bn");
+  const [picked, setPicked] = useState(null); // { date, hour }: one hour of that day
+  const hour = period === "day" && picked?.date === date ? picked.hour : null;
   const [hideZero, setHideZero] = useState(false);
   const [copied, setCopied] = useState(false);
   const bn = lang === "bn";
 
-  const { data: res, isFetching, isError, refetch } = useGetActivityReportQuery({ period, date });
+  const { data: res, isFetching, isError, refetch } = useGetActivityReportQuery({ period, date, ...(hour === null ? {} : { hour }) });
+  const { currentData: hoursRes } = useGetActivityHoursQuery({ date }, { skip: period !== "day" });
   const data = res?.data;
   const lines = useMemo(() => data?.lines || [], [data]);
 
@@ -141,8 +145,13 @@ const ActivityReport = () => {
       sl.forEach((l) => out.push(`- ${sentence(l, lang)}`));
       out.push("");
     });
+    const busy = hour === null && data.period === "day" ? (hoursRes?.data?.hours || []).filter((h) => h.points) : [];
+    if (busy.length) {
+      out.push(bn ? "ঘণ্টা অনুযায়ী:" : "Hour by hour:");
+      busy.forEach((h) => out.push(`- ${hourText(h.hour, lang)}: ${num(h.points, lang)} ${bn ? "পয়েন্ট" : "points"}, ${num(h.people, lang)} ${bn ? "জন সক্রিয়" : "active"}${h.orders ? `, ${num(h.orders, lang)}${bn ? "টি অর্ডার" : h.orders === 1 ? " order" : " orders"}` : ""}`));
+    }
     return out.join("\n").trim();
-  }, [data, lines, lang, bn, hideZero]);
+  }, [data, lines, lang, bn, hideZero, hour, hoursRes]);
 
   const copy = async () => {
     try {
@@ -213,10 +222,15 @@ const ActivityReport = () => {
         </div>
       </div>
 
+      {period === "day" && <HourlyActivity date={date} lang={lang} hour={hour} onSelect={(h) => setPicked(h === null ? null : { date, hour: h })} />}
+
       {/* report */}
       <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
           <h2 className="text-base font-bold text-gray-900">{periodTitle(data, lang) || (bn ? "রিপোর্ট" : "Report")}</h2>
+          {hour !== null && (
+            <button type="button" onClick={() => setPicked(null)} className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 hover:bg-blue-100">{bn ? "সারা দিন দেখুন" : "Show whole day"}</button>
+          )}
           {data && <span className="text-sm font-bold text-gray-900">{bn ? "মোট" : "Total"} {num(data.points, lang)} {bn ? "পয়েন্ট" : "points"}</span>}
           <label className="flex items-center gap-1.5 text-xs text-gray-500">
             <input type="checkbox" checked={hideZero} onChange={(e) => setHideZero(e.target.checked)} />
@@ -244,7 +258,7 @@ const ActivityReport = () => {
                     {s[lang]}
                   </h3>
                   <ul className="divide-y divide-gray-50">
-                    {sl.map((l) => <ReportLine key={`${l.key}-${period}-${date}`} line={l} period={period} date={date} lang={lang} />)}
+                    {sl.map((l) => <ReportLine key={`${l.key}-${period}-${date}-${hour}`} line={l} period={period} date={date} hour={hour} lang={lang} />)}
                   </ul>
                 </section>
               );

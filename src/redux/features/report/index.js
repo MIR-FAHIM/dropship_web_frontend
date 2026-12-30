@@ -22,7 +22,7 @@ const reportApi = baseApi.injectEndpoints({
       query: (params) => ({ url: "/reports/checkout-attempts", params: params || undefined }),
     }),
 
-    // Activity report: counts per activity for a Dhaka day / week (Sat-Fri) / month. Params: period, date
+    // Activity report: counts per activity for a Dhaka day / week (Sat-Fri) / month. Params: period, date, hour (0-23, day only)
     getActivityReport: builder.query({
       query: (params) => ({ url: "/reports/activity", params: params || undefined }),
       providesTags: ["ActivityPoints"],
@@ -31,6 +31,12 @@ const reportApi = baseApi.injectEndpoints({
     // Admin dashboard: what waits for the team now, most important first
     getTodayTasks: builder.query({
       query: () => ({ url: "/reports/today-tasks" }),
+    }),
+
+    // One day split into its 24 hours. Params: date
+    getActivityHours: builder.query({
+      query: (params) => ({ url: "/reports/activity/hours", params }),
+      providesTags: ["ActivityPoints"],
     }),
 
     // Total points of every day + the points table. Params: from, to (YYYY-MM-DD)
@@ -103,6 +109,7 @@ export const {
   useRecordCheckoutAttemptMutation,
   useGetCheckoutAttemptsQuery,
   useGetActivityReportQuery,
+  useGetActivityHoursQuery,
   useGetActivityReportUsersQuery,
   useGetActivityPointsQuery,
   useSaveActivityPointsMutation,

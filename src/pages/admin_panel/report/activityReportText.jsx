@@ -228,6 +228,16 @@ export const sentence = (line, lang) => {
   });
 };
 
+const BN_PART = (h) => (h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 15 ? "দুপুর" : h < 18 ? "বিকাল" : h < 20 ? "সন্ধ্যা" : "রাত");
+/** Hour 15 -> "বিকাল ৩টা – ৪টা" / "3 PM – 4 PM"; short: only the start ("৩টা" / "3 PM"). */
+export const hourText = (h, lang, short = false) => {
+  const next = (h + 1) % 24;
+  const at = (x) => (lang === "bn" ? `${num(x % 12 || 12, lang)}টা` : `${x % 12 || 12} ${x < 12 ? "AM" : "PM"}`);
+  if (short) return lang === "bn" ? `${BN_PART(h)} ${at(h)}` : at(h);
+  if (lang !== "bn") return `${at(h)} – ${at(next)}`;
+  return `${BN_PART(h)} ${at(h)} – ${BN_PART(next) === BN_PART(h) ? "" : `${BN_PART(next)} `}${at(next)}`;
+};
+
 export const periodTitle = (data, lang) => {
   if (!data) return "";
   const bn = lang === "bn";
@@ -235,7 +245,8 @@ export const periodTitle = (data, lang) => {
   if (data.period === "week") {
     return `${bn ? "সপ্তাহ" : "Week"}: ${fmtDate(data.from, lang, { day: "numeric", month: "short" })} – ${fmtDate(data.period_end, lang, { day: "numeric", month: "short", year: "numeric" })}`;
   }
-  return `${bn ? "দিন" : "Day"}: ${fmtDate(data.from, lang, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
+  const day = `${bn ? "দিন" : "Day"}: ${fmtDate(data.from, lang, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
+  return Number.isInteger(data.hour) ? `${day}, ${hourText(data.hour, lang)}` : day;
 };
 
 
