@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useSyncExternalStore } from "react";
 import {
   Truck,
   Search,
@@ -41,6 +41,8 @@ import { formatWhatsAppUrl } from "../../../utils/whatsapp.utils";
 import WaTemplateSendModal from "../../../components/shared/WaTemplateSendModal";
 import { toast } from "react-toastify";
 import { FaWhatsapp } from "react-icons/fa";
+import DropshipperCard from "./DropshipperCard";
+import DropshipperStatusToggle from "./DropshipperStatusToggle";
 import EditDropshipperModal from "./EditDropshipperModal";
 import RemoveDropshipperModal from "./RemoveDropshipperModal";
 import DropshipperLink from "../../../components/shared/DropshipperLink";
@@ -90,7 +92,18 @@ const DropshipperBalanceCell = ({ balance, fallbackNet }) => {
   );
 };
 
+// The 13-column table needs a wide screen; below 1024px the list is shown as cards.
+const WIDE = "(min-width: 1024px)";
+const subscribeWide = (cb) => {
+  const m = window.matchMedia(WIDE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const useIsWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
+
 const AdminDropshippers = () => {
+  const isWide = useIsWide();
+  const listRef = useRef(null);
   // Input form filter states (before applying)
   const [searchDraft, setSearchDraft] = useState("");
   const [waUser, setWaUser] = useState(null); // WhatsApp template window
@@ -187,6 +200,12 @@ const AdminDropshippers = () => {
     () => dropshippers.filter((d) => d.banned).length,
     [dropshippers]
   );
+
+  // Pager: on cards the buttons are far below the first card, so go back up to it.
+  const goToPage = (next) => {
+    setPage(next);
+    if (!isWide) listRef.current?.scrollIntoView({ block: "start" });
+  };
 
   // Handle Apply Filters
   const handleApplyFilters = (e) => {
@@ -286,11 +305,11 @@ const AdminDropshippers = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6">
       {/* Header & Main Search */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-gray-800">
+          <h1 className="text-xl md:text-lg sm:text-2xl font-bold text-gray-800">
             ড্রপশিপার ব্যবস্থাপনা (Dropshipper Management)
           </h1>
           <p className="text-xs md:text-sm text-gray-500 mt-1">
@@ -326,9 +345,10 @@ const AdminDropshippers = () => {
             disabled={isFetching}
             className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg text-xs md:text-sm font-medium shadow-xs transition disabled:opacity-50"
             title="রিফ্রেশ করুন"
+            aria-label="রিফ্রেশ করুন"
           >
             <RefreshCw className={`w-4 h-4 text-blue-600 ${isFetching ? "animate-spin" : ""}`} />
-            <span>রিফ্রেশ</span>
+            <span className="hidden sm:inline">রিফ্রেশ</span>
           </button>
 
           <button
@@ -360,8 +380,9 @@ const AdminDropshippers = () => {
             type="text"
             value={searchDraft}
             onChange={(e) => setSearchDraft(e.target.value)}
-            placeholder="সার্চ করুন (নাম, ইমেইল, ফোন নম্বর, আইডি, বা বিজনেস নাম)..."
-            className="w-full pl-10 pr-9 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400"
+            placeholder={isWide ? "সার্চ করুন (নাম, ইমেইল, ফোন নম্বর, আইডি, বা বিজনেস নাম)..." : "নাম, ফোন, ইমেইল বা আইডি"}
+            aria-label="ড্রপশিপার খুঁজুন"
+            className="w-full pl-10 pr-9 py-2.5 lg:py-2 rounded-lg border border-gray-200 text-base lg:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400"
           />
           {searchDraft && (
             <button
@@ -382,7 +403,7 @@ const AdminDropshippers = () => {
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             type="submit"
-            className="flex-1 sm:flex-none px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition flex items-center justify-center gap-1.5 shadow-xs"
+            className="flex-1 sm:flex-none px-5 py-2.5 lg:py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition flex items-center justify-center gap-1.5 shadow-xs"
           >
             <Search className="w-4 h-4" />
             <span>সার্চ</span>
@@ -406,7 +427,7 @@ const AdminDropshippers = () => {
       {showAdvanced && (
         <form
           onSubmit={handleApplyFilters}
-          className="bg-slate-50 border border-blue-100 rounded-xl p-5 shadow-xs transition-all space-y-4"
+          className="bg-slate-50 border border-blue-100 rounded-xl p-3.5 sm:p-5 shadow-xs transition-all space-y-4"
         >
           <div className="flex items-center justify-between border-b border-gray-200 pb-3">
             <div className="flex items-center gap-2 text-blue-900 font-semibold text-sm">
@@ -636,46 +657,46 @@ const AdminDropshippers = () => {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-xs">
-          <div className="w-11 h-11 rounded-lg bg-blue-500 flex items-center justify-center text-white shadow-xs">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="bg-white rounded-xl border border-gray-200 p-2.5 sm:p-5 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-4 text-center sm:text-left shadow-xs">
+          <div className="w-8 h-8 sm:w-11 sm:h-11 shrink-0 rounded-lg bg-blue-500 flex items-center justify-center text-white shadow-xs">
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-2xl font-bold text-gray-800">
+            <p className="text-lg sm:text-2xl font-bold text-gray-800">
               {isLoading ? "—" : totalCount}
             </p>
-            <p className="text-xs text-gray-500 font-medium">মোট ড্রপশিপার</p>
+            <p className="text-[11px] sm:text-xs text-gray-500 font-medium">মোট ড্রপশিপার</p>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-xs">
-          <div className="w-11 h-11 rounded-lg bg-green-500 flex items-center justify-center text-white shadow-xs">
+        <div className="bg-white rounded-xl border border-gray-200 p-2.5 sm:p-5 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-4 text-center sm:text-left shadow-xs">
+          <div className="w-8 h-8 sm:w-11 sm:h-11 shrink-0 rounded-lg bg-green-500 flex items-center justify-center text-white shadow-xs">
             <UserCheck className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-2xl font-bold text-gray-800">
+            <p className="text-lg sm:text-2xl font-bold text-gray-800">
               {isLoading ? "—" : activeCount}
             </p>
-            <p className="text-xs text-gray-500 font-medium">সক্রিয় (বর্তমান পৃষ্ঠায়)</p>
+            <p className="text-[11px] sm:text-xs text-gray-500 font-medium">সক্রিয় (বর্তমান পৃষ্ঠায়)</p>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-xs">
-          <div className="w-11 h-11 rounded-lg bg-red-500 flex items-center justify-center text-white shadow-xs">
+        <div className="bg-white rounded-xl border border-gray-200 p-2.5 sm:p-5 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-4 text-center sm:text-left shadow-xs">
+          <div className="w-8 h-8 sm:w-11 sm:h-11 shrink-0 rounded-lg bg-red-500 flex items-center justify-center text-white shadow-xs">
             <UserX className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-2xl font-bold text-gray-800">
+            <p className="text-lg sm:text-2xl font-bold text-gray-800">
               {isLoading ? "—" : bannedCount}
             </p>
-            <p className="text-xs text-gray-500 font-medium">নিষিদ্ধ / নিষ্ক্রিয়</p>
+            <p className="text-[11px] sm:text-xs text-gray-500 font-medium">নিষিদ্ধ / নিষ্ক্রিয়</p>
           </div>
         </div>
       </div>
 
       {/* Main Table Card */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 md:p-6 shadow-xs">
+      <div ref={listRef} className="scroll-mt-20 lg:bg-white lg:rounded-xl lg:border lg:border-gray-200 lg:p-6 lg:shadow-xs">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
@@ -718,8 +739,22 @@ const AdminDropshippers = () => {
               </button>
             )}
           </div>
+        ) : !isWide ? (
+          <ul className={`grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3 ${isFetching ? "opacity-60" : ""}`}>
+            {dropshippers.map((user) => (
+              <DropshipperCard
+                key={user.id}
+                user={user}
+                statusLoading={(isBanLoading || isUnbanLoading) && banUserId === user.id}
+                onToggleStatus={handleToggleBan}
+                onWhatsApp={setWaUser}
+                onEdit={setEditingUser}
+                onRemove={setRemovingUser}
+              />
+            ))}
+          </ul>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50/60">
@@ -872,34 +907,7 @@ const AdminDropshippers = () => {
 
                       {/* Status & Ban Toggle */}
                       <td className="py-3 px-3">
-                        <label className="inline-flex items-center cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            className="sr-only peer"
-                            checked={!!user.banned}
-                            disabled={isActionLoading}
-                            onChange={() => handleToggleBan(user)}
-                          />
-                          <div
-                            className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-red-500 rounded-full peer peer-checked:bg-red-500 transition-colors duration-200 relative"
-                          >
-                            <div
-                              className={`absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-md transition-transform duration-200 ${
-                                user.banned ? "translate-x-5" : ""
-                              }`}
-                            ></div>
-                          </div>
-                          <span
-                            className={`ml-2 text-xs font-medium ${
-                              user.banned ? "text-red-700" : "text-green-700"
-                            }`}
-                          >
-                            {user.banned ? "নিষিদ্ধ" : "সক্রিয়"}
-                          </span>
-                          {isActionLoading && (
-                            <Loader2 className="w-4 h-4 ml-2 text-gray-400 animate-spin" />
-                          )}
-                        </label>
+                        <DropshipperStatusToggle user={user} loading={isActionLoading} onToggle={handleToggleBan} />
                       </td>
 
                       {/* Date */}
@@ -948,21 +956,21 @@ const AdminDropshippers = () => {
         {/* Pagination & Status Footer */}
         {!appliedFilters.all && lastPage > 1 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-gray-200">
-            <p className="text-xs md:text-sm text-gray-500">
+            <p className="text-center text-xs text-gray-500 sm:text-left md:text-sm">
               মোট <strong className="text-gray-800">{totalCount}</strong> জনের মধ্যে{" "}
               <strong>{fromCount}</strong> - <strong>{toCount}</strong> প্রদর্শিত হচ্ছে (পৃষ্ঠা {currentPage} / {lastPage})
             </p>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 [&>button]:min-h-[40px] lg:[&>button]:min-h-0">
               <button
-                onClick={() => setPage(1)}
+                onClick={() => goToPage(1)}
                 disabled={currentPage === 1 || isFetching}
                 className="px-2.5 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition font-medium"
               >
                 প্রথম
               </button>
               <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                onClick={() => goToPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1 || isFetching}
                 className="inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition font-medium"
               >
@@ -975,7 +983,7 @@ const AdminDropshippers = () => {
               </span>
 
               <button
-                onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+                onClick={() => goToPage(Math.min(lastPage, currentPage + 1))}
                 disabled={currentPage === lastPage || isFetching}
                 className="inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition font-medium"
               >
@@ -983,7 +991,7 @@ const AdminDropshippers = () => {
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
               <button
-                onClick={() => setPage(lastPage)}
+                onClick={() => goToPage(lastPage)}
                 disabled={currentPage === lastPage || isFetching}
                 className="px-2.5 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition font-medium"
               >
