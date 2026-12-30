@@ -23,6 +23,7 @@ import ContactPage from "../pages/home_page/contact_us";
 import AboutUs from "../pages/home_page/AboutUs";
 
 import PassiveIncomePage from "../pages/home_page/PassiveIncomePage";
+import TakeCareLanding from "../pages/take_care/TakeCareLanding";
 import SoftwareSell from "../pages/myzoo/software_sale";
 import PicnicRegistration from "../pages/kazi_bari/add_member";
 import RegisteredMembersTable from "../pages/kazi_bari/registered_table";
@@ -54,6 +55,7 @@ import AdminCashflowReport from "../pages/admin_panel/cashflow/AdminCashflowRepo
 import AdminEcommerceLeads from "../pages/admin_panel/leads/AdminEcommerceLeads";
 import AdminEcommerceDomains from "../pages/admin_panel/leads/AdminEcommerceDomains";
 import AdminLeadManager from "../pages/admin_panel/leads/manage/AdminLeadManager";
+import MarketingChannels from "../pages/admin_panel/marketing_channels/MarketingChannels";
 import AdminNursing from "../pages/admin_panel/nursing/AdminNursing";
 import TakeCarePage from "../pages/reseller_panel/take_care/TakeCarePage";
 import DropshipperSourcing from "../pages/reseller_panel/sourcing/DropshipperSourcing";
@@ -185,6 +187,11 @@ export const router = createBrowserRouter([
     element: withSeo("/passive-income", <PassiveIncomePage />),
   },
   {
+    // Public: where Take Care ads lead.
+    path: "/take-care",
+    element: withSeo("/take-care", <TakeCareLanding />),
+  },
+  {
     path: "/privacy-policy",
     element: withSeo("/privacy-policy", <PrivacyPolicyPage />),
   },
@@ -285,6 +292,7 @@ export const router = createBrowserRouter([
       { path: "whatsapp/templates", element: <AdminWaTemplates /> },
       { path: "leads/manage", element: <AdminLeadManager /> },
       { path: "nursing", element: <AdminNursing /> },
+      { path: "marketing-channels", element: <MarketingChannels /> },
       { path: "products", element: <AdminProducts /> },
       { path: "products/create", element: <AdminProductCreate /> },
       { path: "products/:id", element: <AdminProductDetail /> },

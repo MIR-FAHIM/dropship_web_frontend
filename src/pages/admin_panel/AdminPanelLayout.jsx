@@ -293,6 +293,12 @@ const adminMenuLinks = [
     icon: <Truck className="w-5 h-5" />,
     children: [
       {
+        // Tagged links per channel (posts, comments, videos, ads) and what each one brought
+        path: "/admin-panel/marketing-channels",
+        label: "Marketing Channels",
+        icon: <Megaphone className="w-4 h-4" />,
+      },
+      {
         path: "/admin-panel/reports/activity",
         label: "অ্যাক্টিভিটি রিপোর্ট",
         icon: <Activity className="w-4 h-4" />,

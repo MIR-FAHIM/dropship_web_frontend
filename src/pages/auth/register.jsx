@@ -30,6 +30,7 @@ import {
 import { toast } from "sonner";
 import TakeCareWelcome from "../../components/takecare/TakeCareWelcome";
 import { pendingTakeCare } from "../../utils/takeCareLink";
+import { CHANNELS, marketingSource } from "../../utils/marketingSource";
 
 const DEFAULT_SUPPORT_NUMBER = "01941606310";
 const CLEAN_WHATSAPP_NUMBER = "8801941606310";
@@ -59,6 +60,7 @@ const RegisterPage = () => {
     district_id: "",
     upazila_id: "",
     address: "",
+    heard_from: "",
   });
 
   // UI state
@@ -255,6 +257,14 @@ const RegisterPage = () => {
 
     if (sellerCode) {
       payload.seller_code = sellerCode;
+    }
+
+    if (formData.heard_from) {
+      payload.heard_from = formData.heard_from;
+    }
+    const source = marketingSource(); // which of our links brought them (Admin → Marketing Channels)
+    if (source) {
+      payload.source = source;
     }
 
     try {
@@ -709,6 +719,27 @@ const RegisterPage = () => {
                   </p>
                 )}
               </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="heard_from" className="text-xs font-bold text-gray-700">
+                  আমাদের কথা কোথায় জেনেছেন?
+                </label>
+                <span className="text-[11px] text-gray-500">(ঐচ্ছিক)</span>
+              </div>
+              <select
+                id="heard_from"
+                name="heard_from"
+                value={formData.heard_from}
+                onChange={handleChange}
+                className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-[#158E72] cursor-pointer"
+              >
+                <option value="">একটি বেছে নিন</option>
+                {CHANNELS.filter((c) => c.heard).map((c) => (
+                  <option key={c.key} value={c.key}>{c.heard}</option>
+                ))}
+              </select>
             </div>
 
             {/* Row 4: Cascading Location Dropdowns */}

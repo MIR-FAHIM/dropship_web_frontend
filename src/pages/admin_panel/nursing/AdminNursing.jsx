@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { HeartHandshake, Loader2, Search } from "lucide-react";
 import { useGetNursingCasesQuery, useGetNursingFunnelQuery } from "../../../redux/features/nursing";
 import { FLAG_LABELS, SCORE_BANDS, STAGES } from "../../../components/takecare/takeCare.constants";
+import { channelLabel } from "../../../utils/marketingSource";
 import NursingCaseDrawer from "./NursingCaseDrawer";
 
 const FUNNEL_COLUMNS = ["setup", "review", "initial_working", "first_order", "professional"];
@@ -70,6 +71,16 @@ const TakeCareLinkFunnel = ({ link }) => {
           </li>
         ))}
       </ol>
+      {link.by_channel?.length > 0 && (
+        <ul className="mt-3 divide-y divide-gray-100 border-t border-gray-200 text-xs text-gray-700">
+          {link.by_channel.map((c) => (
+            <li key={c.channel} className="flex flex-wrap justify-between gap-x-4 py-1.5">
+              <span className="font-semibold text-gray-900">{channelLabel(c.channel)}</span>
+              <span>{c.opened} opened, {c.logged_in} logged in, {c.submitted} sent the form</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 };

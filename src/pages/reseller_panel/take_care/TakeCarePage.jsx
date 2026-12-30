@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { CheckCircle2, Circle, HeartHandshake, Loader2, Plus, X } from "lucide-react";
 import { useGetMyTakeCareQuery, useSubmitTakeCareFormMutation, useUpdateTakeCareTasksMutation } from "../../../redux/features/nursing";
+import { TAKE_CARE_POINTS } from "../../../components/takecare/takeCarePoints";
 import TakeCareForm from "../../../components/takecare/TakeCareForm";
 import TakeCareMessageTemplates from "./TakeCareMessageTemplates";
 import TakeCareWrongAccount from "./TakeCareWrongAccount";
@@ -157,6 +158,19 @@ const TakeCarePage = () => {
         <p className="mt-1 text-sm text-pink-50">
           ResellerBrain টিম আপনাকে হাতে-কলমে সাহায্য করবে প্রথম সেল থেকে প্রফেশনাল ড্রপশিপার হওয়া পর্যন্ত।
         </p>
+        {loaded && needsForm && !editing && (
+          <ul className="mt-3 grid gap-x-4 gap-y-2 border-t border-white/30 pt-3 sm:grid-cols-2">
+            {TAKE_CARE_POINTS.map(({ key, Icon, title, short }) => (
+              <li key={key} className="flex items-start gap-2">
+                <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                <span className="text-[13px] leading-snug">
+                  <span className="block font-bold">{title}</span>
+                  {short}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {isLoading ? (

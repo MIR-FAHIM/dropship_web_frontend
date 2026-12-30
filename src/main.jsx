@@ -12,10 +12,12 @@ import { Toaster } from "sonner";
 // Many pages call react-toastify's toast(); without this container those messages never show.
 import { ToastContainer } from "react-toastify";
 import { trackSiteVisit } from "./utils/trackActivity";
+import { captureMarketingSource } from "./utils/marketingSource";
 import "./index.css";
 import "./i18n"; 
 
 trackSiteVisit();
+captureMarketingSource();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

@@ -5,7 +5,7 @@ import { logout, setToken, useCurrentToken } from "../redux/slices/authSlice";
 import { useDispatch, useSelector } from "react-redux";
 import { getFromLocalstorage } from "../utils/localstorage.utils";
 import { useSessionGuard } from "./useSessionGuard";
-import { isTakeCarePath, rememberTakeCare, trackTakeCareOpened } from "../utils/takeCareLink";
+import { isAdVisit, isTakeCarePath, rememberTakeCare, TAKE_CARE_LANDING_PATH, trackTakeCareOpened } from "../utils/takeCareLink";
 
 const PrivateRoute = ({ children }) => {
   const dispatch = useDispatch();
@@ -36,6 +36,11 @@ const PrivateRoute = ({ children }) => {
   // the saved Redux state (persist:auth) used to open the panel with every request failing.
   // Without a user id, pages would ask for the wrong account (several fall back to user 1).
   if (!localToken || !localUserId) {
+    if (forTakeCare && isAdVisit(location.search)) {
+      // Someone from an ad does not know us yet: explain Take Care before asking for a login.
+      dispatch(logout());
+      return <Navigate to={TAKE_CARE_LANDING_PATH + location.search} replace />;
+    }
     if (forTakeCare) {
       // The login page explains the Take Care form instead of showing an error.
       rememberTakeCare(location.pathname + location.search);

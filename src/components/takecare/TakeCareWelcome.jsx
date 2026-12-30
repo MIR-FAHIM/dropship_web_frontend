@@ -1,5 +1,7 @@
 import { Check, HeartHandshake } from "lucide-react";
 import { Link } from "react-router-dom";
+import { TAKE_CARE_POINTS } from "./takeCarePoints";
+import { TAKE_CARE_LANDING_PATH } from "../../utils/takeCareLink";
 
 const TEXT = {
   login: {
@@ -16,12 +18,6 @@ const TEXT = {
   },
 };
 
-const BENEFITS = [
-  "প্রথম সেল পর্যন্ত টিমের হাতে-কলমে সাহায্য",
-  "কোন প্রোডাক্ট চালালে ভালো হবে, আগে থেকেই জানবেন",
-  "প্রতি সপ্তাহের উইনিং প্রোডাক্ট",
-];
-
 /** Shown on login / register / forgot password to people who came for the Take Care form. */
 const TakeCareWelcome = ({ variant = "login", className = "" }) => {
   const { title, note } = TEXT[variant];
@@ -35,9 +31,9 @@ const TakeCareWelcome = ({ variant = "login", className = "" }) => {
       {variant === "login" && (
         <>
           <ul className="mt-3 space-y-1 text-[13px]">
-            {BENEFITS.map((b) => (
-              <li key={b} className="flex items-start gap-1.5">
-                <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> {b}
+            {TAKE_CARE_POINTS.map((p) => (
+              <li key={p.key} className="flex items-start gap-1.5">
+                <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> {p.short}
               </li>
             ))}
           </ul>
@@ -45,6 +41,10 @@ const TakeCareWelcome = ({ variant = "login", className = "" }) => {
             অ্যাকাউন্ট নেই?{" "}
             <Link to="/register" className="font-bold underline underline-offset-2">
               আগে রেজিস্টার করুন
+            </Link>{" "}
+            ·{" "}
+            <Link to={TAKE_CARE_LANDING_PATH} className="font-bold underline underline-offset-2">
+              বিস্তারিত জানুন
             </Link>
           </p>
         </>

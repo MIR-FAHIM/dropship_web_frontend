@@ -147,7 +147,7 @@ ${body}
 
 function llmsTxt(products, full = false) {
   const link = (p) => `- [${p.title}](${absoluteUrl(p.path)}): ${p.description}`;
-  const main = ["/", "/about-us", "/register", "/passive-income"].map((p) => PAGES[p]);
+  const main = ["/", "/about-us", "/register", "/take-care", "/passive-income"].map((p) => PAGES[p]);
   const partners = ["/vendor", "/vendor-register", "/partner", "/partner/register"].map((p) => PAGES[p]);
   const legal = ["/terms-and-conditions", "/supplier-terms-and-conditions", "/privacy-policy", "/data-deletion"].map((p) => PAGES[p]);
 
