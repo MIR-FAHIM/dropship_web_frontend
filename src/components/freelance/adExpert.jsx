@@ -144,6 +144,13 @@ export function ProofGallery({ proofs, lang = "bn" }) {
   );
 }
 
+/** Papers an admin checked. The papers themselves are never shown. */
+const TRUST = { nid: ["ID checked", "পরিচয় যাচাই করা"], meta: ["Meta certificate", "Meta সার্টিফিকেট"], business: ["Business papers", "ব্যবসার কাগজ আছে"] };
+export function TrustBadges({ badges, lang = "bn" }) {
+  if (!badges?.length) return null;
+  return <span className="flex flex-wrap gap-1">{badges.map((b) => <span key={b} className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800 ring-1 ring-teal-200"><CheckCircle2 className="h-3 w-3" aria-hidden="true" />{pick(TRUST, b, lang)}</span>)}</span>;
+}
+
 function ExpertHead({ expert: e, lang, big = false }) {
   const t = makeT(lang);
   const name = e.display_name || t("Your name", "আপনার নাম");
@@ -152,10 +159,12 @@ function ExpertHead({ expert: e, lang, big = false }) {
       <span className={`${big ? "h-14 w-14 text-xl" : "h-11 w-11 text-base"} grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-600 font-extrabold text-white`} aria-hidden="true">{[...name][0]}</span>
       <div className="min-w-0 flex-1">
         <h2 className={`${big ? "text-lg" : "text-sm"} flex flex-wrap items-center gap-1.5 font-extrabold text-slate-900 dark:text-slate-100`}>{name}<LevelBadge level={e.level} lang={lang} /></h2>
+        {e.full_name && <p className="break-words text-xs font-semibold text-slate-700 dark:text-slate-300">{e.full_name}</p>}
         <p className="text-xs text-slate-600 dark:text-slate-400">
           {t("Ad expert", "অ্যাড এক্সপার্ট")}{e.experience_years > 0 && ` · ${number(e.experience_years, lang)} ${t("years of experience", "বছরের অভিজ্ঞতা")}`}
         </p>
         <div className="mt-1 flex flex-wrap gap-1">{(e.platforms || []).map((p) => <Chip key={p}>{pick(PLATFORMS, p, lang)}</Chip>)}</div>
+        {e.badges?.length > 0 && <div className="mt-1"><TrustBadges badges={e.badges} lang={lang} /></div>}
       </div>
       {e.spend_badge && (
         <span className="shrink-0 rounded-xl bg-emerald-50 px-2 py-1 text-center text-emerald-800 ring-1 ring-emerald-200">

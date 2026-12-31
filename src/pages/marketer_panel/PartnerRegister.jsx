@@ -6,6 +6,7 @@ import { useApplyAsPartnerMutation } from "../../redux/features/partnerProfile";
 import { PartnerPrefsProvider, usePartnerPrefs } from "./partnerPrefs";
 import { CAMPAIGN_TYPES, LEVEL_LABEL, NICHES, levelFor } from "./partnerOptions";
 import { UPLOAD_LIMIT_BYTES, shrinkImage } from "../../utils/shrinkImage.utils";
+import { FILE_TYPES, readyToUpload } from "../../utils/privateFile.utils";
 
 /**
  * Partner Portal F8 — public Partner Registration (the demo's sign-up form).
@@ -20,13 +21,14 @@ const EMPTY = { name: "", business_name: "", email: "", password: "", whatsapp: 
 const FIELD_ID = {
   name: "pr-name", business_name: "pr-agency", email: "pr-email", password: "pr-pw", whatsapp: "pr-wa",
   facebook_page: "pr-fb", portfolio_url: "pr-port", ad_spend_usd: "pr-spend", campaigns_run: "pr-camps",
-  niche: "pr-niche", campaign_type: "pr-type", avatar: "pr-avatar", agency_logo: "pr-logo", campaign_screenshot: "pr-shot",
+  niche: "pr-niche", campaign_type: "pr-type", nid_front: "pr-nid-front", nid_back: "pr-nid-back", avatar: "pr-avatar", agency_logo: "pr-logo", campaign_screenshot: "pr-shot",
 };
 const FIELD_LABEL = {
   name: ["Full name", "নাম"], business_name: ["Agency / business name", "এজেন্সির নাম"], email: ["Email", "ইমেইল"],
   password: ["Password", "পাসওয়ার্ড"], whatsapp: ["WhatsApp", "হোয়াটসঅ্যাপ"], facebook_page: ["Facebook page", "ফেসবুক পেজ"],
   portfolio_url: ["Portfolio", "পোর্টফোলিও"], ad_spend_usd: ["Ad spend", "অ্যাড খরচ"], campaigns_run: ["Campaigns run", "ক্যাম্পেইন সংখ্যা"],
   niche: ["Primary niche", "প্রধান নিশ"], campaign_type: ["Campaign type", "ক্যাম্পেইনের ধরন"],
+  nid_front: ["NID front side", "NID-এর সামনের দিক"], nid_back: ["NID back side", "NID-এর পেছনের দিক"],
   avatar: ["Marketer photo", "মার্কেটারের ছবি"], agency_logo: ["Agency logo", "এজেন্সির লোগো"], campaign_screenshot: ["Campaign screenshot", "ক্যাম্পেইনের স্ক্রিনশট"],
 };
 
@@ -85,10 +87,35 @@ function ImagePick({ id, title, file, onFile, error, round }) {
   );
 }
 
+/** One side of the NID: a photo (made smaller here) or a PDF. */
+function NidPick({ id, title, file, onFile, error }) {
+  const { t } = usePartnerPrefs();
+  const [busy, setBusy] = useState(false);
+  const pick = async (e) => {
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    setBusy(true);
+    const ready = await readyToUpload(picked, { limit: 1.5 * 1024 * 1024 }); // all files of this form together must stay under the server's 8 MB
+    setBusy(false);
+    if (!ready) e.target.value = "";
+    onFile(ready, ready ? "" : t("This file is larger than 1.5 MB. Take a photo, or choose a smaller PDF.", "ফাইলটি ১.৫ MB-এর বেশি। ছবি তুলে দিন, অথবা ছোট PDF দিন।"));
+  };
+  return (
+    <div>
+      <label htmlFor={id} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-2.5 focus-within:ring-2 focus-within:ring-teal-500 hover:border-teal-400 ${file ? "border-teal-400 bg-white" : "border-slate-200 bg-white"}`}>
+        <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-lg ${file ? "bg-teal-50 text-teal-600" : "bg-slate-100 text-slate-400"}`}>{busy ? <Loader2 size={20} className="animate-spin" /> : file ? <CheckCircle2 size={20} aria-hidden="true" /> : <ImagePlus size={20} aria-hidden="true" />}</span>
+        <span className="min-w-0"><span className="block text-xs font-bold text-slate-700">{title} *</span><span className="block truncate text-[11px] text-slate-600">{file ? file.name : t("Photo or PDF", "ছবি বা PDF")}</span></span>
+        <input id={id} type="file" accept={FILE_TYPES} onChange={pick} className="sr-only" />
+      </label>
+      {error && <p className="mt-1 text-[11px] font-semibold text-rose-600">{error}</p>}
+    </div>
+  );
+}
+
 function RegisterForm() {
   const { t, lang, toggleLang } = usePartnerPrefs();
   const [form, setForm] = useState(EMPTY);
-  const [files, setFiles] = useState({ avatar: null, agency_logo: null, campaign_screenshot: null });
+  const [files, setFiles] = useState({ avatar: null, agency_logo: null, campaign_screenshot: null, nid_front: null, nid_back: null });
   const [errors, setErrors] = useState({});
   const [showPw, setShowPw] = useState(false);
   const [done, setDone] = useState(null);
@@ -232,6 +259,15 @@ function RegisterForm() {
       </div>
 
       <ImagePick id="pr-shot" title={t("Running Campaign Screenshot", "চলমান ক্যাম্পেইনের স্ক্রিনশট")} file={files.campaign_screenshot} onFile={setFile("campaign_screenshot")} error={errors.campaign_screenshot} />
+
+      <fieldset className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+        <legend className="px-1 text-xs font-extrabold text-slate-800">🔒 {t("National ID card (NID)", "জাতীয় পরিচয়পত্র (NID)")}</legend>
+        <p className="mb-2 text-[11px] text-slate-600">{t("Needed for approval. Only the ResellerBrain team can see it, never a dropshipper.", "অনুমোদনের জন্য দরকার। শুধু ResellerBrain টিম দেখতে পারে, ড্রপশিপার কখনো দেখবে না।")}</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <NidPick id="pr-nid-front" title={t("Front side", "সামনের দিক")} file={files.nid_front} onFile={setFile("nid_front")} error={errors.nid_front} />
+          <NidPick id="pr-nid-back" title={t("Back side", "পেছনের দিক")} file={files.nid_back} onFile={setFile("nid_back")} error={errors.nid_back} />
+        </div>
+      </fieldset>
 
       {/* Every problem, next to the button, so nothing is missed further up the form. */}
       {Object.keys(errors).some((k) => FIELD_ID[k] && errors[k]) && (

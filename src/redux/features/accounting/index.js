@@ -116,10 +116,10 @@ const accountingApi = baseApi.injectEndpoints({
     }),
 
     approveWalletTopup: builder.mutation({
-      query: ({ id, admin_note }) => ({
+      query: ({ id, admin_note, no_charge }) => ({
         url: API_ENDPOINTS.wallet.approveTopup.path.replace("{id}", id),
         method: API_ENDPOINTS.wallet.approveTopup.method,
-        body: { admin_note },
+        body: { admin_note, no_charge },
       }),
       invalidatesTags: ["WalletTopup", "ResellerTransactions"],
     }),

@@ -115,7 +115,22 @@ const freelanceApi = baseApi.injectEndpoints({
     }),
     // direction out: paid to the marketer, back: the marketer gave money back
     addHirePayment: builder.mutation({
-      query: ({ id, ...body }) => ({ url: `/admin/freelance/hires/${id}/payments`, method: "POST", body }),
+      query: ({ id, slip, ...body }) => {
+        const url = `/admin/freelance/hires/${id}/payments`;
+        if (!slip) return { url, method: "POST", body };
+        const form = new FormData();
+        Object.entries({ ...body, slip }).forEach(([k, v]) => v !== "" && v != null && form.append(k, v));
+        return { url, method: "POST", body: form };
+      },
+      invalidatesTags: ["Freelance", "MarketerSafety"],
+    }),
+    // the dropshipper paid ResellerBrain outside the website: it goes into their wallet
+    addOutsidePayment: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/admin/freelance/hires/${id}/outside-payments`, method: "POST", body }),
+      invalidatesTags: ["Freelance"],
+    }),
+    removeOutsidePayment: builder.mutation({
+      query: ({ id, topupId }) => ({ url: `/admin/freelance/hires/${id}/outside-payments/${topupId}`, method: "DELETE" }),
       invalidatesTags: ["Freelance"],
     }),
     voidHirePayment: builder.mutation({
@@ -194,7 +209,7 @@ const freelanceApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useAddHireSpendMutation, useDeleteHireSpendMutation, useReviewHireSpendMutation, useAddHirePaymentMutation, useVoidHirePaymentMutation,
+  useAddHireSpendMutation, useDeleteHireSpendMutation, useReviewHireSpendMutation, useAddHirePaymentMutation, useVoidHirePaymentMutation, useAddOutsidePaymentMutation, useRemoveOutsidePaymentMutation,
   useSearchHireProductsQuery, useSearchAdminHireProductsQuery, useGetHireExpertsQuery, useAssignHireMutation, useSaveHireFormMutation,
   useGetAdExpertsQuery, useGetAdExpertQuery, useGetMyAdProfileQuery, useSaveMyAdProfileMutation, useAddMyProofMutation, useDeleteMyProofMutation,
   useGetAdminExpertQuery, useSaveAdminExpertMutation, useReviewProofMutation, useReviewServiceImagesMutation, useGetExpertPricingQuery, useSaveExpertPricingMutation,

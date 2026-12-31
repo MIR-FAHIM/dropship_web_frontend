@@ -1,8 +1,9 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowDownLeft, ArrowUpRight, Loader2, Wallet, Lock, CheckCircle2, PlusCircle, X, Receipt } from "lucide-react";
 import { toast } from "react-toastify";
 import { useGetResellerTransactionsQuery, useRequestWalletTopupMutation } from "../../../redux/features/accounting";
+import { useGetTopupMethodsQuery } from "../../../redux/features/marketerSafety";
 import { getFromLocalstorage } from "../../../utils/localstorage.utils";
 import { track } from "../../../utils/activityTracker";
 
@@ -44,6 +45,19 @@ const formatDate = (dateStr) => {
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+// Before the list of the API is here: the three methods we always had, without a charge.
+const BASIC_METHODS = [
+  { method: "bkash", name: "bKash" },
+  { method: "nagad", name: "Nagad" },
+  { method: "rocket", name: "Rocket" },
+];
+
+/** The charge of a payment method, on top of the recharge (same sum as DepositCharge on the API). */
+const chargeOf = (m, amount) => {
+  const charge = m?.type === "fixed" ? m.value : (Number(amount || 0) * (m?.value || 0)) / 100;
+  return Math.round((charge + Number.EPSILON) * 100) / 100;
 };
 
 const getPageFromUrl = (url) => {
@@ -100,6 +114,22 @@ const Payments = () => {
   const [rechargeTrxId, setRechargeTrxId] = useState("");
   const [rechargePhone, setRechargePhone] = useState("");
   const [rechargeError, setRechargeError] = useState("");
+  const [params, setParams] = useSearchParams();
+  const [rechargeHire, setRechargeHire] = useState(null); // the ad job this recharge is for
+  const { data: methodData, refetch: refetchMethods } = useGetTopupMethodsQuery();
+  const methods = methodData?.data?.length ? methodData.data : BASIC_METHODS;
+  const method = methods.find((m) => m.method === rechargeMethod) || methods[0];
+  const charge = chargeOf(method, rechargeAmount);
+
+  // From an ad job that needs more balance: open the form with the missing amount.
+  useEffect(() => {
+    const hire = Number(params.get("hire"));
+    if (!hire) return;
+    setRechargeHire(hire);
+    setRechargeAmount(Math.max(50, Number(params.get("amount")) || 50));
+    setShowRechargeModal(true);
+    setParams({}, { replace: true });
+  }, [params, setParams]);
 
   const { data, error, isLoading, isFetching, refetch } =
     useGetResellerTransactionsQuery(
@@ -131,7 +161,9 @@ const Payments = () => {
       await requestTopup({
         user_id: userId,
         amount: Number(rechargeAmount),
-        payment_method: rechargeMethod,
+        payment_method: method.method,
+        charge: methodData?.data ? charge : undefined,
+        hire_id: rechargeHire || undefined,
         trx_id: rechargeTrxId.trim(),
         sender_phone: rechargePhone.trim(),
       }).unwrap();
@@ -139,6 +171,7 @@ const Payments = () => {
       setShowRechargeModal(false);
       setRechargeTrxId("");
       setRechargePhone("");
+      setRechargeHire(null);
       refetch();
     } catch (err) {
       // Server says why (e.g. "This transaction ID has already been submitted."); field errors come in `errors`.
@@ -152,6 +185,7 @@ const Payments = () => {
         "রিচার্জ রিকোয়েস্ট পাঠাতে সমস্যা হয়েছে";
       setRechargeError(message);
       toast.error(message);
+      refetchMethods(); // the charge may have changed
     }
   };
 
@@ -471,10 +505,11 @@ const Payments = () => {
       {/* ── Recharge Wallet Modal ── */}
       {showRechargeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-full overflow-y-auto p-6 shadow-2xl relative">
             <button
               type="button"
               onClick={() => setShowRechargeModal(false)}
+              aria-label="বন্ধ করুন"
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
             >
               <X className="w-5 h-5" />
@@ -529,6 +564,12 @@ const Payments = () => {
                 <p className="font-bold flex items-center gap-1.5">
                   📢 পেমেন্ট নির্দেশনা:
                 </p>
+                {method.pay_to ? (
+                  <p>
+                    {method.name}-এ এখানে পাঠান:
+                    <span className="mt-1 block select-all whitespace-pre-line break-words rounded border border-amber-200 bg-white px-2 py-1.5 text-sm font-bold text-gray-900">{method.pay_to}</span>
+                  </p>
+                ) : (<>
                 <p>
                   আমাদের বিকাশ নম্বরে পেমেন্ট করুন:{" "}
                   <span className="font-mono font-bold text-green-700 text-sm bg-white px-2 py-0.5 rounded border border-amber-200">
@@ -538,6 +579,7 @@ const Payments = () => {
                 <p className="text-[11px] font-bold text-red-600">
                   ⚠️ শুধুমাত্র বিকাশ পেমেন্ট (Bkash Payment ✅) করুন। সেন্ড মানি (Send money ❌) করবেন না।
                 </p>
+                </>)}
                 <p className="text-[11px] text-amber-800/80">
                   পেমেন্ট সম্পন্ন করার পর প্রাপ্ত ট্রানজেকশন আইডি (Trx ID) ও আপনার সেন্ডার নম্বর নিচে দিন।
                 </p>
@@ -545,17 +587,14 @@ const Payments = () => {
 
               {/* Method Selector */}
               <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: "bkash", name: "bKash" },
-                  { id: "nagad", name: "Nagad" },
-                  { id: "rocket", name: "Rocket" },
-                ].map((m) => (
+                {methods.map((m) => (
                   <button
-                    key={m.id}
+                    key={m.method}
                     type="button"
-                    onClick={() => setRechargeMethod(m.id)}
+                    aria-pressed={method.method === m.method}
+                    onClick={() => setRechargeMethod(m.method)}
                     className={`py-2 px-3 rounded-xl border text-xs font-bold transition text-center ${
-                      rechargeMethod === m.id
+                      method.method === m.method
                         ? "border-emerald-600 bg-emerald-50 text-emerald-800 shadow-sm"
                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                     }`}
@@ -564,6 +603,14 @@ const Payments = () => {
                   </button>
                 ))}
               </div>
+
+              {/* What goes into the wallet, the charge, and what to send */}
+              <dl className="space-y-1 rounded-xl border border-gray-200 bg-gray-50 p-3.5 text-xs text-gray-700">
+                <div className="flex justify-between gap-3"><dt>ওয়ালেটে যোগ হবে</dt><dd className="font-bold tabular-nums text-gray-900">৳{Number(rechargeAmount || 0).toLocaleString("en-US")}</dd></div>
+                <div className="flex justify-between gap-3"><dt>পেমেন্ট চার্জ{method.value > 0 && method.type === "percent" && ` (${method.value}%)`}</dt><dd className="font-bold tabular-nums text-gray-900">৳{charge.toLocaleString("en-US")}</dd></div>
+                <div className="flex justify-between gap-3 border-t border-gray-200 pt-1.5 text-sm font-extrabold text-gray-900"><dt>মোট পাঠাবেন</dt><dd className="tabular-nums">৳{(Number(rechargeAmount || 0) + charge).toLocaleString("en-US")}</dd></div>
+                {charge > 0 && <p className="text-[11px] text-gray-600">চার্জের টাকা ওয়ালেটে যোগ হয় না।</p>}
+              </dl>
 
               {/* Sender Phone & Trx ID */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

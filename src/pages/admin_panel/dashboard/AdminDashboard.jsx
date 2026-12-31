@@ -4,6 +4,7 @@ import { useGetUnacknowledgedPaidOrdersQuery } from "../../../redux/features/del
 import CarrybeePaidOrderModal from "./CarrybeePaidOrderModal";
 import MoneyBoard from "./MoneyBoard";
 import TodayTasks from "./TodayTasks";
+import CampaignMap from "../marketers/CampaignMap";
 import ActivityDashboardSection from "../report/ActivityDashboardSection";
 import {
   ShoppingBag,
@@ -277,6 +278,12 @@ const AdminDashboard = () => {
 
       {/* What waits for the team now, main task first */}
       <TodayTasks />
+
+      {/* Which marketer runs ads for which dropshipper and product */}
+      <section aria-label="Ad campaigns" className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
+        <h2 className="mb-3 text-base font-bold text-gray-900">কে কার অ্যাড চালাচ্ছেন</h2>
+        <CampaignMap short />
+      </section>
 
       {/* Activity report: what users did today / this week / this month */}
       <ActivityDashboardSection />

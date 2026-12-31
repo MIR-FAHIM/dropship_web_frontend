@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { CheckCircle2, Loader2, Pencil, X, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -90,12 +91,19 @@ function Settings({ expert }) {
       toast.success("Saved.");
     } catch (x) { fail(x); }
   };
+  const mask = async (e) => {
+    try { await save({ id: expert.id, mask_identity: e.target.checked }).unwrap(); toast.success("Saved."); } catch (x) { fail(x); }
+  };
   const level = async (e) => {
     try { await setLevel({ id: expert.id, level: e.target.value }).unwrap(); toast.success("Level saved."); } catch (x) { fail(x); }
   };
   return (
     <form onSubmit={submit} className={`${box} space-y-3`}>
       <h3 className="text-sm font-bold text-gray-900">Level, ad spend and markup</h3>
+      <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-gray-200 p-3 text-xs text-gray-700">
+        <input type="checkbox" checked={p.mask_identity !== false} disabled={isLoading} onChange={mask} className="mt-0.5 h-4 w-4 shrink-0 accent-teal-600" />
+        <span><b className="block text-gray-900">Hide who the expert is</b>Dropshippers see only the first name. Without the tick they also see the full or business name. Phone, email and page stay hidden.</span>
+      </label>
       <label className="block text-xs font-semibold text-gray-700">Level badge
         <select value={p.level_source === "admin" ? p.level || "auto" : "auto"} onChange={level} disabled={levelBusy} className={`${input} mt-1`}>
           <option value="auto">Not checked (no badge)</option><option value="mid">Mid Level</option><option value="pro">Upper Level</option>
@@ -115,7 +123,8 @@ function Settings({ expert }) {
   );
 }
 
-export default function ExpertReview({ id, onClose, onEdit }) {
+/** One expert: price, level, screenshots and service pictures. In the drawer and on the marketer's page. */
+export function ExpertSheet({ id, onEdit }) {
   const { data, isLoading, isError, error } = useGetAdminExpertQuery(id);
   const [reviewProof, { isLoading: a }] = useReviewProofMutation();
   const [reviewService, { isLoading: b }] = useReviewServiceImagesMutation();
@@ -128,12 +137,10 @@ export default function ExpertReview({ id, onClose, onEdit }) {
   const list = (map, keys) => (keys || []).map((k) => pick(map, k, "en")).join(", ") || "—";
 
   return (
-    <div className="fixed inset-0 z-[800] !mt-0 flex justify-end bg-black/40" role="dialog" aria-modal="true" aria-label="Expert" onClick={onClose}>
-      <div className="h-full w-full max-w-3xl overflow-y-auto bg-gray-50 p-4 shadow-xl sm:p-5" onClick={(x) => x.stopPropagation()}>
+    <>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-bold text-gray-900">{e ? e.business_name || e.name : "Expert"}</h2>
-          {e && <button type="button" onClick={() => onEdit(e)} className={`${button} ml-auto mr-2 inline-flex items-center gap-1.5`}><Pencil className="h-3.5 w-3.5" />Edit price and profile</button>}
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-200"><X className="h-5 w-5" /></button>
+          {e && <button type="button" onClick={() => onEdit(e)} className={`${button} ml-auto inline-flex items-center gap-1.5`}><Pencil className="h-3.5 w-3.5" />Edit price and profile</button>}
         </div>
         {isLoading ? <p className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>
           : isError || !e ? <p className="py-16 text-center text-sm text-red-600">{error?.data?.message || "Could not load the expert."}</p> : (
@@ -174,6 +181,19 @@ export default function ExpertReview({ id, onClose, onEdit }) {
             </div>
           )}
         {zoom && <ImageViewer {...zoom} onClose={() => setZoom(null)} />}
+    </>
+  );
+}
+
+export default function ExpertReview({ id, onClose, onEdit }) {
+  return (
+    <div className="fixed inset-0 z-[800] !mt-0 flex justify-end bg-black/40" role="dialog" aria-modal="true" aria-label="Expert" onClick={onClose}>
+      <div className="h-full w-full max-w-3xl overflow-y-auto bg-gray-50 p-4 shadow-xl sm:p-5" onClick={(x) => x.stopPropagation()}>
+        <div className="mb-2 flex items-center justify-between">
+          <Link to={`/admin-panel/marketers/${id}`} className="text-xs font-bold text-teal-700 hover:underline">Open the marketer&apos;s page</Link>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-200"><X className="h-5 w-5" /></button>
+        </div>
+        <ExpertSheet id={id} onEdit={onEdit} />
       </div>
     </div>
   );

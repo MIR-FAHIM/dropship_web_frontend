@@ -10,6 +10,7 @@ import {
 import HireThread from "../../../components/freelance/HireThread";
 import { useAsk } from "../../../components/freelance/AskDialog";
 import { NextLine, NextStep, Tip } from "../../../components/freelance/hireSteps";
+import DailyReports from "../../../components/freelance/DailyReports";
 import { AdminMoney, PayNow } from "../../../components/freelance/HireMoney";
 import JobAssign from "./JobAssign";
 import ExpertReview, { PricingBar } from "./ExpertReview";
@@ -169,7 +170,7 @@ function JobPanel({ id, onBack }) {
     price_refused: <>{chooseExpert}{callDropshipper}</>,
     price: <>{callDropshipper}{chooseExpert}</>,
     answer: <><button type="button" disabled={busy} onClick={acceptForExpert} className={solid}><Check className="h-4 w-4" />Accept for the expert</button>{digits(expertNumber) && <a href={whatsapp(expertNumber, hire.whatsapp_text)} target="_blank" rel="noreferrer" className={ghost}><MessageCircle className="h-4 w-4 text-emerald-600" />Send on WhatsApp</a>}{chooseExpert}</>,
-    agree_total: callDropshipper,
+    agree_total: <>{callDropshipper}{m?.short_by > 0 && m.can_record_outside && <button type="button" onClick={() => document.getElementById("hire-outside")?.scrollIntoView({ block: "center" })} className={ghost}>They paid outside the website</button>}</>,
     start: <button type="button" disabled={busy} onClick={() => setStatus("active")} className={solid}><Play className="h-4 w-4" />Start the work</button>,
     check_spend: <button type="button" onClick={() => document.getElementById("hire-money")?.scrollIntoView({ block: "start" })} className={solid}>See the ad spend</button>,
     quiet: writeExpert,
@@ -189,6 +190,7 @@ function JobPanel({ id, onBack }) {
             : buttons && <div className="flex flex-wrap gap-2">{buttons}</div>}
       </NextStep>
       {hire.mode === "admin" && <JobAssign hire={hire} panel={panel} setPanel={setPanel} />}
+      <DailyReports hire={hire} viewer="admin" />
       <AdminMoney hire={hire} />
       <HireThread hire={hire} viewer="admin" lang="en" canPost posting={busy} writeTo={writeTo} onPost={(b) => run("updates", b, hire.mode === "admin" ? `Sent to the ${b.to}.` : "Note posted. Both sides were notified.")}
         actions={hire.mode === "admin" ? (

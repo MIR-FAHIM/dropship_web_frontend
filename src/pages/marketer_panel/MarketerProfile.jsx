@@ -4,6 +4,7 @@ import { Badge, PageHeading, SectionHeading } from "./partnerWorkspace";
 import { panel } from "./partnerWorkspaceData";
 import { usePartnerPrefs } from "./partnerPrefs";
 import PartnerProfileSettings from "./PartnerProfileSettings";
+import Documents from "../../components/marketer/Documents";
 
 const roadmapData = [
   { icon: MousePointerClick, title: { en: "Engagement Analytics", bn: "অ্যাক্টিভিটি অ্যানালিটিক্স" }, detail: { en: "Activity trends and client follow-up suggestions.", bn: "অ্যাক্টিভিটি ট্রেন্ড ও ক্লায়েন্ট ফলো-আপ পরামর্শ।" }, phase: "Phase 2", color: "bg-gradient-to-br from-sky-500 to-blue-500 text-white" },
@@ -13,7 +14,7 @@ const roadmapData = [
 ];
 
 export default function MarketerProfile() {
-  const { t } = usePartnerPrefs();
+  const { t, lang } = usePartnerPrefs();
   const user = getFromLocalstorage("user");
   const suspended = user?.banned === true || Number(user?.banned) === 1;
 
@@ -32,6 +33,7 @@ export default function MarketerProfile() {
     />
     {/* Partner Portal F8: edit photo, logo, links, ad experience → level */}
     <PartnerProfileSettings />
+    <Documents lang={lang} />
     <div className="grid items-start gap-4 xl:grid-cols-2">
       <section className={`${panel} p-5`} aria-labelledby="partner-business-profile">
         <SectionHeading id="partner-business-profile" title={t("Business Profile", "ব্যবসায়িক প্রোফাইল")} icon={BadgeCheck} tone="peach" />

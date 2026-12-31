@@ -21,6 +21,7 @@ const HANDOFF_PREFIX = "rb_impersonate_";
 const HANDOFF_MAX_AGE_MS = 2 * 60 * 1000;
 export const IMPERSONATION_PATH = "/impersonate";
 const LANDING_PATH = "/app/dashboard-new";
+const MARKETER_PATH = "/marketer-panel";
 
 const realLocal = window.localStorage;
 const session = window.sessionStorage;
@@ -83,7 +84,9 @@ const bootstrap = () => {
         expired: !fresh,
       })
     );
-    window.history.replaceState(null, "", fresh ? LANDING_PATH : "/login");
+    // Only a page of the marketer panel can be asked for; everything else lands on the dropshipper dashboard.
+    const landing = String(handoff?.path || "").startsWith(MARKETER_PATH) ? handoff.path : LANDING_PATH;
+    window.history.replaceState(null, "", fresh ? landing : "/login");
   }
 
   if (getImpersonation() && !installTabScopedAuth()) {
@@ -102,13 +105,13 @@ bootstrap();
  * Admin tab: hand a dropshipper token to a new tab. Pass the window opened synchronously in
  * the click handler (so popup blockers allow it). Returns false if the tab could not be opened.
  */
-export const openDropshipperTab = (targetWindow, { token, user }) => {
+export const openDropshipperTab = (targetWindow, { token, user, path }) => {
   const key =
     (window.crypto?.randomUUID && window.crypto.randomUUID()) ||
     `${Date.now()}_${Math.random().toString(36).slice(2)}`;
   realLocal.setItem(
     HANDOFF_PREFIX + key,
-    JSON.stringify({ token, userId: user?.id, user, at: Date.now() })
+    JSON.stringify({ token, userId: user?.id, user, path, at: Date.now() })
   );
   const url = `${IMPERSONATION_PATH}#k=${encodeURIComponent(key)}`;
 
@@ -122,4 +125,16 @@ export const openDropshipperTab = (targetWindow, { token, user }) => {
     return false;
   }
   return true;
+};
+
+/** The same for a marketer (Admin → Marketers → Safe access). path: a page of the marketer panel. */
+export const openMarketerTab = (targetWindow, { token, user, path }) =>
+  openDropshipperTab(targetWindow, { token, user, path: path || MARKETER_PATH });
+
+/** Back to the admin: close this tab. If the browser keeps it open, it becomes a normal tab with the admin's own login. */
+export const leaveImpersonation = (adminPath) => {
+  AUTH_KEYS.forEach((key) => session.removeItem(key));
+  session.removeItem(FLAG_KEY);
+  window.close();
+  setTimeout(() => window.location.replace(adminPath), 150);
 };

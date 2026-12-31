@@ -188,6 +188,12 @@ const adminMenuLinks = [
         icon: <Megaphone className="w-4 h-4" />,
       },
       {
+        // Who runs ads for whom, daily ad results
+        path: "/admin-panel/campaigns",
+        label: "Ad Campaigns",
+        icon: <Megaphone className="w-4 h-4" />,
+      },
+      {
         // Partner Portal: commission lines, rates and payouts
         path: "/admin-panel/marketer-commissions",
         label: "Marketer Commissions",

@@ -112,6 +112,9 @@ const baseApi = createApi({
   baseQuery: baseQueryWithAuth,
   tagTypes: [
     "ActivityPoints",
+    "MarketerSafety",
+    "DepositCharges",
+    "SafeAccess",
     "AppVersion",
     "BankAccount",
     "Nursing",

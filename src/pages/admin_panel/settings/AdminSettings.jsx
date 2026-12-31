@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Save } from "lucide-react";
 import AutoApprovalSettings from "./AutoApprovalSettings";
+import DepositChargeSettings from "./DepositChargeSettings";
 
 const AdminSettings = () => {
   const [formData, setFormData] = useState({
@@ -28,6 +29,7 @@ const AdminSettings = () => {
 
       {/* Saves on its own: each switch saves when clicked. */}
       <AutoApprovalSettings />
+      <DepositChargeSettings />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* General */}

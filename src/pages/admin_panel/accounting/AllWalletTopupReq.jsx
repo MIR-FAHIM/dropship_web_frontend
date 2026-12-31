@@ -75,16 +75,19 @@ const AllWalletTopupReq = () => {
     });
   };
 
-  const handleApprove = async (item) => {
+  // The charge of the payment method comes on top and never goes into the wallet.
+  const handleApprove = async (item, noCharge = false) => {
     if (
       !window.confirm(
-        `আপনি কি নিশ্চিত যে ৳${item.amount} (${item.user?.name || "Reseller"}) রিচার্জ অনুমোদন করতে চান?`
+        item.charge > 0 && !noCharge
+          ? `৳${item.amount + item.charge} এসেছে কি? ওয়ালেটে যাবে ৳${item.amount}, চার্জ ৳${item.charge}। (${item.user?.name || "Reseller"})`
+          : `আপনি কি নিশ্চিত যে ৳${item.amount} (${item.user?.name || "Reseller"}) রিচার্জ অনুমোদন করতে চান?`
       )
     ) {
       return;
     }
     try {
-      await approveTopup({ id: item.id, admin_note: "Approved by Admin" }).unwrap();
+      await approveTopup({ id: item.id, admin_note: "Approved by Admin", no_charge: noCharge || undefined }).unwrap();
       toast.success("রিচার্জ সফলভাবে অনুমোদন করা হয়েছে!");
       refetch();
     } catch (err) {
@@ -150,6 +153,7 @@ const AllWalletTopupReq = () => {
             <p className="text-2xl font-black text-emerald-900 mt-1">
               {formatCurrency(approvedTotal)}
             </p>
+            {responseData.charge_total > 0 && <p className="text-xs text-emerald-800">আলাদা চার্জ: {formatCurrency(responseData.charge_total)}</p>}
           </div>
           <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6" />
@@ -278,6 +282,7 @@ const AllWalletTopupReq = () => {
                       <span className="font-black text-gray-900 text-sm">
                         {formatCurrency(item.amount)}
                       </span>
+                      {item.charge > 0 && <p className="whitespace-nowrap text-[11px] text-gray-600">+ চার্জ {formatCurrency(item.charge)} ({item.charge_rule})<br />মোট আসবে <b className="text-gray-900">{formatCurrency(item.amount + item.charge)}</b></p>}
                     </td>
                     <td className="py-3 px-4">
                       <span className="inline-block px-2 py-0.5 rounded text-xs font-bold uppercase bg-gray-100 text-gray-700">
@@ -293,6 +298,7 @@ const AllWalletTopupReq = () => {
                           সেন্ডার: {item.sender_phone}
                         </p>
                       )}
+                      {item.hire_id && <p className="text-[11px] mt-1"><a href={`/admin-panel/freelance?open=${item.hire_id}`} className="font-semibold text-teal-700 hover:underline">Ad job #{item.hire_id}</a></p>}
                       {item.order_id && (
                         <p className="text-[11px] mt-1">
                           <a
@@ -319,7 +325,7 @@ const AllWalletTopupReq = () => {
                     </td>
                     <td className="py-3 px-4 text-center">
                       {item.status === "pending" ? (
-                        <div className="flex items-center justify-center gap-1.5">
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
                           <button
                             onClick={() => handleApprove(item)}
                             disabled={isApproving}
@@ -338,6 +344,7 @@ const AllWalletTopupReq = () => {
                           >
                             Reject
                           </button>
+                          {item.charge > 0 && <button type="button" onClick={() => handleApprove(item, true)} disabled={isApproving} className="rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">চার্জ আসেনি, শুধু রিচার্জ</button>}
                         </div>
                       ) : (
                         <span className="text-xs text-gray-400 font-medium">

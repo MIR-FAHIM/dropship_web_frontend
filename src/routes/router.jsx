@@ -127,6 +127,8 @@ import AdminAppVersions from "../pages/admin_panel/app_versions/AdminAppVersions
 import PublicStoreProductPage from "../pages/public_store/ProductPage";
 import RouteErrorBoundary from "../components/shared/RouteErrorBoundary";
 import AdminMarketers from "../pages/admin_panel/marketers/AdminMarketers";
+import MarketerDetails from "../pages/admin_panel/marketers/MarketerDetails";
+import AdminCampaigns from "../pages/admin_panel/marketers/AdminCampaigns";
 import AdminMarketerCommissions from "../pages/admin_panel/marketers/AdminMarketerCommissions";
 import AdminSourcingRequests from "../pages/admin_panel/marketers/AdminSourcingRequests";
 import AdminWinningProducts from "../pages/admin_panel/marketers/AdminWinningProducts";
@@ -351,6 +353,8 @@ export const router = createBrowserRouter([
       { path: "delivery/carrybee-reconcile", element: <AdminCarrybeeReconcile /> },
       { path: "delivery/return-charges", element: <AdminReturnCharges /> },
       { path: "marketers", element: <AdminMarketers /> },
+      { path: "marketers/:id", element: <MarketerDetails /> },
+      { path: "campaigns", element: <AdminCampaigns /> },
       { path: "marketer-commissions", element: <AdminMarketerCommissions /> },
       { path: "sourcing-requests", element: <AdminSourcingRequests /> },
       { path: "winning-products", element: <AdminWinningProducts /> },

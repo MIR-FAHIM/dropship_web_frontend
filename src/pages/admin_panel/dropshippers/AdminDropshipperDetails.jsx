@@ -392,6 +392,7 @@ const RequestSection = ({ title, requests, emptyText, kind }) => (
                 {request.bank_reference ? ` · ${request.bank_reference}` : ""}
                 {request.trx_id ? ` · ${request.trx_id}` : ""}
               </p>
+              {request.collected_outside && <p className="mt-1 text-[11px] font-semibold text-gray-700">ওয়েবসাইটের বাইরে নেওয়া{request.hire_id ? ` · অ্যাড জব #${request.hire_id}` : ""}</p>}
               {request.admin_note && <p className="mt-1 text-[11px] text-gray-500">{request.admin_note}</p>}
             </div>
             <div className="flex items-center gap-2">

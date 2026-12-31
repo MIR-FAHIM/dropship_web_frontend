@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   useGetAdminMarketersQuery,
   useCreateAdminMarketerMutation,
@@ -299,7 +299,7 @@ const AdminMarketers = () => {
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
-        {[["all", "সব"], ["active", "সক্রিয়"], ["inactive", "নিষ্ক্রিয়"], ["pending", "নতুন আবেদন"], ["approved", "অনুমোদিত"], ["rejected", "বাতিল"]].map(([v, l]) => (
+        {[["all", "সব"], ["active", "সক্রিয়"], ["inactive", "নিষ্ক্রিয়"], ["pending", "নতুন আবেদন"], ["documents", "কাগজ যাচাই বাকি"], ["approved", "অনুমোদিত"], ["rejected", "বাতিল"]].map(([v, l]) => (
           <button key={v} type="button" aria-pressed={status === v} onClick={() => { setStatus(v); setPage(1); setExpandedId(null); }}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${status === v ? "border-blue-700 bg-blue-700 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>
             {l}
@@ -330,9 +330,9 @@ const AdminMarketers = () => {
           <div>
             {marketers.map((marketer) => (
               <div key={marketer.id} className="border-b border-gray-100 last:border-0">
-                <div className="flex items-center gap-4 px-4 py-3 hover:bg-gray-50">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-900 truncate">{marketer.name}</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-gray-50">
+                  <div className="min-w-0 flex-1 basis-48">
+                    <Link to={`/admin-panel/marketers/${marketer.id}`} className="block truncate font-medium text-gray-900 hover:underline">{marketer.name}</Link>
                     <p className="text-xs text-gray-500 truncate">{marketer.email}</p>
                     {marketer.business_name && (
                       <p className="text-xs text-gray-400 truncate">{marketer.business_name}</p>
@@ -373,6 +373,7 @@ const AdminMarketers = () => {
                     <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${marketer.banned ? "translate-x-1" : "translate-x-6"}`} />
                   </button>
                   )}
+                  <Link to={`/admin-panel/marketers/${marketer.id}${marketer.marketer_profile?.application_status === "pending" || status === "documents" ? "?tab=documents" : ""}`} className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100">{marketer.marketer_profile?.application_status === "pending" ? "NID যাচাই" : "বিস্তারিত"}</Link>
                   <button
                     onClick={() =>
                       setExpandedId(expandedId === marketer.id ? null : marketer.id)

@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useDropshipperHireActionMutation, useGetMyHireQuery, useGetMyHiresQuery } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
+import DailyReports from "../../../components/freelance/DailyReports";
 import { AgreeTotal, DropshipperMoney } from "../../../components/freelance/HireMoney";
 import { EstimateBox } from "../../../components/freelance/hireForm";
 import { PriceBox } from "../../../components/freelance/adExpert";
@@ -122,6 +123,7 @@ function HireDetail({ id, onBack }) {
         {hire.status === "completed" && !hire.rating && <ReviewBox id={hire.id} />}
         {["declined", "cancelled"].includes(hire.status) && <Link to="/app/hire-experts" className="inline-flex rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700">অন্য এক্সপার্ট দেখুন</Link>}
       </NextStep>
+      <DailyReports hire={hire} viewer="dropshipper" lang="bn" />
       <DropshipperMoney hire={hire} />
       <HireThread hire={hire} viewer="dropshipper" lang="bn" writeTo={writeTo} canPost={open} posting={busy} onPost={(b) => run("updates", b)}
         actions={open && (

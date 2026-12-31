@@ -4,13 +4,15 @@ import { Link } from "react-router-dom";
 import { Check, ImagePlus, Loader2, Lock, Trash2, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import {
-  useAddHirePaymentMutation, useAddHireSpendMutation, useDeleteHireSpendMutation, useDropshipperHireActionMutation, useReviewHireSpendMutation, useVoidHirePaymentMutation,
+  useAddHirePaymentMutation, useAddHireSpendMutation, useAddOutsidePaymentMutation, useRemoveOutsidePaymentMutation, useDeleteHireSpendMutation, useDropshipperHireActionMutation, useReviewHireSpendMutation, useVoidHirePaymentMutation,
 } from "../../redux/features/freelance";
 import ImageViewer from "./ImageViewer";
 import { useAsk } from "./AskDialog";
 import { Tip } from "./hireSteps";
 import { taka, usd } from "./adExpert";
 import { fmtDateTime, imageUrl, makeT } from "./freelanceData";
+import PrivateFile from "../marketer/PrivateFile";
+import { FILE_TYPES, readyToUpload } from "../../utils/privateFile.utils";
 
 /**
  * Money of an ad job, one box per panel.
@@ -79,7 +81,7 @@ export function AgreeTotal({ hire }) {
       {need.total > 0 && m.short_by > 0 ? (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-gray-900">
           <p>আপনার ব্যবহারযোগ্য ব্যালেন্স {taka(m.available, "bn")}। আরও <b>{taka(m.short_by, "bn")}</b> রিচার্জ করুন, তারপর এই পেজে ফিরে সম্মতি দিন।</p>
-          <Link to="/app/billing/payments" className={`${solid} mt-2`}><Wallet className="h-4 w-4" />রিচার্জ করুন</Link>
+          <Link to={`/app/billing/payments?hire=${hire.id}&amount=${Math.ceil(m.short_by)}`} className={`${solid} mt-2`}><Wallet className="h-4 w-4" />রিচার্জ করুন</Link>
         </div>
       ) : (
         <button type="button" disabled={isLoading} onClick={agree} className={`${solid} w-full sm:w-auto`}>{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}রাজি আছি, {taka(need.total, "bn")} লক করুন</button>
@@ -232,12 +234,15 @@ function PayForm({ hire, account, direction, onClose }) {
   const suggested = Math.min(most, back ? (account.open ? 0 : Math.max(0, -account.due)) : Math.max(0, account.due));
   const payTo = back ? [] : account.pay_to || [];
   const [form, setForm] = useState({ amount: suggested > 0 ? String(suggested) : "", method: payTo[0] ? payTo[0].method.replace("_transfer", "") : "bkash", trx_id: "", note: "" });
+  const [slip, setSlip] = useState(null);
   const [pay, { isLoading }] = useAddHirePaymentMutation();
   const put = (k) => (e) => { const v = e.target.value; setForm((f) => ({ ...f, [k]: v })); };
   const submit = async (e) => {
     e.preventDefault();
+    const ready = slip && (await readyToUpload(slip));
+    if (slip && !ready) { toast.error("The slip is larger than 2 MB. Choose a smaller file."); return; }
     try {
-      await pay({ id: hire.id, marketer_id: account.marketer_id, direction, ...form, amount: Number(form.amount) }).unwrap();
+      await pay({ id: hire.id, marketer_id: account.marketer_id, direction, slip: ready, ...form, amount: Number(form.amount) }).unwrap();
       toast.success("Payment saved.");
       onClose?.();
     } catch (err) {
@@ -252,8 +257,66 @@ function PayForm({ hire, account, direction, onClose }) {
       <label className={label}>Method<select value={form.method} onChange={put("method")} className={input}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <label className={label}>Transaction no.<input value={form.trx_id} onChange={put("trx_id")} required={form.method !== "cash"} maxLength={100} className={input} /></label>
       <label className={label}>Note<input value={form.note} onChange={put("note")} maxLength={300} className={input} /></label>
+      <label className={`${label} sm:col-span-4`}>Payment slip (optional, photo or PDF; the marketer sees it)<input type="file" accept={FILE_TYPES} onChange={(e) => setSlip(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs font-normal text-gray-700 file:mr-2 file:rounded-lg file:border-0 file:bg-gray-200 file:px-3 file:py-2 file:font-bold file:text-gray-900" /></label>
       <div className="flex gap-2 sm:col-span-4"><button type="submit" disabled={isLoading} className={solid}>{isLoading && <Loader2 className="h-4 w-4 animate-spin" />}Save payment</button>{onClose && <button type="button" onClick={onClose} className={ghost}>Close</button>}</div>
     </form>
+  );
+}
+
+/** The dropshipper paid ResellerBrain outside the website (cash, direct bKash, bank): record it, and it counts in their wallet. */
+function OutsideForm({ hire, onDone }) {
+  const [form, setForm] = useState({ amount: hire.money.short_by > 0 ? String(hire.money.short_by) : "", method: "cash", trx_id: "", paid_on: today(), note: "" });
+  const [errors, setErrors] = useState({});
+  const [add, { isLoading }] = useAddOutsidePaymentMutation();
+  const put = (k) => (e) => { const v = e.target.value; setForm((f) => ({ ...f, [k]: v })); };
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await add({ id: hire.id, ...form, trx_id: form.trx_id.trim() || undefined, note: form.note.trim() || undefined, amount: Number(form.amount) }).unwrap();
+      toast.success("Recorded. It is now in the dropshipper's balance.");
+      onDone();
+    } catch (err) {
+      setErrors(err?.data?.errors || {});
+      toast.error(err?.data?.message || "Could not save.");
+    }
+  };
+  const Err = (k) => errors[k] && <span className="mt-1 block text-[11px] font-semibold text-rose-600">{errors[k][0]}</span>;
+  return (
+    <form onSubmit={submit} className="mt-2 grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-2">
+      <p className="text-xs text-gray-700 sm:col-span-2">Record only money you already received. It is added to the dropshipper&apos;s balance and to the cash report. The dropshipper then agrees to the total as usual.</p>
+      <label className={label}>Amount ৳<input type="number" inputMode="decimal" step="0.01" min="1" max="1000000" required value={form.amount} onChange={put("amount")} className={input} />{Err("amount")}</label>
+      <label className={label}>How did they pay?<select value={form.method} onChange={put("method")} className={input}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      <label className={label}>Transaction no.{form.method === "cash" && " (optional)"}<input value={form.trx_id} onChange={put("trx_id")} required={form.method !== "cash"} maxLength={100} className={input} />{Err("trx_id")}</label>
+      <label className={label}>Received on<input type="date" max={today()} required value={form.paid_on} onChange={put("paid_on")} className={input} />{Err("paid_on")}</label>
+      <label className={`${label} sm:col-span-2`}>Note (optional)<input value={form.note} onChange={put("note")} maxLength={300} placeholder="Who took the money, where" className={input} /></label>
+      <div className="flex gap-2 sm:col-span-2"><button type="submit" disabled={isLoading} className={solid}>{isLoading && <Loader2 className="h-4 w-4 animate-spin" />}Record payment</button><button type="button" onClick={onDone} className={ghost}>Close</button></div>
+    </form>
+  );
+}
+
+function OutsidePayments({ hire, ask }) {
+  const [open, setOpen] = useState(false);
+  const [remove, { isLoading }] = useRemoveOutsidePaymentMutation();
+  const m = hire.money;
+  const rows = m.outside_payments || [];
+  if (!m.can_record_outside && !rows.length) return null;
+  const del = async (p) => {
+    if (!(await ask({ title: `Remove this payment of ${taka(p.amount, "en")}?`, text: "Use this only for a wrong entry. The money leaves the dropshipper's balance, and the entry stays here, crossed out.", yes: "Remove", danger: true }))) return;
+    try { await remove({ id: hire.id, topupId: p.id }).unwrap(); toast.success("Removed."); } catch (err) { toast.error(err?.data?.message || "Could not remove."); }
+  };
+  return (
+    <div id="hire-outside" className="scroll-mt-4 rounded-lg border border-gray-200 p-3">
+      <p className="text-xs font-bold text-gray-900">Paid outside the website</p>
+      {rows.length > 0 ? (
+        <ul className="mt-1 divide-y divide-gray-100 text-xs text-gray-700">{rows.map((p) => (
+          <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
+            <span className={`min-w-0 break-words ${p.voided ? "text-gray-400 line-through" : ""}`}>{fmtDateTime(p.paid_at)} · <b>{taka(p.amount, "en")}</b> · {METHODS[p.method] || p.method} · {p.trx_id}{p.note && ` · ${p.note}`}{p.by && ` · by ${p.by}`}</span>
+            {!p.voided && m.can_record_outside && <button type="button" disabled={isLoading} onClick={() => del(p)} aria-label="Remove this payment" className="p-1 text-gray-400 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button>}
+          </li>
+        ))}</ul>
+      ) : !open && <p className="mt-1 text-xs text-gray-600">Did the dropshipper give you cash, or send money directly? Record it here.</p>}
+      {m.can_record_outside && (open ? <OutsideForm hire={hire} onDone={() => setOpen(false)} /> : <button type="button" onClick={() => setOpen(true)} className={`${ghost} mt-2`}>Record a payment from the dropshipper</button>)}
+    </div>
   );
 }
 
@@ -292,6 +355,7 @@ export function AdminMoney({ hire }) {
       {question}
       <h3 className="flex items-center gap-1.5 text-sm font-bold text-gray-900"><Wallet className="h-4 w-4 text-teal-600" />Money</h3>
       <p className={`rounded-lg border px-3 py-2 text-xs text-gray-900 ${state[0]}`}>{state[1]}</p>
+      <OutsidePayments hire={hire} ask={ask} />
       {m.status && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Tile name={m.status === "settled" ? "Agreed ad budget" : "Ad budget locked"} value={tk(m.locked_ads)} />
@@ -356,6 +420,7 @@ export function AdminMoney({ hire }) {
           <ul className="mt-1 divide-y divide-gray-100 text-xs text-gray-700">{m.payments.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
               <span className={p.voided_at ? "text-gray-400 line-through" : ""}>{fmtDateTime(p.paid_at)} · <b>{p.direction === "back" && "− "}{tk(p.amount)}</b> · {METHODS[p.method] || p.method}{p.trx_id && ` · ${p.trx_id}`} · {p.direction === "back" ? "from" : "to"} {p.to}{p.note && ` · ${p.note}`}{p.by && ` · by ${p.by}`}</span>
+              {p.has_slip && <PrivateFile path={`/admin/marketers/payouts/job/${p.id}/slip`} label="Slip" />}
               {!p.voided_at && <button type="button" disabled={voiding} onClick={() => remove(p)} aria-label="Remove this payment" className="p-1 text-gray-400 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button>}
             </li>
           ))}</ul>

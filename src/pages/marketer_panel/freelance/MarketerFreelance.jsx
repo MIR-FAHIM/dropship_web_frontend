@@ -9,6 +9,7 @@ import {
 import HireThread from "../../../components/freelance/HireThread";
 import { useAsk } from "../../../components/freelance/AskDialog";
 import { NextLine, NextStep, jobTitle } from "../../../components/freelance/hireSteps";
+import DailyReports from "../../../components/freelance/DailyReports";
 import { ExpertMoney } from "../../../components/freelance/HireMoney";
 import { SKILLS, StatusPill, Stars, Verified, fmtDateTime, skillLabel } from "../../../components/freelance/freelanceData";
 import { PageHeading, StateMessage } from "../partnerWorkspace";
@@ -210,6 +211,7 @@ function JobDetail({ id, onBack }) {
           </div>
         )}
       </NextStep>
+      <DailyReports hire={hire} viewer="freelancer" lang={lang} />
       <ExpertMoney hire={hire} lang={lang} />
       <HireThread hire={hire} viewer="freelancer" lang={lang} writeTo={writeTo} canPost={viaAdmin ? ["requested", "accepted", "active"].includes(hire.status) : hire.status === "active"} posting={busy}
         onPost={async (b) => { if (!(await run("updates", b))) throw new Error(); }}

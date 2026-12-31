@@ -39,6 +39,7 @@ const PLATFORM_TYPE_LABELS = {
   vendor_settlement: "ভেন্ডর সেটেলমেন্ট প্রদান",
   shipping_charge: "কুরিয়ার ডেলিভারি চার্জ",
   wallet_topup: "ওয়ালেট ব্যালেন্স রিচার্জ (আমানত)",
+  topup_charge: "রিচার্জের পেমেন্ট চার্জ",
   return_charge: "ড্রপশিপারের রিটার্ন চার্জ",
 };
 
@@ -417,6 +418,7 @@ const AdminAllTransactions = () => {
                     <option value="vendor_settlement">ভেন্ডর সেটেলমেন্ট প্রদান</option>
                     <option value="shipping_charge">কুরিয়ার ডেলিভারি চার্জ</option>
                     <option value="wallet_topup">ওয়ালেট রিচার্জ (আমানত)</option>
+                    <option value="topup_charge">রিচার্জের পেমেন্ট চার্জ</option>
                     <option value="return_charge">ড্রপশিপারের রিটার্ন চার্জ</option>
                   </>
                 ) : (

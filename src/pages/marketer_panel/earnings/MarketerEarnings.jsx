@@ -11,6 +11,8 @@ import {
   useGetMyCommissionsQuery,
   useGetMyPaymentAccountsQuery,
 } from "../../../redux/features/marketerCommission";
+import { useGetMyPayoutsQuery } from "../../../redux/features/marketerSafety";
+import PayoutList from "../../../components/marketer/PayoutList";
 import CommissionPayoutDocument from "../../../components/shared/CommissionPayoutDocument";
 import { PageHeading, Pagination, StateMessage } from "../partnerWorkspace";
 import { field, formatDate, panel, primary, secondary } from "../partnerWorkspaceData";
@@ -140,19 +142,19 @@ const PaymentAccounts = () => {
           <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{isBank ? t("Account number", "অ্যাকাউন্ট নম্বর") : t("Mobile number", "মোবাইল নম্বর")} *
             <input value={form.account_no} onChange={set("account_no")} required inputMode={isBank ? "text" : "tel"} placeholder={isBank ? "" : "017XXXXXXXX"} className={`${field} mt-1 font-mono`} />
           </label>
-          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{t("Account holder name", "অ্যাকাউন্টধারীর নাম")}
-            <input value={form.acc_name} onChange={set("acc_name")} className={`${field} mt-1`} />
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{t("Account holder name", "অ্যাকাউন্টধারীর নাম")}{isBank && " *"}
+            <input value={form.acc_name} onChange={set("acc_name")} required={isBank} className={`${field} mt-1`} />
           </label>
           {isBank && (
             <>
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{t("Bank name", "ব্যাংকের নাম")} *
                 <input value={form.bank_name} onChange={set("bank_name")} required className={`${field} mt-1`} />
               </label>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{t("Branch", "শাখা")}
-                <input value={form.branch} onChange={set("branch")} className={`${field} mt-1`} />
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{t("Branch", "শাখা")} *
+                <input value={form.branch} onChange={set("branch")} required className={`${field} mt-1`} />
               </label>
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{t("Routing number", "রাউটিং নম্বর")}
-                <input value={form.route} onChange={set("route")} className={`${field} mt-1 font-mono`} />
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{t("Routing number (9 digits)", "রাউটিং নম্বর (৯ সংখ্যা)")} *
+                <input value={form.route} onChange={set("route")} required inputMode="numeric" pattern="[0-9]{9}" maxLength={9} className={`${field} mt-1 font-mono`} />
               </label>
             </>
           )}
@@ -163,6 +165,28 @@ const PaymentAccounts = () => {
           </div>
         </form>
       )}
+    </section>
+  );
+};
+
+/* ---------- everything received: ad jobs and commission ---------- */
+const PayoutHistory = () => {
+  const { t, lang } = usePartnerPrefs();
+  const num = useNumber();
+  const { data, isLoading, isError, refetch } = useGetMyPayoutsQuery();
+  const all = data?.data;
+  return (
+    <section className="rounded-2xl border border-gray-200 bg-white p-4 text-gray-900 sm:p-5" aria-labelledby="payout-history">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="payout-history" className="text-base font-extrabold">{t("Payout history", "পেমেন্টের ইতিহাস")}</h2>
+          <p className="text-xs text-gray-600">{t("Every payment from ResellerBrain, for ad jobs and commission.", "ResellerBrain থেকে পাওয়া সব টাকা, অ্যাড জব ও কমিশন।")}</p>
+        </div>
+        {all && <p className="text-right text-xs text-gray-600">{t("You received", "মোট পেয়েছেন")}<b className="block text-lg text-emerald-700">{num(all.received, { money: true })}</b></p>}
+      </div>
+      {isLoading ? <p className="py-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-teal-600" /></p>
+        : isError ? <p className="py-6 text-center text-sm">{t("Could not load the history.", "ইতিহাস লোড করা যায়নি।")} <button type="button" onClick={refetch} className="font-bold text-teal-700 underline">{t("Try again", "আবার চেষ্টা করুন")}</button></p>
+        : <PayoutList rows={all.payouts} lang={lang} />}
     </section>
   );
 };
@@ -235,6 +259,8 @@ export default function MarketerEarnings() {
 
         <PaymentAccounts />
       </div>
+
+      <PayoutHistory />
 
       {/* Commission lines */}
       <section className={panel} aria-labelledby="my-lines">

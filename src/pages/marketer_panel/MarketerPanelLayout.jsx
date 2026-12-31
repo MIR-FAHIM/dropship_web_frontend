@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { logout } from "../../redux/slices/authSlice";
 import { getFromLocalstorage, removeFromLocalstorage } from "../../utils/localstorage.utils";
 import { trackPanelPage } from "../../utils/trackActivity";
+import { getImpersonation } from "../../utils/impersonation";
+import SafeAccessBanner from "./SafeAccessBanner";
 import { workspacePath } from "./partnerWorkspaceData";
 import { PartnerPrefsProvider, usePartnerPrefs } from "./partnerPrefs";
 
@@ -28,6 +30,8 @@ const tabs = [
 ];
 
 const pill = "px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95";
+
+const asAdmin = getImpersonation(); // an admin opened this tab with "Safe access"
 
 function PanelShell() {
   const location = useLocation();
@@ -79,6 +83,7 @@ function PanelShell() {
     // .dark on this wrapper (not <html>) keeps dark mode inside the partner panel.
     <div className={`${theme === "dark" ? "dark" : ""} h-dvh`} lang={lang}>
       <div className="font-partner flex h-dvh min-w-0 flex-col overflow-hidden bg-slate-50 text-slate-900 transition-colors selection:bg-teal-500 selection:text-white dark:bg-slate-950 dark:text-slate-100">
+        {asAdmin && <SafeAccessBanner />}
         <header className="z-40 shrink-0 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
           {/* Colour strip */}
           <div aria-hidden="true" className="h-1 bg-gradient-to-r from-teal-500 via-emerald-400 via-50% to-amber-400" />
@@ -110,9 +115,9 @@ function PanelShell() {
                   <span className="text-[10px] font-bold text-teal-600 dark:text-teal-400">{t("Partner", "পার্টনার")}</span>
                 </span>
               </Link>
-              <button type="button" onClick={handleLogout} className="rounded-xl border border-rose-200/70 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-600 transition-all hover:bg-rose-100 active:scale-95 cursor-pointer dark:border-rose-900/50 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-900/60">
+              {!asAdmin && <button type="button" onClick={handleLogout} className="rounded-xl border border-rose-200/70 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-600 transition-all hover:bg-rose-100 active:scale-95 cursor-pointer dark:border-rose-900/50 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-900/60">
                 {t("Logout", "লগআউট")}
-              </button>
+              </button>}
             </div>
           </div>
           {/* Sub-navigation tabs */}
