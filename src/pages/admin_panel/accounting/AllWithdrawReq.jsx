@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useLinkParam } from "../../../hooks/useLinkParam";
 import { 
   useGetAllWithdrawsQuery, 
   useChangeWithdrawStatusMutation 
@@ -31,6 +32,11 @@ const AllWithdrawReq = () => {
   const [note, setNote] = useState("");
   const [actionError, setActionError] = useState("");
   const [showWalletPayout, setShowWalletPayout] = useState(false);
+  const [wanted, setWanted] = useState(null); // { id }: the request a notification links to
+  useLinkParam("open", (id) => setWanted({ id: Number(id) }));
+  useEffect(() => {
+    if (wanted && data) document.getElementById(`withdraw-${wanted.id}`)?.scrollIntoView({ block: "center" });
+  }, [wanted, data]);
 
   const handleOpenTransferModal = (item) => {
     setActiveModal({ type: 'transferred', item });
@@ -156,7 +162,11 @@ const AllWithdrawReq = () => {
                   </tr>
                 ) : (
                   data?.data?.map((item) => (
-                    <tr key={item.id} className="hover:bg-gray-50 transition">
+                    <tr
+                      key={item.id}
+                      id={`withdraw-${item.id}`}
+                      className={`transition ${wanted?.id === item.id ? "bg-amber-50 outline outline-2 -outline-offset-2 outline-amber-400" : "hover:bg-gray-50"}`}
+                    >
                       <td className="py-3.5 px-4 font-mono font-bold text-gray-800">
                         #{item.id}
                       </td>

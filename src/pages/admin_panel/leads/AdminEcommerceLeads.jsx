@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useLinkParam } from "../../../hooks/useLinkParam";
 import { toast } from "sonner";
 import DropshipperLink from "../../../components/shared/DropshipperLink";
 import WaTemplateSendModal from "../../../components/shared/WaTemplateSendModal";
@@ -108,10 +109,12 @@ const AdminEcommerceLeads = () => {
   const [activeLead, setActiveLead] = useState(null);
   const [waLead, setWaLead] = useState(null); // WhatsApp template window
 
-  const { data, isLoading, isError } = useListEcommerceLeadsQuery({
-    status: status || undefined,
-    page,
-  });
+  const [onlyId, setOnlyId] = useState(null); // one lead, from a notification
+  useLinkParam("open", (id) => setOnlyId(Number(id)));
+
+  const { data, isLoading, isError } = useListEcommerceLeadsQuery(
+    onlyId ? { id: onlyId } : { status: status || undefined, page }
+  );
 
   const leads = data?.data?.data || [];
   const meta = data?.data;
@@ -136,6 +139,7 @@ const AdminEcommerceLeads = () => {
             onClick={() => {
               setStatus(t.value);
               setPage(1);
+              setOnlyId(null);
             }}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${
               status === t.value ? "bg-gray-900 text-white" : "text-gray-500 hover:bg-gray-100"
@@ -145,6 +149,13 @@ const AdminEcommerceLeads = () => {
           </button>
         ))}
       </div>
+
+      {onlyId && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+          শুধু নোটিফিকেশনের লিডটি দেখানো হচ্ছে।
+          <button type="button" onClick={() => setOnlyId(null)} className="font-bold text-indigo-600 hover:underline">সব দেখুন</button>
+        </p>
+      )}
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         {isLoading ? (

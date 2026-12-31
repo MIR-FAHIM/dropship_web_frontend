@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useLinkParam } from "../../../hooks/useLinkParam";
 import {
   useGetAllWalletTopupsQuery,
   useApproveWalletTopupMutation,
@@ -27,6 +28,12 @@ const AllWalletTopupReq = () => {
   const [activeTab, setActiveTab] = useState("pending");
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
+  // A notification links to one recharge by its Trx ID, whatever its status is now.
+  useLinkParam("search", (trx) => {
+    setSearchQuery(trx);
+    setActiveTab("all");
+    setPage(1);
+  });
 
   const [rejectModalItem, setRejectModalItem] = useState(null);
   const [rejectReason, setRejectReason] = useState("");

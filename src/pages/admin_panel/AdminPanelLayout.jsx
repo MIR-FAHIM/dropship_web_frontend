@@ -725,7 +725,7 @@ const AdminPanelLayout = () => {
                     &times;
                   </button>
                   <div className="p-4">
-                    <AdminNotification />
+                    <AdminNotification onClose={() => setNotificationOpen(false)} />
                   </div>
                 </div>
               </div>

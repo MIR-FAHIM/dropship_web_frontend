@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLinkParam } from "../../../hooks/useLinkParam";
 import PropTypes from "prop-types";
 import { Loader2, PackageSearch, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -107,8 +108,10 @@ const AdminSourcingRequests = () => {
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState(null);
   const [now, setNow] = useState(Date.now());
+  const [onlyId, setOnlyId] = useState(null); // one request, from a notification
+  useLinkParam("open", (id) => { setOnlyId(Number(id)); setOpenId(Number(id)); });
   const { data, isLoading, isFetching, isError } = useGetSourcingRequestsQuery(
-    { requester, status, search: query || undefined, page, per_page: 20 },
+    onlyId ? { status: "all", id: onlyId } : { requester, status, search: query || undefined, page, per_page: 20 },
     { pollingInterval: 30000 }
   );
   const rows = data?.data?.requests?.data || [];
@@ -142,7 +145,7 @@ const AdminSourcingRequests = () => {
       <div role="tablist" aria-label="Who sent the request" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-gray-200">
         {REQUESTERS.map(([v, l]) => (
           <button key={v} type="button" role="tab" aria-selected={requester === v}
-            onClick={() => { setRequester(v); setPage(1); setOpenId(null); }}
+            onClick={() => { setRequester(v); setPage(1); setOpenId(null); setOnlyId(null); }}
             className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-4 py-2 text-sm font-semibold ${requester === v ? "border-teal-600 text-teal-700" : "border-transparent text-gray-600 hover:text-gray-900"}`}>
             {l}
             {requesterOpen[v] > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800" title="Open requests">{requesterOpen[v]}</span>}
@@ -161,17 +164,24 @@ const AdminSourcingRequests = () => {
 
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map(([v, l]) => (
-          <button key={v} type="button" onClick={() => { setStatus(v); setPage(1); setOpenId(null); }}
+          <button key={v} type="button" onClick={() => { setStatus(v); setPage(1); setOpenId(null); setOnlyId(null); }}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${status === v ? "border-teal-600 bg-teal-600 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>
             {l}{v === "open" && counts.open ? ` (${counts.open})` : ""}
           </button>
         ))}
         <div className="relative ml-auto w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Product or requester"
+          <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setOnlyId(null); }} placeholder="Product or requester"
             className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm" />
         </div>
       </div>
+
+      {onlyId && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+          Showing only the request from the notification.
+          <button type="button" onClick={() => { setOnlyId(null); setOpenId(null); }} className="font-bold text-teal-700 hover:underline">Show all</button>
+        </p>
+      )}
 
       <div className={`space-y-3 ${isFetching ? "opacity-70" : ""}`}>
         {isLoading ? <p className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /></p>

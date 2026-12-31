@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useLinkParam } from "../../../hooks/useLinkParam";
 import PropTypes from "prop-types";
 import { BriefcaseBusiness, Check, ExternalLink, Loader2, MessageCircle, MessageSquareText, Pencil, Phone, Play, Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -298,6 +299,7 @@ function FreelancersTab() {
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState("");
   const query = useDebounced(search);
+  useLinkParam("expert", (id) => setOpenId(Number(id))); // from a notification
   const { data, isLoading, isFetching, isError } = useGetAdminFreelancersQuery({ status, search: query || undefined });
   const [verify, { isLoading: saving }] = useVerifyFreelancerMutation();
   const rows = data?.data?.freelancers?.data || [];

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLinkParam } from "../../../hooks/useLinkParam";
 import { Link } from "react-router-dom";
 import { HeartHandshake, Loader2, Search } from "lucide-react";
 import { useGetNursingCasesQuery, useGetNursingFunnelQuery } from "../../../redux/features/nursing";
@@ -91,6 +92,7 @@ const AdminNursing = () => {
   const [searchInput, setSearchInput] = useState("");
   const [showClosed, setShowClosed] = useState(false);
   const [openId, setOpenId] = useState(null);
+  useLinkParam("open", (id) => setOpenId(Number(id))); // from a notification
 
   const params = useMemo(() => {
     const p = {};

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import DropshipperLink from '../../../components/shared/DropshipperLink';
 import LoginHelpTab from './LoginHelpTab';
+import { useLinkParam } from '../../../hooks/useLinkParam';
 import {
   useGetAllSupportTicketsQuery,
   useChangeTicketStatusMutation,
@@ -135,11 +136,12 @@ const Badge = ({ status }) => {
 };
 
 const TicketsTab = () => {
-  const { data, isLoading } = useGetAllSupportTicketsQuery();
+  const { data, isLoading } = useGetAllSupportTicketsQuery(undefined, { refetchOnMountOrArgChange: true });
   const [changeStatus, { isLoading: saving }] = useChangeTicketStatusMutation();
 
   const [filterStatus, setFilterStatus] = useState('');
   const [selected, setSelected]         = useState(null);
+  const [wantedId, setWantedId]         = useState(null); // ?open=ID, waiting for the list
   const [editStatus, setEditStatus]     = useState('');
   const [adminNote, setAdminNote]       = useState('');
   const [toast, setToast]               = useState({ msg: '', show: false, error: false });
@@ -162,6 +164,15 @@ const TicketsTab = () => {
     setEditStatus(ticket.status || 'open');
     setAdminNote(ticket.admin_note || '');
   };
+
+  // A notification links to one ticket: open it as soon as the list is here.
+  useLinkParam('open', id => setWantedId(Number(id)));
+  useEffect(() => {
+    const ticket = wantedId && data?.data?.find(t => t.id === wantedId);
+    if (!ticket) return;
+    openModal(ticket);
+    setWantedId(null);
+  }, [wantedId, data]);
 
   const handleSave = async () => {
     try {
