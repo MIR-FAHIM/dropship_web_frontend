@@ -149,7 +149,7 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/admin/freelance/experts/${id}` }),
       providesTags: ["Freelance"],
     }),
-    // {dollar_markup, fee_markup_percent, verified_spend_usd}; null markup = the general one
+    // {dollar_markup, fee_model, fee_flat, fee_slabs, verified_spend_usd}; null markup or fee_model = the general one
     saveAdminExpert: builder.mutation({
       query: ({ id, ...body }) => ({ url: `/admin/freelance/experts/${id}`, method: "PATCH", body }),
       invalidatesTags: ["Freelance"],

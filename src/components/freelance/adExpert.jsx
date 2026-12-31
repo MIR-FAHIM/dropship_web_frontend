@@ -176,7 +176,7 @@ function ExpertHead({ expert: e, lang, big = false }) {
 }
 
 /** Card in the list. */
-export function ExpertCard({ expert: e, lang = "bn", onOpen, footer }) {
+export function ExpertCard({ expert: e, lang = "bn", onOpen, footer, own }) {
   const t = makeT(lang);
   const Wrap = onOpen ? "button" : "div";
   return (
@@ -184,9 +184,9 @@ export function ExpertCard({ expert: e, lang = "bn", onOpen, footer }) {
       <Wrap type={onOpen ? "button" : undefined} onClick={onOpen} className="block w-full flex-1 space-y-3 p-4 text-left">
         <ExpertHead expert={e} lang={lang} />
         <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">{labelOf(CAMPAIGN_TYPES, e.campaign_type, lang)} · {labelOf(NICHES, e.niche, lang)}</p>
-        <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className={`grid gap-2 text-xs ${own ? "" : "grid-cols-2"}`}>
           <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800"><span className="block text-[10px] text-slate-500">{t("Dollar rate", "ডলার রেট")}</span><b className="text-slate-900 dark:text-slate-100">{e.price ? taka(e.price.dollar_rate, lang) : "—"}</b></div>
-          <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800"><span className="block text-[10px] text-slate-500">{t("Service charge", "সার্ভিস চার্জ")}</span><b className="text-slate-900 dark:text-slate-100">{e.price ? feeShort(e.price, lang) : "—"}</b></div>
+          {!own && <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800"><span className="block text-[10px] text-slate-500">{t("Service charge", "সার্ভিস চার্জ")}</span><b className="text-slate-900 dark:text-slate-100">{e.price ? feeShort(e.price, lang) : "—"}</b></div>}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
           <Stars value={e.stats?.avg_rating ?? null} count={e.stats?.reviews} size={12} />

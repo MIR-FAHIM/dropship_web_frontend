@@ -77,16 +77,17 @@ export default function HireThread({ hire, viewer, lang = "en", onPost, posting 
         <JobProduct product={hire.product} lang={lang} />
         {hire.quote && (
           <p className="mt-2 rounded-lg border border-gray-100 px-3 py-2 text-xs text-gray-700">
-            {viewer === "freelancer" ? t("Your prices", "আপনার দাম") : hire.details?.dollar_rate ? t("Price of this job", "এই কাজের দাম") : t("Prices on the day of the request", "রিকোয়েস্টের দিনের দাম")}: $1 = <b>{taka(hire.quote.dollar_rate, lang)}</b> · {t("service charge", "সার্ভিস চার্জ")}{" "}
-            <b>{hire.quote.fee_model === "flat" ? taka(hire.quote.fee, lang) : hire.quote.slabs.map((s, i) => `${slabRange(hire.quote.slabs, i, lang)}: ${taka(s.fee, lang)}`).join(", ")}</b>
+            {viewer === "freelancer" ? t("Your prices", "আপনার দাম") : hire.details?.dollar_rate ? t("Price of this job", "এই কাজের দাম") : t("Prices on the day of the request", "রিকোয়েস্টের দিনের দাম")}: $1 = <b>{taka(hire.quote.dollar_rate, lang)}</b>
+            {viewer !== "freelancer" && <> · {t("service charge", "সার্ভিস চার্জ")}{" "}
+              <b>{hire.quote.fee_model === "flat" ? taka(hire.quote.fee, lang) : hire.quote.slabs.map((s, i) => `${slabRange(hire.quote.slabs, i, lang)}: ${taka(s.fee, lang)}`).join(", ")}</b></>}
             {viewer === "admin" && hire.quote.list_dollar_rate && ` · normal rate ${money(hire.quote.list_dollar_rate)}`}
-            {viewer === "admin" && ` · expert gets ${money(hire.quote.base_dollar_rate)} per $1 and ${hire.quote.fee_model === "flat" ? money(hire.quote.base_fee) : hire.quote.slabs.map((s) => money(s.base_fee)).join(" / ")}`}
+            {viewer === "admin" && ` · expert gets ${money(hire.quote.base_dollar_rate)} per $1, the charge is for ResellerBrain`}
           </p>
         )}
         {hire.estimate && (
           <div className={`mt-2 grid grid-cols-1 gap-2 ${hire.expert_estimate ? "sm:grid-cols-2" : ""}`}>
-            <EstimateBox estimate={hire.estimate} lang={lang} title={viewer === "admin" ? "Dropshipper pays (estimate)" : viewer === "freelancer" ? t("You get (estimate)", "আপনি পাবেন (আনুমানিক)") : undefined} />
-            {hire.expert_estimate && <EstimateBox estimate={hire.expert_estimate} lang={lang} title="Expert gets (estimate)" />}
+            <EstimateBox estimate={hire.estimate} lang={lang} title={viewer === "admin" ? "Dropshipper pays (estimate)" : viewer === "freelancer" ? t("You get (estimate)", "আপনি পাবেন (আনুমানিক)") : undefined} noCharge={viewer === "freelancer"} />
+            {hire.expert_estimate && <EstimateBox estimate={hire.expert_estimate} lang={lang} title="Expert gets (estimate)" noCharge />}
           </div>
         )}
         {hire.decline_reason && <p className="mt-2 text-xs text-rose-700">{t("Declined", "প্রত্যাখ্যাত")}: {hire.decline_reason}</p>}

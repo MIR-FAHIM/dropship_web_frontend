@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types, react-refresh/only-export-components */
 import { Check, Clock3, Hand, Lightbulb } from "lucide-react";
-import { taka } from "./adExpert";
+import { taka, usd } from "./adExpert";
 import { makeT } from "./freelanceData";
 
 /**
@@ -64,7 +64,7 @@ const ADMIN = {
 /** [English, Bangla] */
 const EXPERT = {
   answer: (h) => ({ title: ["New job. Will you take it?", "নতুন কাজ। আপনি কি নেবেন?"], text: h.estimate
-    ? [`For the whole job you get about ${taka(h.estimate.total, "en")}: ${taka(h.estimate.ad_cost, "en")} for the ads and ${taka(h.estimate.fee, "en")} service charge.`, `পুরো কাজে আপনি পাবেন আনুমানিক ${taka(h.estimate.total, "bn")}: অ্যাডের খরচ ${taka(h.estimate.ad_cost, "bn")} ও সার্ভিস চার্জ ${taka(h.estimate.fee, "bn")}।`]
+    ? [`For the whole job you get about ${taka(h.estimate.ad_cost, "en")}: your dollar rate for ${usd(h.estimate.usd, "en")} of ads.`, `পুরো কাজে আপনি পাবেন আনুমানিক ${taka(h.estimate.ad_cost, "bn")}: ${usd(h.estimate.usd, "bn")} অ্যাডের জন্য আপনার ডলার রেট অনুযায়ী।`]
     : ["Read the details below, then answer.", "নিচের বিস্তারিত পড়ে উত্তর দিন।"],
   tip: ["Answer today, or ResellerBrain may give the job to someone else. The page link shows after you accept.", "আজই উত্তর দিন, না হলে কাজটি অন্য কেউ পেতে পারে। গ্রহণ করলে পেজের লিংক দেখা যাবে।"] }),
   agree_total: () => ({ title: ["Wait: the dropshipper is agreeing to the budget", "অপেক্ষা করুন: ড্রপশিপার বাজেটে সম্মতি দিচ্ছেন"], text: ["Do not run ads yet. Money you spend before the budget is locked is not counted.", "এখনই অ্যাড চালাবেন না। বাজেট লক হওয়ার আগে খরচ করলে সেই টাকা হিসাবে ধরা হবে না।"],

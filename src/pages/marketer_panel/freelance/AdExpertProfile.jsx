@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
-import { CheckCircle2, CircleAlert, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, CircleAlert, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAddMyProofMutation, useDeleteMyProofMutation, useGetMyAdProfileQuery, useSaveMyAdProfileMutation } from "../../../redux/features/freelance";
 import { CAPABILITIES, ExpertCard, METRICS, PLATFORMS, PROOF_CAMPAIGNS, PROOF_KINDS, ProofTile, TRACKING, pick } from "../../../components/freelance/adExpert";
@@ -13,7 +13,7 @@ import { usePartnerPrefs } from "../partnerPrefs";
 
 /**
  * Partner panel → Freelance → Ad expert: what dropshippers see of an ad marketer (first name, experience, platforms, price)
- * and the proof screenshots. ResellerBrain checks each screenshot and adds its own markup to the prices.
+ * and the proof screenshots. ResellerBrain checks each screenshot and sets the price dropshippers see; the expert writes only their own dollar rate.
  */
 const label = "mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300";
 const err = (errors, key) => {
@@ -43,8 +43,7 @@ function ProfileForm({ data }) {
   const p = data.profile;
   const [form, setForm] = useState(() => ({
     display_name: p.display_name || "", experience_years: p.experience_years ?? "", platforms: p.platforms || [], tracking: p.tracking || [], capabilities: p.capabilities || [],
-    niche: p.niche || "", campaign_type: p.campaign_type || "", fee_model: p.fee_model || "flat", fee_flat: p.fee_flat ?? "",
-    fee_slabs: p.fee_slabs?.length ? p.fee_slabs.map((s) => ({ up_to_usd: s.up_to_usd ?? "", fee: s.fee })) : [{ up_to_usd: 100, fee: "" }, { up_to_usd: "", fee: "" }],
+    niche: p.niche || "", campaign_type: p.campaign_type || "",
     base_dollar_rate: p.base_dollar_rate ?? "", min_daily_budget_usd: p.min_daily_budget_usd ?? "", launch_hours_min: p.launch_hours_min ?? 24, launch_hours_max: p.launch_hours_max ?? 72,
     scaling_note: p.scaling_note || "",
   }));
@@ -52,14 +51,10 @@ function ProfileForm({ data }) {
   const [save, { isLoading }] = useSaveMyAdProfileMutation();
   const put = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const set = (k) => (e) => put(k, e.target.value);
-  const setSlab = (i, k, v) => put("fee_slabs", form.fee_slabs.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
 
   const submit = async (e) => {
     e.preventDefault();
-    const body = {
-      ...form, display_name: form.display_name.trim(), fee_flat: form.fee_model === "flat" ? orNull(form.fee_flat) : null,
-      fee_slabs: form.fee_model === "slab" ? form.fee_slabs.filter((s) => s.fee !== "" || s.up_to_usd !== "").map((s) => ({ up_to_usd: orNull(s.up_to_usd), fee: orNull(s.fee) })) : null,
-    };
+    const body = { ...form, display_name: form.display_name.trim() };
     ["experience_years", "base_dollar_rate", "min_daily_budget_usd", "launch_hours_min", "launch_hours_max"].forEach((k) => { body[k] = orNull(form[k]); });
     try {
       await save({ ...body, expertId }).unwrap();
@@ -71,11 +66,9 @@ function ProfileForm({ data }) {
     }
   };
 
-  const slabs = form.fee_slabs.filter((s) => s.fee !== "").map((s) => ({ up_to_usd: orNull(s.up_to_usd), fee: Number(s.fee) }));
-  const hasFee = form.fee_model === "flat" ? form.fee_flat !== "" : slabs.length > 0;
   const preview = {
     ...form, level: data.level_checked ? data.level : null, spend_badge: data.spend_badge, proof_count: data.proofs.filter((x) => x.status === "approved").length,
-    price: form.base_dollar_rate !== "" && hasFee ? { dollar_rate: Number(form.base_dollar_rate), fee_model: form.fee_model, fee: Number(form.fee_flat), slabs } : null,
+    price: form.base_dollar_rate !== "" ? { dollar_rate: Number(form.base_dollar_rate) } : null,
   };
   const input = (k, text, props = {}) => (
     <div>
@@ -110,31 +103,11 @@ function ProfileForm({ data }) {
         <Toggles title={t("Tracking you can set up", "যে ট্র্যাকিং সেটআপ করতে পারেন")} map={TRACKING} value={form.tracking} onChange={(v) => put("tracking", v)} lang={lang} />
 
         <div className="space-y-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-700">
-          <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{t("Your prices", "আপনার দাম")}</h3>
-          <p className="text-xs text-slate-500">{t("Write what you want to get. ResellerBrain adds its own charge on top, and dropshippers see that total.", "আপনি যত পেতে চান তা লিখুন। ResellerBrain এর উপর নিজের চার্জ যোগ করে, ড্রপশিপাররা সেই মোট দাম দেখে।")}</p>
+          <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{t("Your price", "আপনার দাম")}</h3>
+          <p className="text-xs text-slate-500">{t("Write what you want to get for each $1 of ads, with your profit in it. ResellerBrain pays you this rate for all approved ad spend. The price dropshippers see is set by ResellerBrain.", "প্রতি $১ অ্যাডের জন্য আপনি যত পেতে চান তা লিখুন, আপনার লাভ এর মধ্যেই ধরুন। যাচাই করা সব অ্যাড খরচে ResellerBrain আপনাকে এই রেট দেবে। ড্রপশিপাররা যে দাম দেখে তা ResellerBrain ঠিক করে।")}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {input("base_dollar_rate", t("Dollar rate (৳ for $1) *", "ডলার রেট ($1 = কত ৳) *"), { type: "number", min: 80, max: 300, step: "0.01", placeholder: "140" })}
-            <div>
-              <label htmlFor="ae-fee_model" className={label}>{t("Service charge type *", "সার্ভিস চার্জের ধরন *")}</label>
-              <select id="ae-fee_model" value={form.fee_model} onChange={set("fee_model")} className={field}>
-                <option value="flat">{t("One fixed charge", "একটি নির্দিষ্ট চার্জ")}</option>
-                <option value="slab">{t("By ad spend (steps)", "অ্যাড খরচ অনুযায়ী (ধাপে ধাপে)")}</option>
-              </select>
-            </div>
           </div>
-          {form.fee_model === "flat" ? input("fee_flat", t("Service charge ৳ *", "সার্ভিস চার্জ ৳ *"), { type: "number", min: 0, placeholder: "2000" }) : (
-            <div className="space-y-2">
-              {form.fee_slabs.map((s, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <input type="number" min="1" value={s.up_to_usd} onChange={(e) => setSlab(i, "up_to_usd", e.target.value)} aria-label={t("Ad spend up to $", "অ্যাড খরচ সর্বোচ্চ $")} placeholder={t("Up to $ (empty = above)", "সর্বোচ্চ $ (ফাঁকা = এর বেশি)")} className={field} />
-                  <input type="number" min="0" value={s.fee} onChange={(e) => setSlab(i, "fee", e.target.value)} aria-label={t("Charge ৳", "চার্জ ৳")} placeholder={t("Charge ৳", "চার্জ ৳")} className={field} />
-                  <button type="button" disabled={form.fee_slabs.length === 1} onClick={() => put("fee_slabs", form.fee_slabs.filter((_, j) => j !== i))} aria-label={t("Remove", "মুছুন")} className="p-2 text-slate-400 hover:text-rose-600 disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
-                </div>
-              ))}
-              {err(errors, "fee_slabs")}
-              {form.fee_slabs.length < 8 && <button type="button" onClick={() => put("fee_slabs", [...form.fee_slabs, { up_to_usd: "", fee: "" }])} className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline"><Plus className="h-3.5 w-3.5" />{t("Add step", "ধাপ যোগ করুন")}</button>}
-            </div>
-          )}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -150,8 +123,8 @@ function ProfileForm({ data }) {
         <button type="submit" disabled={isLoading} className={`${primary} w-full sm:w-auto`}>{isLoading && <Loader2 className="h-4 w-4 animate-spin" />}{t("Save", "সেভ করুন")}</button>
       </form>
       <div className="lg:sticky lg:top-4 lg:col-span-4">
-        <span className={label}>{t("Preview (your price, before ResellerBrain's charge)", "প্রিভিউ (আপনার দাম, ResellerBrain-এর চার্জ ছাড়া)")}</span>
-        <ExpertCard expert={preview} lang={lang} />
+        <span className={label}>{t("Preview (with your own rate)", "প্রিভিউ (আপনার নিজের রেটসহ)")}</span>
+        <ExpertCard expert={preview} lang={lang} own />
       </div>
     </div>
   );
@@ -272,7 +245,7 @@ export default function AdExpertProfile() {
   if (isLoading) return <div className={panel}><StateMessage loading title={t("Loading…", "লোড হচ্ছে…")} /></div>;
   if (isError || !d) return <div className={panel}><StateMessage title={t("Could not load your profile", "প্রোফাইল লোড করা যায়নি")} retry={refetch} /></div>;
   const steps = {
-    details: t("Fill in the form below", "নিচের ফর্মটি পূরণ করুন"), price: t("Set your dollar rate and service charge", "ডলার রেট ও সার্ভিস চার্জ দিন"),
+    details: t("Fill in the form below", "নিচের ফর্মটি পূরণ করুন"), price: t("Set your dollar rate", "আপনার ডলার রেট দিন"),
     listed: t("Turn on \"Show me in the marketplace\" under My profile", "\"প্রোফাইল\" ট্যাবে \"মার্কেটপ্লেসে আমাকে দেখান\" চালু করুন"),
     verified: t("Wait for ResellerBrain to verify you", "ResellerBrain আপনাকে ভেরিফাই করবে, অপেক্ষা করুন"),
   };

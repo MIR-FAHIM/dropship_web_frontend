@@ -60,14 +60,15 @@ export function estimateFor(price, daily, days) {
   return { usd: total, rate: price.dollar_rate, ad_cost: ads, fee, total: ads + (fee || 0) };
 }
 
-export function EstimateBox({ estimate, lang = "bn", title }) {
+/** noCharge: the expert's side. The service charge is ResellerBrain's and the expert does not learn it. */
+export function EstimateBox({ estimate, lang = "bn", title, noCharge }) {
   const t = makeT(lang);
   if (!estimate) return null;
   return (
     <div className="rounded-xl border border-teal-200 bg-white p-3 text-xs text-gray-700">
       <p className="mb-1 font-bold text-gray-900">{title || t("Estimated total", "আনুমানিক মোট খরচ")}</p>
       <p className="flex justify-between"><span>{t("Ad cost", "অ্যাড খরচ")} ({usd(estimate.usd, lang)}{estimate.rate ? ` × ${taka(estimate.rate, lang)}` : ""})</span><span>{taka(estimate.ad_cost, lang)}</span></p>
-      <p className="flex justify-between"><span>{t("Service charge", "সার্ভিস চার্জ")}</span><span>{estimate.fee == null ? "set by the expert" : taka(estimate.fee, lang)}</span></p>
+      {!noCharge && <p className="flex justify-between"><span>{t("Service charge", "সার্ভিস চার্জ")}</span><span>{estimate.fee == null ? "not known yet" : taka(estimate.fee, lang)}</span></p>}
       <p className="mt-1 flex justify-between border-t border-gray-100 pt-1 text-sm font-extrabold text-gray-900"><span>{t("Total", "মোট")}</span><span>{taka(estimate.total, lang)}</span></p>
     </div>
   );
@@ -159,7 +160,6 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
   let price = admin && rate > 0 ? { fee: null, slabs: [], ...expert?.price, dollar_rate: rate } : expert?.price;
   if (admin && price && charge != null) price = { ...price, fee: charge, slabs: [] };
   const normalFee = admin ? estimateFor(expert?.price, v.daily_budget_usd, v.days)?.fee : null;
-  const ownFee = admin ? estimateFor(admin.own, v.daily_budget_usd, v.days)?.fee : null;
 
   return (
     <div className="space-y-3">
@@ -244,7 +244,7 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
         <div className={label}>Service charge for this job
           <div className="flex items-start gap-1.5">
             <input type="number" inputMode="decimal" min="0" max={byPercent ? 100 : 1000000} step={byPercent ? "0.01" : "1"} value={v[chargeKey] ?? ""} onChange={set(chargeKey)} aria-label={byPercent ? "Service charge in percent of the ad cost" : "Service charge in taka"}
-              placeholder={normalFee != null ? `Normal charge: ৳${normalFee}` : "The expert's normal charge"} aria-invalid={!!errors[chargeKey]} className={field} />
+              placeholder={normalFee != null ? `Normal charge: ৳${normalFee}` : "The normal charge"} aria-invalid={!!errors[chargeKey]} className={field} />
             <div className="mt-1 flex shrink-0 gap-1" role="radiogroup" aria-label="Taka or percent">
               {[["৳", false], ["%", true]].map(([l, p]) => (
                 <button key={l} type="button" role="radio" aria-checked={byPercent === p} aria-label={p ? "Percent of the ad cost" : "Taka"} onClick={() => { if (p !== byPercent) { setByPercent(p); put({ service_charge: "", service_charge_percent: "" }); } }}
@@ -254,7 +254,7 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
           </div>
           {byPercent && <Hint>{charge != null && jobAds ? `${v[chargeKey]}% of the ad cost ${taka(jobAds, "en")} = ${taka(charge, "en")}. It changes with the budget, days and rate.` : "Percent of the ad cost (dollars × rate). It changes with the budget, days and rate."}</Hint>}
           <Hint>Write 0 for no service charge. Empty: the normal charge{normalFee != null ? ` (${taka(normalFee, "en")})` : ""}.</Hint>
-          {charge != null && ownFee != null && <Hint>{charge < ownFee ? `The expert normally gets ${taka(ownFee, "en")}. In this job they get ${taka(charge, "en")}, so tell them.` : `The expert gets ${taka(ownFee, "en")}, ResellerBrain keeps ${taka(Math.round((charge - ownFee) * 100) / 100, "en")}.`}</Hint>}
+          <Hint>The whole charge is for ResellerBrain. The marketer does not get or see it.</Hint>
           <Err text={errors[chargeKey]} />
         </div>
       )}

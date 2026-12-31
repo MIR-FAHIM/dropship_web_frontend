@@ -186,9 +186,8 @@ export function ExpertMoney({ hire, lang = "en" }) {
       {question}
       {m.has_pay_account === false && <Tip>{t("ResellerBrain does not know where to send your money yet.", "আপনার টাকা কোথায় পাঠাবে, ResellerBrain এখনো জানে না।")} <Link to="/marketer-panel/earnings" className="font-bold text-teal-700 underline">{t("Add a payment account", "পেমেন্ট অ্যাকাউন্ট যোগ করুন")}</Link></Tip>}
       {a && (m.can_add || a.earned > 0 || a.paid > 0) && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Tile name={t("Approved ad cost", "অনুমোদিত অ্যাড খরচ")} value={taka(a.cost, lang)} />
-          <Tile name={t("Service charge", "সার্ভিস চার্জ")} value={a.open ? t("When completed", "কাজ শেষ হলে") : taka(a.fee, lang)} />
           <Tile name={t("You received", "আপনি পেয়েছেন")} value={taka(a.paid, lang)} />
           {a.open ? <Tile name={t("Whole job", "পুরো কাজে পাবেন")} value={taka(a.expected, lang)} hint={t("if all goes as planned", "সব ঠিকমতো হলে")} />
             : <Tile name={a.due < 0 ? t("You will give back", "আপনি ফেরত দেবেন") : t("ResellerBrain will give you", "ResellerBrain আপনাকে দেবে")} value={taka(Math.abs(a.due), lang)} cls={a.due < 0 ? "text-rose-700" : "text-emerald-700"} />}
@@ -400,8 +399,7 @@ export function AdminMoney({ hire }) {
         <div key={a.marketer_id} className="rounded-lg border border-gray-200 p-3">
           <p className="text-xs font-bold text-gray-900">Marketer: {a.name}</p>
           <div className="mt-1.5 space-y-1 text-xs text-gray-700">
-            <Line name="Approved ad cost" value={tk(a.cost)} />
-            <Line name="Service charge" value={a.open ? "when completed" : tk(a.fee)} />
+            <Line name="Approved ad cost, at their own rate" value={tk(a.cost)} />
             {a.open && <Line name="Whole job, if completed as planned" value={tk(a.expected)} />}
             <Line name="Paid so far" value={tk(a.paid)} />
             {!a.open && <Line name={a.due < 0 ? "Marketer will give back" : "ResellerBrain will give"} value={tk(Math.abs(a.due))} strong />}

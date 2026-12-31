@@ -59,7 +59,7 @@ function ExpertPicker({ hire, onClose }) {
                     <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-gray-900">{e.name}{e.display_name && <span className="font-normal text-gray-500">({e.display_name})</span>}<LevelBadge level={e.level} lang="en" />
                       {e.asked && <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">Dropshipper asked for this expert</span>}</p>
                     <p className="mt-1 flex items-center gap-3"><Stars value={e.stats?.avg_rating} count={e.stats?.reviews} /><span>{e.stats?.completed} done · {e.stats?.active} active</span></p>
-                    {e.estimate && <p className="mt-1">Dropshipper pays <b>{money(e.estimate.total)}</b> · expert gets <b>{money(e.expert_estimate.total)}</b> ({money(e.expert_estimate.ad_cost)} for ads + {money(e.expert_estimate.fee)})</p>}
+                    {e.estimate && <p className="mt-1">Dropshipper pays <b>{money(e.estimate.total)}</b> · expert gets <b>{money(e.expert_estimate.total)}</b> · ResellerBrain keeps <b>{money(e.estimate.total - e.expert_estimate.total)}</b></p>}
                     {e.needs_agreement && !e.problem && <p className="mt-1 font-semibold text-indigo-700">The dropshipper must agree to this price first.</p>}
                     {e.notice && !e.problem && <p className="mt-1 font-semibold text-amber-800">{e.notice}</p>}
                     {e.problem && <p className="mt-1 font-semibold text-rose-700">{e.problem}</p>}
@@ -85,10 +85,9 @@ function FormEditor({ hire, onClose }) {
   const price = hire.assign_status === "price" ? hire.offer?.quote : hire.job_price;
   const normal = price?.list_dollar_rate ?? price?.dollar_rate;
   const fee = price?.list_fee || price; // the normal charge, without the one set for this job
-  const own = fee && { dollar_rate: price.base_dollar_rate, fee: fee.base_fee, slabs: (fee.slabs || []).map((s) => ({ ...s, fee: s.base_fee })) };
   const locked = hire.money?.status === "locked";
   const fields = (part) => <HireFields part={part} value={details} onChange={setDetails} product={product} onProduct={setProduct} errors={errors} lang="en" useProducts={useSearchAdminHireProductsQuery} sourcing={null}
-    expert={{ platforms: Object.keys(PLATFORMS), price: price && { ...price, fee: fee.fee, slabs: fee.slabs, dollar_rate: normal } }} admin={{ normal, base: price?.base_dollar_rate, own }} />;
+    expert={{ platforms: Object.keys(PLATFORMS), price: price && { ...price, fee: fee.fee, slabs: fee.slabs, dollar_rate: normal } }} admin={{ normal, base: price?.base_dollar_rate }} />;
   const heading = (text) => <h3 className="border-t border-gray-100 pt-3 text-sm font-bold text-gray-900">{text}</h3>;
   const submit = async (e) => {
     e.preventDefault();

@@ -167,7 +167,7 @@ function JobDetail({ id, onBack }) {
       points: [
         t("You will no longer see this job.", "কাজটি আর দেখতে পাবেন না।"),
         hire.money?.can_add && t("Stop the ads and add your last ad spend first. After this you can not.", "আগে অ্যাড বন্ধ করে শেষ খরচ যোগ করুন। এরপর আর পারবেন না।"),
-        hire.money && t("ResellerBrain pays the ad spend it approves, but no service charge.", "যাচাই করা অ্যাড খরচ ResellerBrain দেবে, কিন্তু সার্ভিস চার্জ পাবেন না।"),
+        hire.money && t("ResellerBrain pays only the ad spend it approves, at your dollar rate.", "শুধু যাচাই করা অ্যাড খরচ ResellerBrain আপনার ডলার রেটে দেবে।"),
       ],
       reason: { label: t("Why?", "কেন?"), required: true },
     });
@@ -313,7 +313,7 @@ function HowJobsGo() {
     t("Ad jobs: wait until the budget is locked and the work is started. Do not spend before that.", "অ্যাডের কাজ: বাজেট লক হয়ে কাজ শুরু হওয়া পর্যন্ত অপেক্ষা করুন। তার আগে খরচ করবেন না।"),
     t("Do the work. Add each ad spend with a screenshot and send an update at least every 3 days.", "কাজ করুন। প্রতিটি অ্যাড খরচ স্ক্রিনশটসহ যোগ করুন, অন্তত প্রতি ৩ দিনে আপডেট দিন।"),
     t("Press \"Work is done\". ResellerBrain checks it.", "\"কাজ শেষ\" চাপুন। ResellerBrain যাচাই করবে।"),
-    t("ResellerBrain pays you: the approved ad cost and your service charge.", "ResellerBrain আপনাকে টাকা দেবে: যাচাই করা অ্যাড খরচ ও আপনার সার্ভিস চার্জ।"),
+    t("Ad jobs: ResellerBrain pays you your dollar rate for each approved dollar of ads.", "অ্যাডের কাজ: যাচাই করা প্রতি ডলার অ্যাড খরচের জন্য ResellerBrain আপনাকে আপনার ডলার রেট দেবে।"),
   ];
   return (
     <details className={`${panel} p-4 text-xs text-slate-700 dark:text-slate-300`}>
