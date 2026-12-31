@@ -77,8 +77,9 @@ export default function HireThread({ hire, viewer, lang = "en", onPost, posting 
         <JobProduct product={hire.product} lang={lang} />
         {hire.quote && (
           <p className="mt-2 rounded-lg border border-gray-100 px-3 py-2 text-xs text-gray-700">
-            {viewer === "freelancer" ? t("Your prices", "আপনার দাম") : t("Prices on the day of the request", "রিকোয়েস্টের দিনের দাম")}: $1 = <b>{taka(hire.quote.dollar_rate, lang)}</b> · {t("service charge", "সার্ভিস চার্জ")}{" "}
+            {viewer === "freelancer" ? t("Your prices", "আপনার দাম") : hire.details?.dollar_rate ? t("Price of this job", "এই কাজের দাম") : t("Prices on the day of the request", "রিকোয়েস্টের দিনের দাম")}: $1 = <b>{taka(hire.quote.dollar_rate, lang)}</b> · {t("service charge", "সার্ভিস চার্জ")}{" "}
             <b>{hire.quote.fee_model === "flat" ? taka(hire.quote.fee, lang) : hire.quote.slabs.map((s, i) => `${slabRange(hire.quote.slabs, i, lang)}: ${taka(s.fee, lang)}`).join(", ")}</b>
+            {viewer === "admin" && hire.quote.list_dollar_rate && ` · normal rate ${money(hire.quote.list_dollar_rate)}`}
             {viewer === "admin" && ` · expert gets ${money(hire.quote.base_dollar_rate)} per $1 and ${hire.quote.fee_model === "flat" ? money(hire.quote.base_fee) : hire.quote.slabs.map((s) => money(s.base_fee)).join(" / ")}`}
           </p>
         )}

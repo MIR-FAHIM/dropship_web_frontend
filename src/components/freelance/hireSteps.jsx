@@ -18,8 +18,8 @@ const name = (p) => p?.business_name || p?.name || "the expert";
 const DROPSHIPPER = {
   assign: (h) => ({ title: "ResellerBrain আপনার জন্য এক্সপার্ট ঠিক করছে", text: `আমরা রিকোয়েস্টটি দেখে আপনার সাথে কথা বলব${h.preferred_time ? ` (${h.preferred_time})` : ""}, তারপর এক্সপার্টকে কাজ দেব। এখন আপনাকে কিছু করতে হবে না।`,
     tip: "ফোন খোলা রাখুন। কিছু বদলাতে চাইলে নিচে মেসেজ লিখুন।" }),
-  price: () => ({ title: "নতুন এক্সপার্টের দাম দেখে হ্যাঁ বা না বলুন", text: "আপনি যাকে চেয়েছিলেন, তাঁর বদলে ResellerBrain আরেকজনকে ঠিক করেছে। তাঁর দাম আলাদা, তাই আপনার সম্মতি দরকার। এখন কোনো টাকা কাটা হবে না।",
-    tip: "‘না’ বললে সমস্যা নেই, আমরা অন্য কাউকে খুঁজব।" }),
+  price: (h) => ({ title: "কাজের দাম দেখে হ্যাঁ বা না বলুন", text: h.price_offer?.same_expert ? "আপনার কাজের বাজেট ও ডলার রেট নিচে দেওয়া আছে। ঠিক থাকলে সম্মতি দিন, তারপর এক্সপার্ট কাজটি পাবেন। এখন কোনো টাকা কাটা হবে না।" : "আপনি যাকে চেয়েছিলেন, তাঁর বদলে ResellerBrain আরেকজনকে ঠিক করেছে। তাঁর দাম আলাদা, তাই আপনার সম্মতি দরকার। এখন কোনো টাকা কাটা হবে না।",
+    tip: h.price_offer?.same_expert ? "কিছু ভুল থাকলে নিচে মেসেজ লিখুন, আমরা ঠিক করে দেব।" : "‘না’ বললে সমস্যা নেই, আমরা অন্য কাউকে খুঁজব।" }),
   answer: (h) => ({ title: "এক্সপার্টের উত্তরের অপেক্ষা", text: `কাজটি এক্সপার্টকে পাঠানো হয়েছে। তিনি রাজি হলে ${isAd(h) ? "আপনি মোট খরচ দেখে সম্মতি দেবেন" : "কাজ শুরু হবে"}।`,
     tip: isAd(h) && h.estimate ? `ওয়ালেটে আনুমানিক ${taka(h.estimate.total, "bn")} রাখুন, তাহলে কাজ দ্রুত শুরু হবে।` : null }),
   agree_total: (h) => ({ title: h.money?.status === "locked" ? "মোট খরচ বদলেছে, আবার সম্মতি দিন" : "আপনার এক্সপার্ট প্রস্তুত! মোট খরচ দেখে সম্মতি দিন", text: "রাজি হলে টাকাটা আপনার ওয়ালেটে লক থাকবে, এখনই কাটা হবে না। এরপর কাজ শুরু হবে।" }),
@@ -38,9 +38,9 @@ const DROPSHIPPER = {
 
 const ADMIN = {
   assign: (h) => ({ title: "Talk with the dropshipper, then give the job to an expert", text: `The dropshipper asked for ${h.asked_expert || name(h.freelancer)}, but you may choose anyone who fits.${h.preferred_time ? ` Good time to talk: ${h.preferred_time}.` : ""}`,
-    tip: isAd(h) ? "On the call, check the product's stock, the page link and the budget. If something changed, press \"Correct the request\" first." : "Ask what exactly is needed and by when, and agree on the price: this kind of job has no money lock." }),
+    tip: isAd(h) ? "On the call, check the product's stock, the page link and the budget. If something changed, press \"Edit the request\" first." : h.skill === "ad_marketer" ? "Ask for the daily budget, the days and the page link, and agree on the dollar rate. Add them here, so the money can be locked before the work." : "Ask what exactly is needed and by when, and agree on the price: this kind of job has no money lock." }),
   expert_declined: (h) => ({ title: `${name(h.freelancer)} said no. Choose another expert`, text: h.assign_note ? `Reason: ${h.assign_note}` : "", tip: "The dropshipper is not told about this. If the next expert has another price, the dropshipper is asked first." }),
-  price_refused: () => ({ title: "The dropshipper refused the other price", text: "Choose another expert, or talk with the dropshipper about the budget." }),
+  price_refused: () => ({ title: "The dropshipper refused the price", text: "Choose another expert, or talk with the dropshipper and edit the budget or the rate." }),
   price: (h) => ({ title: `Waiting for the dropshipper to agree to the price of ${h.offer?.expert || "the other expert"}`, text: h.offer?.estimate ? `About ${taka(h.offer.estimate.total, "en")} in total.` : "", tip: "No answer after a day? Call them or write on WhatsApp." }),
   answer: (h) => ({ title: `Waiting for ${name(h.freelancer)} to accept the job`, text: "You get a notification with the answer.", tip: "Send the job on WhatsApp too, the text is ready. If there is no answer, change the expert." }),
   agree_total: (h) => ({ title: `Waiting for the dropshipper to agree to ${h.money?.need ? taka(h.money.need.total, "en") : "the total"}`, text: h.money?.short_by > 0 ? `Their balance is ${taka(h.money.short_by, "en")} too low. They must recharge first.` : "The money is locked in their wallet when they agree. The work can start after that.",

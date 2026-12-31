@@ -26,7 +26,7 @@ const draftKey = (target) => `hire-draft:${localStorage.getItem("userId")}:${tar
 const readDraft = (key) => { try { return JSON.parse(sessionStorage.getItem(key)) || {}; } catch { return {}; } };
 const writeDraft = (key, value) => { try { value ? sessionStorage.setItem(key, JSON.stringify(value)) : sessionStorage.removeItem(key); } catch { /* storage is full or blocked */ } };
 
-/** target: { service_id } or { expert_id }. An ad expert (expert) gets the full form in three small parts, a service the short one. */
+/** target: { service_id } or { expert_id }. expert: the ad expert, or the limits of an ad service (ad_form): the full form in three small parts. Other services get the short one. */
 function RequestForm({ target, expert }) {
   const key = draftKey(target);
   const [draft] = useState(() => readDraft(key));
@@ -332,7 +332,7 @@ export default function HireExperts() {
       const service = rows.find((s) => s.id === open.service.id) || open.service;
       const expert = expertOf(service, allExperts);
       return (
-        <HirePanel key={service.id} title={service.title} target={expert ? { expert_id: expert.id } : { service_id: service.id }} expert={expert} sent={service.open_request || expert?.open_request} startWithForm={open.form} onClose={close}>
+        <HirePanel key={service.id} title={service.title} target={expert ? { expert_id: expert.id } : { service_id: service.id }} expert={expert || service.ad_form} sent={service.open_request || expert?.open_request} startWithForm={open.form} onClose={close}>
           <ServiceDetails service={service} lang="bn" />
         </HirePanel>
       );

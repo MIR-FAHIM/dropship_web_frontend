@@ -135,7 +135,7 @@ function JobPanel({ id, onBack }) {
   const link = `${window.location.origin}/app/my-hires?open=${hire.id}`;
   const greeting = "আসসালামু আলাইকুম, ResellerBrain থেকে বলছি।";
   const say = {
-    price: `${greeting} আপনার কাজের জন্য আরেকজন এক্সপার্ট পাওয়া গেছে, তাঁর দাম আলাদা। দেখে হ্যাঁ বা না বলুন: ${link}`,
+    price: hire.offer?.same_expert ? `${greeting} আপনার কাজের মোট খরচ ${money(hire.offer.estimate?.total)}। দেখে হ্যাঁ বা না বলুন: ${link}` : `${greeting} আপনার কাজের জন্য আরেকজন এক্সপার্ট পাওয়া গেছে, তাঁর দাম আলাদা। দেখে হ্যাঁ বা না বলুন: ${link}`,
     agree_total: `${greeting} আপনার এক্সপার্ট প্রস্তুত। মোট খরচ ${money(m?.need?.total)}। এখানে দেখে সম্মতি দিন, তাহলে কাজ শুরু হবে: ${link}`,
   }[key] || `${greeting} আপনার এক্সপার্ট হায়ার রিকোয়েস্ট নিয়ে কথা বলতে চাই।`;
   const callDropshipper = digits(d?.phone) && <>
@@ -146,8 +146,9 @@ function JobPanel({ id, onBack }) {
   const chooseExpert = <button type="button" onClick={() => setPanel("experts")} className={["price", "answer"].includes(key) ? ghost : solid}><UserPlus className="h-4 w-4" />{["price", "answer"].includes(key) ? "Change expert" : "Give to an expert"}</button>;
   const completeButton = <button type="button" disabled={busy} onClick={complete} className={solid}><Check className="h-4 w-4" />Complete the job</button>;
   const expertNumber = f?.whatsapp || f?.phone;
+  const noBudget = hire.skill === "ad_marketer" && !hire.details; // sent before the full form, or from the mobile app
   const buttons = {
-    assign: <>{chooseExpert}{callDropshipper}<button type="button" onClick={() => setPanel("form")} className={ghost}><Pencil className="h-4 w-4" />Correct the request</button></>,
+    assign: <>{!noBudget && chooseExpert}<button type="button" onClick={() => setPanel("form")} className={noBudget ? solid : ghost}><Pencil className="h-4 w-4" />{noBudget ? "Add budget and rate" : "Edit the request"}</button>{noBudget && <button type="button" onClick={() => setPanel("experts")} className={ghost}><UserPlus className="h-4 w-4" />Give to an expert</button>}{callDropshipper}</>,
     expert_declined: chooseExpert,
     price_refused: <>{chooseExpert}{callDropshipper}</>,
     price: <>{callDropshipper}{chooseExpert}</>,
@@ -201,7 +202,7 @@ function JobRow({ hire: h, onOpen }) {
         {person("Dropshipper", h.dropshipper)}
         {person(["offered", "accepted"].includes(h.assign_status) || h.mode !== "admin" ? "Expert" : "Asked for", h.freelancer)}
       </div>
-      <p className="text-[11px] text-gray-500">#{h.id} · {skillLabel(h.skill)}{h.details && ` · 📦 ${h.details.product_name} · $${h.details.daily_budget_usd} × ${h.details.days} days`}{h.budget_note && ` · 💵 ${h.budget_note}`} · {fmtDateTime(h.created_at)} · 💬 {h.updates_count}</p>
+      <p className="text-[11px] text-gray-500">#{h.id} · {skillLabel(h.skill)}{h.details && `${h.details.product_name ? ` · 📦 ${h.details.product_name}` : ""} · $${h.details.daily_budget_usd} × ${h.details.days} days${h.details.dollar_rate ? ` at ৳${h.details.dollar_rate}` : ""}`}{h.budget_note && ` · 💵 ${h.budget_note}`} · {fmtDateTime(h.created_at)} · 💬 {h.updates_count}</p>
     </button>
   );
 }

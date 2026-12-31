@@ -8,7 +8,7 @@ import { imageUrl, makeT } from "./freelanceData";
 import { NICHES, labelOf } from "../../pages/marketer_panel/partnerOptions";
 
 /**
- * The full hire form for ad experts: the fields (dropshipper sends it, admin corrects it) and the read-only view.
+ * The full hire form for ad experts: the fields (dropshipper sends it, admin edits it or fills it in for an older request) and the read-only view.
  * Same fields and rules as App\Service\HireForm on the API.
  */
 export const CAMPAIGNS = { purchase: ["Purchase", "পারচেজ (ওয়েবসাইটে অর্ডার)"], message: ["Message", "মেসেজ (ইনবক্সে অর্ডার)"] };
@@ -41,7 +41,13 @@ export const emptyDetails = (expert) => ({
   video: "", video_link: "", daily_budget_usd: expert?.min_daily_budget_usd || "", days: 7, experience: "none", experience_note: "",
 });
 
-/** Ad cost + service charge, the same sum as the API. */
+/** For an admin who fills the form of a request that has none: nothing the dropshipper did not say. */
+export const blankDetails = { platform: "facebook", campaign: "message", page_link: "", website_url: "", category: "", product_id: null, sourcing_id: "", video: "", video_link: "", daily_budget_usd: "", days: "", experience: "", experience_note: "", dollar_rate: "" };
+
+/** What an expert will ask for, when an admin saved the form without it. */
+export const missingDetails = (d) => (!d ? [] : [!d.page_link && "page link", !d.product_name && "product", !d.video && "video"].filter(Boolean));
+
+/** Ad cost + service charge, the same sum as the API. fee null: not known before an expert is chosen. */
 export function estimateFor(price, daily, days) {
   const total = Math.round(Number(daily) * Number(days) * 100) / 100;
   if (!price || !(total > 0)) return null;
@@ -51,7 +57,7 @@ export function estimateFor(price, daily, days) {
     if (s.up_to_usd == null || total <= s.up_to_usd) break;
   }
   const ads = Math.ceil(Math.round(total * price.dollar_rate * 100) / 100);
-  return { usd: total, ad_cost: ads, fee, total: ads + fee };
+  return { usd: total, rate: price.dollar_rate, ad_cost: ads, fee, total: ads + (fee || 0) };
 }
 
 export function EstimateBox({ estimate, lang = "bn", title }) {
@@ -60,8 +66,8 @@ export function EstimateBox({ estimate, lang = "bn", title }) {
   return (
     <div className="rounded-xl border border-teal-200 bg-white p-3 text-xs text-gray-700">
       <p className="mb-1 font-bold text-gray-900">{title || t("Estimated total", "আনুমানিক মোট খরচ")}</p>
-      <p className="flex justify-between"><span>{t("Ad cost", "অ্যাড খরচ")} ({usd(estimate.usd, lang)})</span><span>{taka(estimate.ad_cost, lang)}</span></p>
-      <p className="flex justify-between"><span>{t("Service charge", "সার্ভিস চার্জ")}</span><span>{taka(estimate.fee, lang)}</span></p>
+      <p className="flex justify-between"><span>{t("Ad cost", "অ্যাড খরচ")} ({usd(estimate.usd, lang)}{estimate.rate ? ` × ${taka(estimate.rate, lang)}` : ""})</span><span>{taka(estimate.ad_cost, lang)}</span></p>
+      <p className="flex justify-between"><span>{t("Service charge", "সার্ভিস চার্জ")}</span><span>{estimate.fee == null ? "set by the expert" : taka(estimate.fee, lang)}</span></p>
       <p className="mt-1 flex justify-between border-t border-gray-100 pt-1 text-sm font-extrabold text-gray-900"><span>{t("Total", "মোট")}</span><span>{taka(estimate.total, lang)}</span></p>
     </div>
   );
@@ -120,8 +126,9 @@ function ProductPicker({ chosen, onChoose, useProducts, lang }) {
  * All fields. value: the details object, onChange: its state setter. product: the chosen product row (name, image, has_video).
  * sourcing: open sourcing requests, or null where they can not be changed (admin).
  * part: show only this part (index in FORM_PARTS); without it everything shows. tips: short help under the fields.
+ * admin: { normal, base } dollar rates of the expert (or {}): only the budget is a must, and the rate of this job can be set.
  */
-export function HireFields({ value: v, onChange, product, onProduct, errors, expert, useProducts, sourcing, onRefreshSourcing, lang = "bn", part, tips = false }) {
+export function HireFields({ value: v, onChange, product, onProduct, errors, expert, useProducts, sourcing, onRefreshSourcing, lang = "bn", part, tips = false, admin = null }) {
   const t = makeT(lang);
   const [other, setOther] = useState(!!v.sourcing_id);
   const put = (patch) => onChange((s) => ({ ...s, ...patch }));
@@ -140,6 +147,9 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
   );
   const platforms = expert?.platforms?.length ? expert.platforms : [v.platform];
   const shows = (p) => part === undefined || part === p;
+  const must = admin ? "" : " *";
+  const rate = Number(v.dollar_rate) || 0;
+  const price = admin && rate > 0 ? { fee: null, slabs: [], ...expert?.price, dollar_rate: rate } : expert?.price;
 
   return (
     <div className="space-y-3">
@@ -147,25 +157,25 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
       <div className={label}>{t("Campaign", "কী ধরনের ক্যাম্পেইন?")} *{radios("campaign", CAMPAIGNS)}
         {tips && <Hint>{v.campaign === "purchase" ? "কাস্টমার আপনার ওয়েবসাইটে নিজেই অর্ডার করে। ওয়েবসাইট না থাকলে মেসেজ বাছাই করুন।" : "কাস্টমার আপনার ইনবক্সে মেসেজ দেয়। দ্রুত উত্তর দিলে বেশি অর্ডার পাবেন।"}</Hint>}<Err text={errors.campaign} /></div>
       {platforms.length > 1 && <div className={label}>{t("Platform", "কোথায় অ্যাড চলবে?")} *{radios("platform", PLATFORMS, platforms)}<Err text={errors.platform} /></div>}
-      <label className={label}>{t("Page link", "আপনার পেজের লিংক")} *
+      <label className={label}>{t("Page link", "আপনার পেজের লিংক")}{must}
         <input type="text" inputMode="url" value={v.page_link || ""} onChange={set("page_link")} maxLength={300} placeholder="facebook.com/yourpage" aria-invalid={!!errors.page_link} className={field} />
         {tips && <Hint>ফোনে আপনার পেজ খুলে ⋯ চাপুন, তারপর Copy link। পেজের পাসওয়ার্ড কখনো দেবেন না।</Hint>}<Err text={errors.page_link} />
       </label>
-      <label className={label}>{t("Website link", "ওয়েবসাইটের লিংক")} {v.campaign === "purchase" ? "*" : t("(optional)", "(ঐচ্ছিক)")}
+      <label className={label}>{t("Website link", "ওয়েবসাইটের লিংক")} {v.campaign === "purchase" && !admin ? "*" : t("(optional)", "(ঐচ্ছিক)")}
         <input type="text" inputMode="url" value={v.website_url || ""} onChange={set("website_url")} maxLength={300} placeholder="yourshop.com" aria-invalid={!!errors.website_url} className={field} />
         {v.campaign === "purchase" && !errors.website_url && <span className="mt-0.5 block font-normal text-gray-500">{t("Needed for a Purchase campaign.", "পারচেজ ক্যাম্পেইনের জন্য ওয়েবসাইট লাগবে।")}</span>}
         <Err text={errors.website_url} />
       </label>
       </>}
       {shows(1) && <>
-      <label className={label}>{t("Category", "প্রোডাক্টের ধরন")} *
+      <label className={label}>{t("Category", "প্রোডাক্টের ধরন")}{must}
         <select value={v.category || ""} onChange={set("category")} className={field}>
           <option value="">{t("Choose…", "বাছাই করুন…")}</option>
           {NICHES.map(([k]) => <option key={k} value={k}>{labelOf(NICHES, k, lang)}</option>)}
         </select><Err text={errors.category} />
       </label>
 
-      <div className={label}>{t("Product", "কোন প্রোডাক্টের অ্যাড?")} *
+      <div className={label}>{t("Product", "কোন প্রোডাক্টের অ্যাড?")}{must}
         {tips && !product && !other && <Hint>একটি প্রোডাক্ট দিয়ে শুরু করুন। স্টক আছে এবং লাভ ভালো, এমনটি বাছুন।</Hint>}
         {other && sourcing ? (
           <>
@@ -188,7 +198,7 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
         <Err text={errors.product_id || errors.sourcing_id} />
       </div>
 
-      <div className={label}>{t("Video for the ad", "অ্যাডের ভিডিও")} *
+      <div className={label}>{t("Video for the ad", "অ্যাডের ভিডিও")}{must}
         {product && !product.has_video && <span className="block font-normal text-gray-500">{t("This product has no video.", "এই প্রোডাক্টের কোনো ভিডিও নেই।")}</span>}
         {radios("video", VIDEOS, product?.has_video ? ["product", "link", "needed"] : ["link", "needed"])}
         {v.video === "link" && <input type="text" inputMode="url" value={v.video_link || ""} onChange={set("video_link")} maxLength={500} placeholder="YouTube / Google Drive / Facebook" aria-label={t("Video link", "ভিডিও লিংক")} className={field} />}
@@ -201,20 +211,30 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
 
       <div className="grid grid-cols-2 gap-3">
         <label className={label}>{t("Daily budget ($)", "দৈনিক বাজেট ($)")} *
-          <input type="number" min={expert?.min_daily_budget_usd || 1} max="1000" step="0.5" value={v.daily_budget_usd ?? ""} onChange={set("daily_budget_usd")} aria-invalid={!!errors.daily_budget_usd} className={field} />
+          <input type="number" inputMode="decimal" min={admin ? "0.01" : expert?.min_daily_budget_usd || 1} max="1000" step={admin ? "0.01" : "0.5"} value={v.daily_budget_usd ?? ""} onChange={set("daily_budget_usd")} aria-invalid={!!errors.daily_budget_usd} className={field} />
           {expert?.min_daily_budget_usd > 0 && <span className="mt-0.5 block font-normal text-gray-500">{t("At least", "কমপক্ষে")} {usd(expert.min_daily_budget_usd, lang)}</span>}
           <Err text={errors.daily_budget_usd} />
         </label>
         <label className={label}>{t("How many days", "কত দিন চলবে")} *
-          <input type="number" min="1" max="90" value={v.days ?? ""} onChange={set("days")} className={field} /><Err text={errors.days} />
+          <input type="number" inputMode="numeric" min="1" max="90" value={v.days ?? ""} onChange={set("days")} className={field} /><Err text={errors.days} />
         </label>
       </div>
       {tips && <Hint>নতুন প্রোডাক্ট হলে অল্প বাজেটে ৫–৭ দিন চালিয়ে দেখুন। রেজাল্ট ভালো হলে পরে বাড়াতে পারবেন।</Hint>}
-      <EstimateBox estimate={estimateFor(expert?.price, v.daily_budget_usd, v.days)} lang={lang} />
+      {admin && (
+        <label className={label}>Rate for this job: ৳ per dollar
+          <input type="number" inputMode="decimal" min="1" max="1000" step="0.01" value={v.dollar_rate ?? ""} onChange={set("dollar_rate")} placeholder={admin.normal ? `Normal rate: ${admin.normal}` : "The expert's normal rate"} aria-invalid={!!errors.dollar_rate} className={field} />
+          <Hint>This is the final rate the dropshipper gives. Empty: the normal rate{admin.normal ? ` (${taka(admin.normal, "en")})` : ""}. The marketer does not see it.</Hint>
+          {admin.base > 0 && rate > 0 && (rate < admin.base
+            ? <span className="mt-1 block text-[11px] font-semibold text-rose-600">The expert gets {taka(admin.base, "en")} per dollar, so this rate is too low for them.</span>
+            : <Hint>The expert gets {taka(admin.base, "en")}, ResellerBrain keeps {taka(Math.round((rate - admin.base) * 100) / 100, "en")} per dollar.</Hint>)}
+          <Err text={errors.dollar_rate} />
+        </label>
+      )}
+      <EstimateBox estimate={estimateFor(price, v.daily_budget_usd, v.days)} lang={lang} title={admin ? "The dropshipper gives" : undefined} />
       {tips && <Hint>এখন কিছু কাটা হবে না। এক্সপার্ট রাজি হলে আপনি মোট খরচ দেখে সম্মতি দেবেন, তখন এই টাকা ওয়ালেটে থাকতে হবে।</Hint>}
 
-      <div className={label}>{t("Experience with ads", "আগে অ্যাড চালিয়েছেন?")} *{radios("experience", EXPERIENCE)}
-        {v.experience !== "none" && <input value={v.experience_note || ""} onChange={set("experience_note")} maxLength={500} placeholder={t("What was the result? (optional)", "কেমন রেজাল্ট পেয়েছিলেন? (ঐচ্ছিক)")} aria-label={t("Result", "রেজাল্ট")} className={field} />}
+      <div className={label}>{t("Experience with ads", "আগে অ্যাড চালিয়েছেন?")}{must}{radios("experience", EXPERIENCE)}
+        {v.experience && v.experience !== "none" && <input value={v.experience_note || ""} onChange={set("experience_note")} maxLength={500} placeholder={t("What was the result? (optional)", "কেমন রেজাল্ট পেয়েছিলেন? (ঐচ্ছিক)")} aria-label={t("Result", "রেজাল্ট")} className={field} />}
       </div>
       </>}
     </div>
@@ -230,12 +250,12 @@ export function HireDetails({ details: d, lang = "bn", viewer, ended }) {
   const locked = viewer === "freelancer" && !("page_link" in d);
   const rows = [
     [t("Campaign", "ক্যাম্পেইন"), `${pick(CAMPAIGNS, d.campaign, lang)} · ${pick(PLATFORMS, d.platform, lang)}`],
-    [t("Category", "ক্যাটাগরি"), labelOf(NICHES, d.category, lang)],
+    d.category && [t("Category", "ক্যাটাগরি"), labelOf(NICHES, d.category, lang)],
     [t("Budget", "বাজেট"), `${usd(d.daily_budget_usd, lang)} × ${d.days.toLocaleString(lang === "bn" ? "bn-BD" : "en-US")} ${t("days", "দিন")} = ${usd(d.daily_budget_usd * d.days, lang)}`],
-    [t("Video", "ভিডিও"), d.video_link ? <Out href={d.video_link} /> : pick(VIDEOS, d.video, lang)],
-    !locked && [t("Page", "পেজ"), <Out key="p" href={d.page_link} />],
+    d.video && [t("Video", "ভিডিও"), d.video_link ? <Out href={d.video_link} /> : pick(VIDEOS, d.video, lang)],
+    !locked && d.page_link && [t("Page", "পেজ"), <Out key="p" href={d.page_link} />],
     !locked && d.website_url && [t("Website", "ওয়েবসাইট"), <Out key="w" href={d.website_url} />],
-    [t("Experience", "অভিজ্ঞতা"), `${pick(EXPERIENCE, d.experience, lang)}${d.experience_note ? ` — ${d.experience_note}` : ""}`],
+    d.experience && [t("Experience", "অভিজ্ঞতা"), `${pick(EXPERIENCE, d.experience, lang)}${d.experience_note ? ` — ${d.experience_note}` : ""}`],
   ].filter(Boolean);
   return (
     <div className="mt-3 rounded-lg border border-gray-100 p-3">

@@ -45,16 +45,16 @@ function ReviewBox({ id }) {
 }
 ReviewBox.propTypes = { id: PropTypes.number.isRequired };
 
-/** Another expert was found, with another price: the dropshipper says yes or no before the work goes on. */
+/** Another expert with another price, or a new price for the same one: the dropshipper says yes or no before the work goes on. */
 function PriceOffer({ offer, busy, onAnswer }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-700">নতুন এক্সপার্ট: <b className="text-gray-900">{offer.title.replace("Ad expert: ", "")}</b></p>
+      <p className="text-xs text-gray-700">{offer.same_expert ? "কাজ:" : "নতুন এক্সপার্ট:"} <b className="text-gray-900">{offer.title.replace("Ad expert: ", "")}</b></p>
       <PriceBox price={offer.quote} lang="bn" />
-      <EstimateBox estimate={offer.estimate} lang="bn" title="নতুন আনুমানিক মোট খরচ" />
+      <EstimateBox estimate={offer.estimate} lang="bn" title="আনুমানিক মোট খরচ" />
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => onAnswer(true)} className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50">রাজি আছি</button>
-        <button type="button" disabled={busy} onClick={() => onAnswer(false)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">না, অন্য কাউকে দিন</button>
+        <button type="button" disabled={busy} onClick={() => onAnswer(false)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">{offer.same_expert ? "না, রাজি নই" : "না, অন্য কাউকে দিন"}</button>
       </div>
     </div>
   );
@@ -116,7 +116,7 @@ function HireDetail({ id, onBack }) {
       {back}
       {question}
       <NextStep hire={hire} viewer="dropshipper" lang="bn">
-        {hire.price_offer && <PriceOffer offer={hire.price_offer} busy={busy} onAnswer={(agree) => run("price", { agree }, agree ? "ধন্যবাদ! কাজ এগোচ্ছে।" : "ResellerBrain অন্য এক্সপার্ট খুঁজবে।").catch(() => {})} />}
+        {hire.price_offer && <PriceOffer offer={hire.price_offer} busy={busy} onAnswer={(agree) => run("price", { agree, total: hire.price_offer.estimate?.total }, agree ? "ধন্যবাদ! কাজ এগোচ্ছে।" : hire.price_offer.same_expert ? "ResellerBrain আপনার সাথে কথা বলবে।" : "ResellerBrain অন্য এক্সপার্ট খুঁজবে।").catch(() => {})} />}
         <AgreeTotal hire={hire} />
         {hire.next?.key === "quiet" && <button type="button" onClick={() => setWriteTo({ at: Date.now() })} className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700">মেসেজ লিখুন</button>}
         {hire.status === "completed" && !hire.rating && <ReviewBox id={hire.id} />}

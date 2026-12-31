@@ -34,7 +34,7 @@ const freelanceApi = baseApi.injectEndpoints({
       query: (body) => ({ url: "/dropshipper/freelance/hires", method: "POST", body }),
       invalidatesTags: ["Freelance"],
     }),
-    // action: complete | review | cancel | updates | price {agree} | money {total}: agree, the total is locked in the wallet
+    // action: complete | review | cancel | updates | price {agree, total: the estimate they saw} | money {total}: agree, the total is locked in the wallet
     dropshipperHireAction: builder.mutation({
       query: ({ id, action, ...body }) => ({ url: `/dropshipper/freelance/hires/${id}/${action}`, method: "POST", body }),
       invalidatesTags: ["Freelance", "ResellerTransactions"],
@@ -165,6 +165,7 @@ const freelanceApi = baseApi.injectEndpoints({
       query: ({ id, expert_id }) => ({ url: `/admin/freelance/hires/${id}/assign`, method: "POST", body: { expert_id } }),
       invalidatesTags: ["Freelance"],
     }),
+    // details.dollar_rate: the final rate for this job, empty = the normal rate
     saveHireForm: builder.mutation({
       query: ({ id, ...body }) => ({ url: `/admin/freelance/hires/${id}/form`, method: "PUT", body }),
       invalidatesTags: ["Freelance"],
