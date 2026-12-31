@@ -42,7 +42,7 @@ export const emptyDetails = (expert) => ({
 });
 
 /** For an admin who fills the form of a request that has none: nothing the dropshipper did not say. */
-export const blankDetails = { platform: "facebook", campaign: "message", page_link: "", website_url: "", category: "", product_id: null, sourcing_id: "", video: "", video_link: "", daily_budget_usd: "", days: "", experience: "", experience_note: "", dollar_rate: "", service_charge: "" };
+export const blankDetails = { platform: "facebook", campaign: "message", page_link: "", website_url: "", category: "", product_id: null, sourcing_id: "", video: "", video_link: "", daily_budget_usd: "", days: "", experience: "", experience_note: "", dollar_rate: "", service_charge: "", service_charge_percent: "" };
 
 /** What an expert will ask for, when an admin saved the form without it. */
 export const missingDetails = (d) => (!d ? [] : [!d.page_link && "page link", !d.product_name && "product", !d.video && "video"].filter(Boolean));
@@ -150,7 +150,12 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
   const shows = (p) => part === undefined || part === p;
   const must = admin ? "" : " *";
   const rate = Number(v.dollar_rate) || 0;
-  const charge = v.service_charge === "" || v.service_charge == null ? null : Number(v.service_charge); // 0 is a charge too
+  const filled = (x) => x !== "" && x != null; // 0 is a charge too
+  const [byPercent, setByPercent] = useState(filled(v.service_charge_percent));
+  const chargeKey = byPercent ? "service_charge_percent" : "service_charge";
+  const jobAds = estimateFor({ slabs: [], fee: 0, dollar_rate: rate || expert?.price?.dollar_rate || 0 }, v.daily_budget_usd, v.days)?.ad_cost;
+  let charge = null;
+  if (filled(v[chargeKey])) charge = byPercent ? Math.ceil(Math.round((jobAds || 0) * Number(v[chargeKey])) / 100) : Number(v[chargeKey]);
   let price = admin && rate > 0 ? { fee: null, slabs: [], ...expert?.price, dollar_rate: rate } : expert?.price;
   if (admin && price && charge != null) price = { ...price, fee: charge, slabs: [] };
   const normalFee = admin ? estimateFor(expert?.price, v.daily_budget_usd, v.days)?.fee : null;
@@ -236,12 +241,22 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
         </label>
       )}
       {admin && (
-        <label className={label}>Service charge for this job (৳)
-          <input type="number" inputMode="decimal" min="0" step="1" value={v.service_charge ?? ""} onChange={set("service_charge")} placeholder={normalFee != null ? `Normal charge: ${normalFee}` : "The expert's normal charge"} aria-invalid={!!errors.service_charge} className={field} />
+        <div className={label}>Service charge for this job
+          <div className="flex items-start gap-1.5">
+            <input type="number" inputMode="decimal" min="0" max={byPercent ? 100 : 1000000} step={byPercent ? "0.01" : "1"} value={v[chargeKey] ?? ""} onChange={set(chargeKey)} aria-label={byPercent ? "Service charge in percent of the ad cost" : "Service charge in taka"}
+              placeholder={normalFee != null ? `Normal charge: ৳${normalFee}` : "The expert's normal charge"} aria-invalid={!!errors[chargeKey]} className={field} />
+            <div className="mt-1 flex shrink-0 gap-1" role="radiogroup" aria-label="Taka or percent">
+              {[["৳", false], ["%", true]].map(([l, p]) => (
+                <button key={l} type="button" role="radio" aria-checked={byPercent === p} aria-label={p ? "Percent of the ad cost" : "Taka"} onClick={() => { if (p !== byPercent) { setByPercent(p); put({ service_charge: "", service_charge_percent: "" }); } }}
+                  className={`w-11 rounded-lg px-3 py-2 text-sm font-bold ${byPercent === p ? "bg-teal-600 text-white" : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}>{l}</button>
+              ))}
+            </div>
+          </div>
+          {byPercent && <Hint>{charge != null && jobAds ? `${v[chargeKey]}% of the ad cost ${taka(jobAds, "en")} = ${taka(charge, "en")}. It changes with the budget, days and rate.` : "Percent of the ad cost (dollars × rate). It changes with the budget, days and rate."}</Hint>}
           <Hint>Write 0 for no service charge. Empty: the normal charge{normalFee != null ? ` (${taka(normalFee, "en")})` : ""}.</Hint>
           {charge != null && ownFee != null && <Hint>{charge < ownFee ? `The expert normally gets ${taka(ownFee, "en")}. In this job they get ${taka(charge, "en")}, so tell them.` : `The expert gets ${taka(ownFee, "en")}, ResellerBrain keeps ${taka(Math.round((charge - ownFee) * 100) / 100, "en")}.`}</Hint>}
-          <Err text={errors.service_charge} />
-        </label>
+          <Err text={errors[chargeKey]} />
+        </div>
       )}
       <EstimateBox estimate={estimateFor(price, v.daily_budget_usd, v.days)} lang={lang} title={admin ? "The dropshipper gives" : undefined} />
       {tips && <Hint>এখন কিছু কাটা হবে না। এক্সপার্ট রাজি হলে আপনি মোট খরচ দেখে সম্মতি দেবেন, তখন এই টাকা ওয়ালেটে থাকতে হবে।</Hint>}
