@@ -4,7 +4,7 @@ import PropTypes from "prop-types";
 import { BriefcaseBusiness, Check, ExternalLink, Loader2, MessageCircle, MessageSquareText, Pencil, Phone, Play, Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import {
-  useAdminHireActionMutation, useGetAdminFreelancersQuery, useGetAdminHireQuery, useGetAdminHiresQuery, useSetAdminHireStatusMutation,
+  useAdminHireActionMutation, useFreelancerHireActionMutation, useGetAdminFreelancersQuery, useGetAdminHireQuery, useGetAdminHiresQuery, useSetAdminHireStatusMutation,
   useVerifyFreelancerMutation,
 } from "../../../redux/features/freelance";
 import HireThread from "../../../components/freelance/HireThread";
@@ -13,6 +13,7 @@ import { NextLine, NextStep, Tip } from "../../../components/freelance/hireSteps
 import { AdminMoney, PayNow } from "../../../components/freelance/HireMoney";
 import JobAssign from "./JobAssign";
 import ExpertReview, { PricingBar } from "./ExpertReview";
+import ExpertEditor from "./ExpertEditor";
 import { Avatar, HIRE_STATUS, Stars, StatusPill, Verified, fmtDateTime, money, skillLabel } from "../../../components/freelance/freelanceData";
 
 /**
@@ -41,12 +42,15 @@ function useDebounced(value) {
   return v;
 }
 
+/** A lower service charge set after the lock counts at once (HireMoney::settle on the API). */
+const chargeNow = (hire) => Math.min(hire.money.locked_fee, hire.money.need?.fee ?? hire.money.locked_fee);
+
 /** Questions before a job is closed; the same ones for the big button and for "change by hand". */
 const completeQuestion = (hire) => ({
   title: "Complete this job?",
   points: hire.money?.status === "locked" ? [
-    `${money(hire.money.spent + hire.money.locked_fee)} is deducted from the dropshipper's wallet: ${money(hire.money.spent)} ad cost and ${money(hire.money.locked_fee)} service charge.`,
-    `${money(hire.money.locked_ads - hire.money.spent)} is unlocked.`, "This can not be undone.",
+    `${money(hire.money.spent + chargeNow(hire))} is deducted from the dropshipper's wallet: ${money(hire.money.spent)} ad cost and ${money(chargeNow(hire))} service charge.`,
+    `${money(hire.money.locked_ads + hire.money.locked_fee - hire.money.spent - chargeNow(hire))} is unlocked.`, "This can not be undone.",
   ] : ["The dropshipper is asked to rate the work.", "The expert is told that the job is completed."],
   yes: "Complete the job",
 });
@@ -84,10 +88,11 @@ function JobPanel({ id, onBack }) {
   const { data, isLoading, isError, error } = useGetAdminHireQuery(id, { pollingInterval: 30000 });
   const [act, { isLoading: acting }] = useAdminHireActionMutation();
   const [saveStatus, { isLoading: saving }] = useSetAdminHireStatusMutation();
+  const [actForExpert, { isLoading: actingForExpert }] = useFreelancerHireActionMutation();
   const [ask, question] = useAsk("en");
   const [panel, setPanel] = useState(null); // "experts" | "form"
   const [writeTo, setWriteTo] = useState(null);
-  const busy = acting || saving;
+  const busy = acting || saving || actingForExpert;
   const hire = data?.data;
   const back = <button type="button" onClick={onBack} className="text-xs font-bold text-teal-700 hover:underline">← All requests and jobs</button>;
   const run = async (action, body, done) => {
@@ -129,6 +134,17 @@ function JobPanel({ id, onBack }) {
     if (answer) run("cancel", { reason: answer.reason }, "Job cancelled.").catch(() => {});
   };
 
+  const acceptForExpert = async () => {
+    const name = hire.freelancer?.business_name || hire.freelancer?.name;
+    if (!(await ask({ title: `Accept this job for ${name}?`, points: ["Do this when they said yes on the phone, or when your team does the work.", hire.details && "The dropshipper is then asked to agree to the total.", "The expert gets a notification, and the history shows your name."], yes: "Accept the job" }))) return;
+    try {
+      await actForExpert({ expertId: hire.freelancer.id, id, action: "accept" }).unwrap();
+      toast.success("Accepted for the expert.");
+    } catch (err) {
+      toast.error(err?.data?.message || "Could not save.");
+    }
+  };
+
   const key = hire.next?.key;
   const d = hire.dropshipper;
   const f = hire.freelancer;
@@ -152,12 +168,12 @@ function JobPanel({ id, onBack }) {
     expert_declined: chooseExpert,
     price_refused: <>{chooseExpert}{callDropshipper}</>,
     price: <>{callDropshipper}{chooseExpert}</>,
-    answer: <>{digits(expertNumber) && <a href={whatsapp(expertNumber, hire.whatsapp_text)} target="_blank" rel="noreferrer" className={ghost}><MessageCircle className="h-4 w-4 text-emerald-600" />Send on WhatsApp</a>}{chooseExpert}</>,
+    answer: <><button type="button" disabled={busy} onClick={acceptForExpert} className={solid}><Check className="h-4 w-4" />Accept for the expert</button>{digits(expertNumber) && <a href={whatsapp(expertNumber, hire.whatsapp_text)} target="_blank" rel="noreferrer" className={ghost}><MessageCircle className="h-4 w-4 text-emerald-600" />Send on WhatsApp</a>}{chooseExpert}</>,
     agree_total: callDropshipper,
     start: <button type="button" disabled={busy} onClick={() => setStatus("active")} className={solid}><Play className="h-4 w-4" />Start the work</button>,
     check_spend: <button type="button" onClick={() => document.getElementById("hire-money")?.scrollIntoView({ block: "start" })} className={solid}>See the ad spend</button>,
     quiet: writeExpert,
-    work: !m && completeButton,
+    work: (!m || m.spent > 0) && completeButton, // the expert does not have to report the end
     finish: <>{completeButton}<button type="button" disabled={busy} onClick={notDone} className={ghost}>Not finished yet</button></>,
     budget_used: <>{completeButton}{writeExpert}</>,
     stop: <button type="button" disabled={busy || m?.spends?.some((s) => s.status === "pending")} onClick={stop} className="inline-flex items-center justify-center rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-50">Stop the job</button>,
@@ -277,6 +293,7 @@ const GUIDE = [
 function FreelancersTab() {
   const [status, setStatus] = useState("waiting");
   const [openId, setOpenId] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState("");
   const query = useDebounced(search);
   const { data, isLoading, isFetching, isError } = useGetAdminFreelancersQuery({ status, search: query || undefined });
@@ -344,7 +361,8 @@ function FreelancersTab() {
               ))}
             </div>
           )}
-      {openId && <ExpertReview id={openId} onClose={() => setOpenId(null)} />}
+      {openId && <ExpertReview id={openId} onClose={() => setOpenId(null)} onEdit={(e) => { setOpenId(null); setEditing(e); }} />}
+      {editing && <ExpertEditor expert={editing} onClose={() => { setOpenId(editing.id); setEditing(null); }} />}
     </div>
   );
 }

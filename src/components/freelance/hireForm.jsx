@@ -42,7 +42,7 @@ export const emptyDetails = (expert) => ({
 });
 
 /** For an admin who fills the form of a request that has none: nothing the dropshipper did not say. */
-export const blankDetails = { platform: "facebook", campaign: "message", page_link: "", website_url: "", category: "", product_id: null, sourcing_id: "", video: "", video_link: "", daily_budget_usd: "", days: "", experience: "", experience_note: "", dollar_rate: "" };
+export const blankDetails = { platform: "facebook", campaign: "message", page_link: "", website_url: "", category: "", product_id: null, sourcing_id: "", video: "", video_link: "", daily_budget_usd: "", days: "", experience: "", experience_note: "", dollar_rate: "", service_charge: "" };
 
 /** What an expert will ask for, when an admin saved the form without it. */
 export const missingDetails = (d) => (!d ? [] : [!d.page_link && "page link", !d.product_name && "product", !d.video && "video"].filter(Boolean));
@@ -126,7 +126,8 @@ function ProductPicker({ chosen, onChoose, useProducts, lang }) {
  * All fields. value: the details object, onChange: its state setter. product: the chosen product row (name, image, has_video).
  * sourcing: open sourcing requests, or null where they can not be changed (admin).
  * part: show only this part (index in FORM_PARTS); without it everything shows. tips: short help under the fields.
- * admin: { normal, base } dollar rates of the expert (or {}): only the budget is a must, and the rate of this job can be set.
+ * admin: { normal, base } dollar rates of the expert (or {}), price and own: their normal price and their own part of it.
+ *   Only the budget is a must, and the rate and service charge of this job can be set.
  */
 export function HireFields({ value: v, onChange, product, onProduct, errors, expert, useProducts, sourcing, onRefreshSourcing, lang = "bn", part, tips = false, admin = null }) {
   const t = makeT(lang);
@@ -149,7 +150,11 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
   const shows = (p) => part === undefined || part === p;
   const must = admin ? "" : " *";
   const rate = Number(v.dollar_rate) || 0;
-  const price = admin && rate > 0 ? { fee: null, slabs: [], ...expert?.price, dollar_rate: rate } : expert?.price;
+  const charge = v.service_charge === "" || v.service_charge == null ? null : Number(v.service_charge); // 0 is a charge too
+  let price = admin && rate > 0 ? { fee: null, slabs: [], ...expert?.price, dollar_rate: rate } : expert?.price;
+  if (admin && price && charge != null) price = { ...price, fee: charge, slabs: [] };
+  const normalFee = admin ? estimateFor(expert?.price, v.daily_budget_usd, v.days)?.fee : null;
+  const ownFee = admin ? estimateFor(admin.own, v.daily_budget_usd, v.days)?.fee : null;
 
   return (
     <div className="space-y-3">
@@ -228,6 +233,14 @@ export function HireFields({ value: v, onChange, product, onProduct, errors, exp
             ? <span className="mt-1 block text-[11px] font-semibold text-rose-600">The expert gets {taka(admin.base, "en")} per dollar, so this rate is too low for them.</span>
             : <Hint>The expert gets {taka(admin.base, "en")}, ResellerBrain keeps {taka(Math.round((rate - admin.base) * 100) / 100, "en")} per dollar.</Hint>)}
           <Err text={errors.dollar_rate} />
+        </label>
+      )}
+      {admin && (
+        <label className={label}>Service charge for this job (৳)
+          <input type="number" inputMode="decimal" min="0" step="1" value={v.service_charge ?? ""} onChange={set("service_charge")} placeholder={normalFee != null ? `Normal charge: ${normalFee}` : "The expert's normal charge"} aria-invalid={!!errors.service_charge} className={field} />
+          <Hint>Write 0 for no service charge. Empty: the normal charge{normalFee != null ? ` (${taka(normalFee, "en")})` : ""}.</Hint>
+          {charge != null && ownFee != null && <Hint>{charge < ownFee ? `The expert normally gets ${taka(ownFee, "en")}. In this job they get ${taka(charge, "en")}, so tell them.` : `The expert gets ${taka(ownFee, "en")}, ResellerBrain keeps ${taka(Math.round((charge - ownFee) * 100) / 100, "en")}.`}</Hint>}
+          <Err text={errors.service_charge} />
         </label>
       )}
       <EstimateBox estimate={estimateFor(price, v.daily_budget_usd, v.days)} lang={lang} title={admin ? "The dropshipper gives" : undefined} />

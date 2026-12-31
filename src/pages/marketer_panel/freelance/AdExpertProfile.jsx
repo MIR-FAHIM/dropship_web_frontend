@@ -39,7 +39,7 @@ function Toggles({ title, map, value, onChange, lang, error }) {
 }
 
 function ProfileForm({ data }) {
-  const { t, lang } = usePartnerPrefs();
+  const { t, lang, expertId } = usePartnerPrefs();
   const p = data.profile;
   const [form, setForm] = useState(() => ({
     display_name: p.display_name || "", experience_years: p.experience_years ?? "", platforms: p.platforms || [], tracking: p.tracking || [], capabilities: p.capabilities || [],
@@ -62,7 +62,7 @@ function ProfileForm({ data }) {
     };
     ["experience_years", "base_dollar_rate", "min_daily_budget_usd", "launch_hours_min", "launch_hours_max"].forEach((k) => { body[k] = orNull(form[k]); });
     try {
-      await save(body).unwrap();
+      await save({ ...body, expertId }).unwrap();
       setErrors({});
       toast.success(t("Saved.", "সেভ হয়েছে।"));
     } catch (x) {
@@ -161,7 +161,7 @@ const emptyProof = { kind: "spend", account_no: 1, campaign_type: "purchase", ni
 const PROOF_STATUS = { pending: ["Being checked", "যাচাই চলছে", "bg-amber-100 text-gray-900"], approved: ["Live", "লাইভ", "bg-emerald-100 text-emerald-800"], rejected: ["Not accepted", "গ্রহণ হয়নি", "bg-rose-100 text-rose-800"] };
 
 function Proofs({ proofs, max }) {
-  const { t, lang } = usePartnerPrefs();
+  const { t, lang, expertId } = usePartnerPrefs();
   const [form, setForm] = useState(emptyProof);
   const [files, setFiles] = useState([]);
   const [zoom, setZoom] = useState(null);
@@ -187,7 +187,7 @@ function Proofs({ proofs, max }) {
         if (form.caption.trim()) fd.append("caption", form.caption.trim());
         metrics.forEach((k) => form.metrics[k] && fd.append(`metrics[${k}]`, form.metrics[k]));
         fd.append("image", left[0]);
-        await add(fd).unwrap();
+        await add({ expertId, form: fd }).unwrap();
         left.shift();
       }
       setForm((f) => ({ ...emptyProof, kind: f.kind, account_no: f.account_no }));
@@ -201,7 +201,7 @@ function Proofs({ proofs, max }) {
   };
   const del = async (p) => {
     if (!(await ask({ title: t("Delete this screenshot?", "এই স্ক্রিনশটটি মুছে ফেলবেন?"), yes: t("Delete", "মুছুন"), danger: true }))) return;
-    try { await remove(p.id).unwrap(); } catch (x) { toast.error(x?.data?.message || t("Could not delete.", "মুছে ফেলা যায়নি।")); }
+    try { await remove({ expertId, id: p.id }).unwrap(); } catch (x) { toast.error(x?.data?.message || t("Could not delete.", "মুছে ফেলা যায়নি।")); }
   };
 
   return (
@@ -266,8 +266,8 @@ function Proofs({ proofs, max }) {
 }
 
 export default function AdExpertProfile() {
-  const { t } = usePartnerPrefs();
-  const { data, isLoading, isError, refetch } = useGetMyAdProfileQuery();
+  const { t, expertId } = usePartnerPrefs();
+  const { data, isLoading, isError, refetch } = useGetMyAdProfileQuery(expertId);
   const d = data?.data;
   if (isLoading) return <div className={panel}><StateMessage loading title={t("Loading…", "লোড হচ্ছে…")} /></div>;
   if (isError || !d) return <div className={panel}><StateMessage title={t("Could not load your profile", "প্রোফাইল লোড করা যায়নি")} retry={refetch} /></div>;

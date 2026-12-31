@@ -25,8 +25,8 @@ import AdExpertProfile from "./AdExpertProfile";
 const label = "block text-xs font-bold text-slate-700 mb-1";
 
 /* ---------- listing form ---------- */
-function ListingForm({ listing }) {
-  const { t, lang } = usePartnerPrefs();
+export function ListingForm({ listing }) {
+  const { t, lang, expertId } = usePartnerPrefs();
   const [form, setForm] = useState(() => ({
     headline: listing.headline || "",
     bio: listing.bio || "",
@@ -48,7 +48,7 @@ function ListingForm({ listing }) {
       delivery_days: s.delivery_days === "" ? null : Number(s.delivery_days),
     }));
     try {
-      await save({ ...form, services }).unwrap();
+      await save({ ...form, services, expertId }).unwrap();
       setErrors({});
       toast.success(t("Listing saved.", "লিস্টিং সেভ হয়েছে।"));
     } catch (err) {

@@ -65,7 +65,7 @@ function ImagePick({ id, title, hint, current, file, onFile, onRemove, error }) 
 
 /* ---------- add / edit form ---------- */
 function ServiceForm({ service, allSkills, onDone }) {
-  const { t, lang } = usePartnerPrefs();
+  const { t, lang, expertId } = usePartnerPrefs();
   const [form, setForm] = useState(() => (service ? {
     skill: service.skill || "", title: service.title, short_description: service.short_description, description: service.description,
     youtube_url: service.youtube_url || "", price_from: service.price_from ?? "", delivery_days: service.delivery_days ?? "",
@@ -92,7 +92,7 @@ function ServiceForm({ service, allSkills, onDone }) {
     if (proof) fd.append("proof_image", proof);
     else if (removeProof) fd.append("remove_proof_image", "1");
     try {
-      await save({ id: service?.id, form: fd }).unwrap();
+      await save({ expertId, id: service?.id, form: fd }).unwrap();
       toast.success(service ? t("Service updated.", "সার্ভিস আপডেট হয়েছে।") : t("Service added. ResellerBrain will check the pictures.", "সার্ভিস যোগ হয়েছে। ResellerBrain ছবিগুলো যাচাই করবে।"));
       onDone();
     } catch (err) {
@@ -224,8 +224,8 @@ function DetailsModal({ service, onClose }) {
 
 /* ---------- tab ---------- */
 export default function MarketerServices() {
-  const { t, lang } = usePartnerPrefs();
-  const { data, isLoading, isError, refetch } = useGetMyServicesQuery();
+  const { t, lang, expertId } = usePartnerPrefs();
+  const { data, isLoading, isError, refetch } = useGetMyServicesQuery(expertId);
   const [setStatus, { isLoading: statusBusy }] = useSetMyServiceStatusMutation();
   const [remove, { isLoading: removing }] = useDeleteMyServiceMutation();
   const [editing, setEditing] = useState(null); // null | "new" | service
@@ -236,7 +236,7 @@ export default function MarketerServices() {
 
   const toggle = async (s) => {
     try {
-      await setStatus({ id: s.id, status: s.status === "active" ? "paused" : "active" }).unwrap();
+      await setStatus({ expertId, id: s.id, status: s.status === "active" ? "paused" : "active" }).unwrap();
       toast.success(s.status === "active" ? t("Service paused.", "সার্ভিস বন্ধ করা হয়েছে।") : t("Service is live.", "সার্ভিস লাইভ।"));
     } catch (err) {
       toast.error(err?.data?.message || t("Something went wrong.", "সমস্যা হয়েছে।"));
@@ -245,7 +245,7 @@ export default function MarketerServices() {
   const del = async (s) => {
     if (!(await ask({ title: t(`Delete "${s.title}"?`, `"${s.title}" মুছে ফেলবেন?`), text: t("Dropshippers no longer see it. To hide it only for some time, pause it.", "ড্রপশিপাররা এটি আর দেখবে না। কিছুদিনের জন্য লুকাতে চাইলে বন্ধ (pause) করুন।"), yes: t("Delete", "মুছুন"), danger: true }))) return;
     try {
-      await remove(s.id).unwrap();
+      await remove({ expertId, id: s.id }).unwrap();
       toast.success(t("Service deleted.", "সার্ভিস মুছে ফেলা হয়েছে।"));
     } catch (err) {
       toast.error(err?.data?.message || t("Could not delete.", "মুছে ফেলা যায়নি।"));

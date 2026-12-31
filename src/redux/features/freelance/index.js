@@ -1,6 +1,8 @@
 import baseApi from "../../api/baseApi";
 
 // Hire Experts / freelance: dropshipper, partner panel and admin endpoints.
+// The partner's own calls. With expertId, an admin does the same for that expert (the API checks that it is an admin).
+const own = (expertId) => (expertId ? `/admin/freelance/experts/${expertId}/act` : "/marketer/freelance");
 const freelanceApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     /* ---------- dropshipper ---------- */
@@ -42,11 +44,11 @@ const freelanceApi = baseApi.injectEndpoints({
 
     /* ---------- partner (marketer panel) ---------- */
     getMyListing: builder.query({
-      query: () => ({ url: "/marketer/freelance/profile" }),
+      query: (expertId) => ({ url: `${own(expertId)}/profile` }),
       providesTags: ["Freelance"],
     }),
     saveMyListing: builder.mutation({
-      query: (body) => ({ url: "/marketer/freelance/profile", method: "PUT", body }),
+      query: ({ expertId, ...body }) => ({ url: `${own(expertId)}/profile`, method: "PUT", body }),
       invalidatesTags: ["Freelance"],
     }),
     getFreelancerHires: builder.query({
@@ -59,46 +61,46 @@ const freelanceApi = baseApi.injectEndpoints({
     }),
     // Ad expert profile and proof screenshots (one picture per request)
     getMyAdProfile: builder.query({
-      query: () => ({ url: "/marketer/freelance/ad-profile" }),
+      query: (expertId) => ({ url: `${own(expertId)}/ad-profile` }),
       providesTags: ["Freelance"],
     }),
     saveMyAdProfile: builder.mutation({
-      query: (body) => ({ url: "/marketer/freelance/ad-profile", method: "PUT", body }),
+      query: ({ expertId, ...body }) => ({ url: `${own(expertId)}/ad-profile`, method: "PUT", body }),
       invalidatesTags: ["Freelance"],
     }),
     addMyProof: builder.mutation({
-      query: (form) => ({ url: "/marketer/freelance/proofs", method: "POST", body: form }),
+      query: ({ expertId, form }) => ({ url: `${own(expertId)}/proofs`, method: "POST", body: form }),
       invalidatesTags: ["Freelance"],
     }),
     deleteMyProof: builder.mutation({
-      query: (id) => ({ url: `/marketer/freelance/proofs/${id}`, method: "DELETE" }),
+      query: ({ expertId, id }) => ({ url: `${own(expertId)}/proofs/${id}`, method: "DELETE" }),
       invalidatesTags: ["Freelance"],
     }),
     // Services the partner offers (multipart: images are files)
     getMyServices: builder.query({
-      query: () => ({ url: "/marketer/freelance/services" }),
+      query: (expertId) => ({ url: `${own(expertId)}/services` }),
       providesTags: ["Freelance"],
     }),
     saveMyService: builder.mutation({
-      query: ({ id, form }) => ({ url: id ? `/marketer/freelance/services/${id}` : "/marketer/freelance/services", method: "POST", body: form }),
+      query: ({ expertId, id, form }) => ({ url: `${own(expertId)}/services${id ? `/${id}` : ""}`, method: "POST", body: form }),
       invalidatesTags: ["Freelance"],
     }),
     setMyServiceStatus: builder.mutation({
-      query: ({ id, status }) => ({ url: `/marketer/freelance/services/${id}/status`, method: "PATCH", body: { status } }),
+      query: ({ expertId, id, status }) => ({ url: `${own(expertId)}/services/${id}/status`, method: "PATCH", body: { status } }),
       invalidatesTags: ["Freelance"],
     }),
     deleteMyService: builder.mutation({
-      query: (id) => ({ url: `/marketer/freelance/services/${id}`, method: "DELETE" }),
+      query: ({ expertId, id }) => ({ url: `${own(expertId)}/services/${id}`, method: "DELETE" }),
       invalidatesTags: ["Freelance"],
     }),
-    // action: accept | decline | cancel | updates
+    // action: accept | decline | cancel | done | updates. An admin can accept for the expert.
     freelancerHireAction: builder.mutation({
-      query: ({ id, action, ...body }) => ({ url: `/marketer/freelance/hires/${id}/${action}`, method: "POST", body }),
+      query: ({ expertId, id, action, ...body }) => ({ url: `${own(expertId)}/hires/${id}/${action}`, method: "POST", body }),
       invalidatesTags: ["Freelance"],
     }),
     // Ad spend on the marketer's card (multipart: usd, spent_on, image, note)
     addHireSpend: builder.mutation({
-      query: ({ id, form }) => ({ url: `/marketer/freelance/hires/${id}/spends`, method: "POST", body: form }),
+      query: ({ expertId, id, form }) => ({ url: `${own(expertId)}/hires/${id}/spends`, method: "POST", body: form }),
       invalidatesTags: ["Freelance"],
     }),
     deleteHireSpend: builder.mutation({
@@ -165,7 +167,7 @@ const freelanceApi = baseApi.injectEndpoints({
       query: ({ id, expert_id }) => ({ url: `/admin/freelance/hires/${id}/assign`, method: "POST", body: { expert_id } }),
       invalidatesTags: ["Freelance"],
     }),
-    // details.dollar_rate: the final rate for this job, empty = the normal rate
+    // details.dollar_rate and details.service_charge: final for this job, empty = the normal price
     saveHireForm: builder.mutation({
       query: ({ id, ...body }) => ({ url: `/admin/freelance/hires/${id}/form`, method: "PUT", body }),
       invalidatesTags: ["Freelance"],

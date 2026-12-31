@@ -84,9 +84,11 @@ function FormEditor({ hire, onClose }) {
   const field = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm";
   const price = hire.assign_status === "price" ? hire.offer?.quote : hire.job_price;
   const normal = price?.list_dollar_rate ?? price?.dollar_rate;
+  const fee = price?.list_fee || price; // the normal charge, without the one set for this job
+  const own = fee && { dollar_rate: price.base_dollar_rate, fee: fee.base_fee, slabs: (fee.slabs || []).map((s) => ({ ...s, fee: s.base_fee })) };
   const locked = hire.money?.status === "locked";
   const fields = (part) => <HireFields part={part} value={details} onChange={setDetails} product={product} onProduct={setProduct} errors={errors} lang="en" useProducts={useSearchAdminHireProductsQuery} sourcing={null}
-    expert={{ platforms: Object.keys(PLATFORMS), price: price && { ...price, dollar_rate: normal } }} admin={{ normal, base: price?.base_dollar_rate }} />;
+    expert={{ platforms: Object.keys(PLATFORMS), price: price && { ...price, fee: fee.fee, slabs: fee.slabs, dollar_rate: normal } }} admin={{ normal, base: price?.base_dollar_rate, own }} />;
   const heading = (text) => <h3 className="border-t border-gray-100 pt-3 text-sm font-bold text-gray-900">{text}</h3>;
   const submit = async (e) => {
     e.preventDefault();
@@ -104,8 +106,8 @@ function FormEditor({ hire, onClose }) {
     <Shell title="Edit the request" onClose={onClose}>
       <form onSubmit={submit} noValidate className={`${box} space-y-3`}>
         <label className="block text-xs font-semibold text-gray-700">What the dropshipper wants *<textarea rows={4} maxLength={3000} value={text.brief} onChange={set("brief")} className={field} />{errors.brief && <span className="mt-1 block text-[11px] text-rose-600">{errors.brief}</span>}</label>
-        {locked && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-gray-900">{money(hire.money.locked_ads + hire.money.locked_fee)} is locked now. A new budget or rate counts only after the dropshipper says yes to the new total. With a new rate, the marketer can not add ad spend until then.</p>}
-        {details ? <>{heading("Budget and rate")}{fields(2)}{heading("Page and campaign")}{fields(0)}{heading("Product and video")}{fields(1)}</>
+        {locked && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-gray-900">{money(hire.money.locked_ads + hire.money.locked_fee)} is locked now. A new budget, rate or higher charge counts only after the dropshipper says yes to the new total. With a new rate, the marketer can not add ad spend until then.</p>}
+        {details ? <>{heading("Budget, rate and service charge")}{fields(2)}{heading("Page and campaign")}{fields(0)}{heading("Product and video")}{fields(1)}</>
           : <label className="block text-xs font-semibold text-gray-700">Budget<input value={text.budget_note} maxLength={160} onChange={set("budget_note")} className={field} /></label>}
         <label className="block text-xs font-semibold text-gray-700">Good time to talk<input value={text.preferred_time} maxLength={120} onChange={set("preferred_time")} className={field} /></label>
         <button type="submit" disabled={isLoading} className={solid}>{isLoading && <Loader2 className="h-4 w-4 animate-spin" />}Save</button>
@@ -114,10 +116,10 @@ function FormEditor({ hire, onClose }) {
   );
 }
 
-const ACTIONS = { work_done: "Finished the work", not_done: "Sent it back, not finished yet", edited: "Edited the request", assigned: "Gave the job to", unassigned: "Took the job back", price_sent: "Sent the dropshipper the price of", price_agreed: "Agreed to the price", price_refused: "Refused the price", accepted: "Accepted the job", declined: "Declined the job",
+const ACTIONS = { spend_added: "Added ad spend", work_done: "Finished the work", not_done: "Sent it back, not finished yet", edited: "Edited the request", assigned: "Gave the job to", unassigned: "Took the job back", price_sent: "Sent the dropshipper the price of", price_agreed: "Agreed to the price", price_refused: "Refused the price", accepted: "Accepted the job", declined: "Declined the job",
   money_locked: "Agreed to the total; money locked", money_settled: "Closed the money", stop_requested: "Asked to stop the job", spend_approved: "Approved ad spend", spend_rejected: "Did not accept ad spend", payment: "Recorded a payment to the marketer", payment_back: "Recorded money given back", payment_void: "Removed a payment" };
 const amounts = (d) => [d?.usd != null && `$${d.usd}`, d?.amount != null && money(d.amount), d?.ads != null && `ads ${money(d.ads)}`, d?.fee != null && `service charge ${money(d.fee)}`, d?.unlocked != null && `unlocked ${money(d.unlocked)}`].filter(Boolean).join(", ");
-const FIELDS = { brief: "Text", budget_note: "Budget note", preferred_time: "Time to talk", platform: "Platform", campaign: "Campaign", page_link: "Page link", website_url: "Website", category: "Category", product_name: "Product", video: "Video", video_link: "Video link", daily_budget_usd: "Daily budget $", days: "Days", dollar_rate: "Rate per dollar ৳", experience: "Experience", experience_note: "Experience note" };
+const FIELDS = { brief: "Text", budget_note: "Budget note", preferred_time: "Time to talk", platform: "Platform", campaign: "Campaign", page_link: "Page link", website_url: "Website", category: "Category", product_name: "Product", video: "Video", video_link: "Video link", daily_budget_usd: "Daily budget $", days: "Days", dollar_rate: "Rate per dollar ৳", service_charge: "Service charge ৳", experience: "Experience", experience_note: "Experience note" };
 const MAPS = { platform: PLATFORMS, campaign: CAMPAIGNS, video: VIDEOS, experience: EXPERIENCE };
 const show = (k, v) => (v == null || v === "" ? "—" : k === "category" ? labelOf(NICHES, v) : MAPS[k] ? pick(MAPS[k], v, "en") : String(v));
 
@@ -128,7 +130,7 @@ function History({ rows }) {
       <summary className="cursor-pointer text-sm font-bold text-gray-900">History ({rows.length})</summary>
       <ol className="mt-3 space-y-2.5 text-xs text-gray-700">{rows.map((r) => (
         <li key={r.id} className="border-t border-gray-100 pt-2">
-          <p><b className="text-gray-900">{r.by || "—"}</b>: {ACTIONS[r.action] || r.action} {r.data?.expert || ""}{r.action !== "edited" && amounts(r.data) && ` (${amounts(r.data)})`}{r.data?.reason && ` — ${r.data.reason}`} <span className="text-gray-400">· {fmtDateTime(r.created_at)}</span></p>
+          <p><b className="text-gray-900">{r.by || "—"}</b>: {ACTIONS[r.action] || r.action} {r.data?.expert || ""}{r.data?.for_expert && "for the expert"}{r.action !== "edited" && amounts(r.data) && ` (${amounts(r.data)})`}{r.data?.reason && ` — ${r.data.reason}`} <span className="text-gray-400">· {fmtDateTime(r.created_at)}</span></p>
           {r.action === "edited" && <ul className="mt-1 space-y-0.5 pl-3">{Object.entries(r.data || {}).filter(([k]) => FIELDS[k]).map(([k, [a, b]]) => <li key={k} className="break-words"><b>{FIELDS[k]}:</b> <span className="text-gray-500 line-through">{show(k, a)}</span> → {show(k, b)}</li>)}</ul>}
         </li>
       ))}</ol>

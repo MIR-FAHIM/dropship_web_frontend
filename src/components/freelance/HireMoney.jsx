@@ -118,7 +118,8 @@ export function DropshipperMoney({ hire }) {
 
 /* ======================= marketer ======================= */
 
-function SpendForm({ hire, lang }) {
+/** forExpert: an admin adds it for the expert who has the job. */
+function SpendForm({ hire, lang, forExpert = false }) {
   const t = makeT(lang);
   const [form, setForm] = useState({ usd: "", spent_on: today(), note: "" });
   const [file, setFile] = useState(null);
@@ -132,8 +133,8 @@ function SpendForm({ hire, lang }) {
     Object.entries(form).forEach(([k, v]) => v && fd.append(k, v));
     if (file) fd.append("image", file);
     try {
-      await add({ id: hire.id, form: fd }).unwrap();
-      toast.success(t("Added. ResellerBrain will check it.", "যোগ হয়েছে। ResellerBrain যাচাই করবে।"));
+      await add({ expertId: forExpert ? hire.freelancer.id : undefined, id: hire.id, form: fd }).unwrap();
+      toast.success(forExpert ? "Added. Now check it and press Approve." : t("Added. ResellerBrain will check it.", "যোগ হয়েছে। ResellerBrain যাচাই করবে।"));
       setForm({ usd: "", spent_on: today(), note: "" });
       setFile(null);
       setErrors({});
@@ -267,6 +268,7 @@ export function AdminMoney({ hire }) {
   if (!m) return null;
   const tk = (n) => taka(n, "en");
   const need = m.need;
+  const expert = hire.freelancer?.business_name || hire.freelancer?.name;
   const waiting = m.spends.filter((s) => s.status === "pending").length;
   const check = async (s, approve) => {
     const answer = approve ? {} : await ask({
@@ -320,6 +322,14 @@ export function AdminMoney({ hire }) {
             </li>
           ))}</ul>
         </div>
+      )}
+
+      {m.left_usd > 0 && hire.status === "active" && (
+        <details className="rounded-lg border border-gray-200 p-3">
+          <summary className="cursor-pointer text-xs font-bold text-gray-900">Add ad spend for {expert}</summary>
+          <p className="my-2 text-xs text-gray-700">Use this when {expert} does not add it. It counts as spent on their card, so ResellerBrain will give them this money.</p>
+          <SpendForm hire={hire} lang="en" forExpert />
+        </details>
       )}
 
       {m.status && m.accounts.map((a) => (

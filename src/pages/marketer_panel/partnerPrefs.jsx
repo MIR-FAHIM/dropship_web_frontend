@@ -43,6 +43,12 @@ export function PartnerPrefsProvider({ children }) {
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
 }
 
+/** An admin uses the forms of the marketer panel for this expert: English, and every call goes to the expert's account (expertId). */
+export function ForExpert({ expertId, children }) {
+  const value = useMemo(() => ({ theme: "light", lang: "en", toggleTheme: () => {}, toggleLang: () => {}, t: (en) => en, expertId }), [expertId]);
+  return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
+}
+
 export const usePartnerPrefs = () => useContext(PrefsContext);
 
 /** Bangla digits for amounts/counts when the panel is in Bangla. */
