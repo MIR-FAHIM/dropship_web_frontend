@@ -149,8 +149,8 @@ const Payments = () => {
   const handleRechargeSubmit = async (e) => {
     e.preventDefault();
     setRechargeError("");
-    if (!rechargeAmount || Number(rechargeAmount) < 50) {
-      setRechargeError("ন্যূনতম রিচার্জ পরিমাণ ৳৫০");
+    if (!rechargeAmount || Number(rechargeAmount) < 10) {
+      setRechargeError("ন্যূনতম রিচার্জ পরিমাণ ৳১০");
       return;
     }
     if (!rechargeTrxId.trim()) {
@@ -549,11 +549,11 @@ const Payments = () => {
                 </div>
                 <input
                   type="number"
-                  min="50"
+                  min="10"
                   step="1"
                   value={rechargeAmount}
                   onChange={(e) => setRechargeAmount(e.target.value)}
-                  placeholder="অন্যান্য পরিমাণ লিখুন (ন্যূনতম ৳৫০)"
+                  placeholder="অন্যান্য পরিমাণ লিখুন (ন্যূনতম ৳১০)"
                   className="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   required
                 />
